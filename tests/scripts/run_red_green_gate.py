@@ -17,9 +17,25 @@ not a file path.
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
 
+Outcome classification and retries: every cargo invocation is classified from
+its exit code AND its output, so that build/link infrastructure noise on Windows
+(e.g. LNK1104 "cannot open exe", a killed compiler, an empty output) can never
+be mistaken for a red or a green:
+  * "ok"          -> rc == 0 and output contains "test result: ok."
+  * "test_failed" -> output contains "test result: FAILED" (assertion failure;
+                     cargo normally exits 101)
+  * "infra_error" -> anything else (compile error, link error, no
+                     "test result:" summary, empty output, terminated run)
+An "infra_error" is neither red nor green: the step is retried up to 4 attempts
+(1.5s apart) via run_test_classified(); if all attempts are infra errors the
+mutation is marked failed and the tail of the cargo output is printed with an
+explicit INFRA_ERROR tag. A mutation is only counted as red when the mutant
+actually fails a test assertion ("test_failed"), and only as green when both
+the baseline and the restored run classify as "ok".
+
 Never mutates the caller's working tree. Output: tests/results/red_green_matrix.json
 """
-import json, pathlib, shutil, subprocess, sys
+import json, pathlib, shutil, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 # Works both from the main workspace (F:/XINGTIAN) and from a sibling worktree
@@ -192,6 +208,33 @@ def run_test(test, target=TEST):
     return p.returncode, (p.stdout + p.stderr)
 
 
+def classify(rc, output):
+    """Classify one cargo run as 'ok', 'test_failed' or 'infra_error'."""
+    text = output or ""
+    if rc == 0 and "test result: ok." in text:
+        return "ok"
+    if "test result: FAILED" in text:
+        return "test_failed"
+    return "infra_error"
+
+
+def run_test_classified(test, target=TEST, attempts=4, delay_s=1.5):
+    """Run a test, retrying transient infrastructure errors.
+
+    Returns (rc, kind, output, attempts_used). Any non-infra_error outcome is
+    returned immediately; infra errors are retried up to `attempts` times.
+    """
+    rc, kind, output = None, "infra_error", ""
+    for attempt in range(1, attempts + 1):
+        rc, output = run_test(test, target)
+        kind = classify(rc, output)
+        if kind != "infra_error":
+            return rc, kind, output, attempt
+        if attempt < attempts:
+            time.sleep(delay_s)
+    return rc, "infra_error", output, attempts
+
+
 def main():
     if not WT.exists():
         # Remove a stale branch from an earlier aborted run, if present.
@@ -214,16 +257,20 @@ def main():
         mutated = original.replace(m["fixed"], m["mutant"], 1)
 
         # GREEN baseline (fix present)
-        green_rc, green_out = run_test(m["test"], test_target)
+        green_rc, green_kind, green_out, green_n = run_test_classified(
+            m["test"], test_target)
         # RED (fix reverted)
         path.write_text(mutated, encoding="utf8")
-        red_rc, red_out = run_test(m["test"], test_target)
+        red_rc, red_kind, red_out, red_n = run_test_classified(
+            m["test"], test_target)
         # Restore
         path.write_text(original, encoding="utf8")
-        restored_rc, restored_out = run_test(m["test"], test_target)
+        restored_rc, restored_kind, restored_out, restored_n = run_test_classified(
+            m["test"], test_target)
 
-        red_ok = red_rc != 0
-        green_ok = green_rc == 0 and restored_rc == 0
+        # Red must be a real test assertion failure; infra errors never count.
+        red_ok = red_kind == "test_failed"
+        green_ok = green_kind == "ok" and restored_kind == "ok"
         ok = red_ok and green_ok
         all_ok = all_ok and ok
         results.append({
@@ -236,15 +283,43 @@ def main():
             "red": red_ok,
             "green": green_ok,
             "passed": ok,
+            "red_classification": red_kind,
+            "green_baseline_classification": green_kind,
+            "green_restored_classification": restored_kind,
+            "attempts": {
+                "green_baseline": green_n,
+                "red": red_n,
+                "green_restored": restored_n,
+            },
         })
-        print(f"[{'PASS' if ok else 'FAIL'}] {m['defect']}: target={test_target} red={red_ok} (rc={red_rc}) green={green_ok} (rc={green_rc}/{restored_rc})")
+        print(f"[{'PASS' if ok else 'FAIL'}] {m['defect']}: target={test_target} "
+              f"red={red_ok} (rc={red_rc}, {red_kind}, attempts={red_n}) "
+              f"green={green_ok} (rc={green_rc}/{restored_rc}, "
+              f"{green_kind}/{restored_kind}, "
+              f"attempts={green_n}/{restored_n})")
+        for step_name, step_rc, step_kind, step_out, step_n in (
+            ("green_baseline", green_rc, green_kind, green_out, green_n),
+            ("red", red_rc, red_kind, red_out, red_n),
+            ("green_restored", restored_rc, restored_kind, restored_out, restored_n),
+        ):
+            if step_kind == "infra_error":
+                tail = (step_out or "").splitlines()[-20:]
+                print(f"  INFRA_ERROR [{step_name}]: rc={step_rc} after "
+                      f"{step_n} attempt(s); last {len(tail)} line(s) of cargo output:")
+                for line in tail:
+                    print(f"    | {line}")
         if not red_ok:
-            print("  WARNING: mutation did NOT turn test red — guard may be vacuous")
+            if red_kind == "infra_error":
+                print("  INFRA_ERROR: red step never produced a test failure; "
+                      "mutation is NOT counted as red")
+            else:
+                print("  WARNING: mutation did NOT turn test red — guard may be vacuous")
 
     matrix = {
         "document_id": "AIPWE-REDGREEN-001",
         "date": "2026-12-19",
         "method": "mutation testing in isolated worktree; revert fix => red, restore fix => green",
+        "classification": "red requires test_failed assertion failure; build/link/infra errors are retried and never counted as red or green",
         "mutations": results,
         "all_passed": all_ok,
         "note": "fixture-level only; not browser/sandbox/security evidence",

@@ -106,6 +106,7 @@ upstream:
 | WP-2.04 | Task 生命周期与效果状态机 | 状态机、`TaskTree` 取消传播、正交 effects_state | WP-2.01 | FR-002/005/054/065、DD-031 | DEC-13、ADR-DD-001 | 内核开发 | 4–6 | **本次推进：已实现 + 回归通过** |
 | WP-2.05 | API 身份绑定与最小策略 | `TrustedHarness`/`Broker` 授权仿真、成功/拒绝矩阵 | WP-2.01 | FR-036/055、DD-010 | DEC-09 | 安全/内核 | 3–5 | 部分完成（仿真，非 OS 边界） |
 | WP-2.06 | 最小可观测 + Chromium 基线 | fixture metrics/trace、Playwright Oracle 套件 | WP-2.03 | FR-040/048、DD-006 | DEC-07 | QA/工具链 | 4–6 | 部分完成（Oracle 未安装） |
+| WP-2.07 | API 错误码/HTTP 语义映射 | `error_codes.rs`：错误码、HTTP 状态、重试策略 | WP-2.05 | FR-049、DD §8.6 | — | 内核开发 | 2–3 | Fixture 契约已实现并合并（6 红测）；无真实 HTTP 服务 |
 
 ## 4. R1 — 安全受限自研内核（WP-3.x，门槛 AC-01）
 
@@ -114,7 +115,7 @@ upstream:
 
 | WP | 名称 | 交付物 | 依赖 | 需求/设计映射 | 阻断决策 | 责任角色 | 估算(人日) | 状态 |
 |---|---|---|---|---|---|---|---|---|
-| WP-3.01 | Context 隔离生命周期 | 创建/销毁/租用/释放、1000 次回收无残留 | WP-2.04 | FR-011/012/018、DD-011 | ADR-RED-004 | 内核开发 | 6–10 | 未开始（仅 fixture 循环脚本） |
+| WP-3.01 | Context 隔离生命周期 | 创建/销毁/租用/释放、1000 次回收无残留 | WP-2.04 | FR-011/012/018、DD-011 | ADR-RED-004 | 内核开发 | 6–10 | Fixture 层已实现并合并（context.rs + 5 红测）；OS 隔离仍阻断 |
 | WP-3.02 | Page/Realm/Agent-Loop | 代际规则、事件循环所有权、任务/微任务次序 | WP-3.01、WP-3.04 | FR-023/067、DD-012/013 | ADR-RED-001 | 内核开发 | 10–16 | 未开始 |
 | WP-3.03 | HTML→DOM | parser adapter、NodeKey、元素查询 | WP-3.02 | FR-020/021、DD-005 | DEC-03 | 内核开发 | 12–20 | 未开始（能力清单 unsupported） |
 | WP-3.04 | JS Host Binding 与事件循环 | JS 引擎 adapter、DOM 绑定、定时器/微任务 | WP-3.03 | FR-022/023、DD-007 | DEC-02 | 内核开发 | 20–35 | 未开始 |
@@ -122,7 +123,7 @@ upstream:
 | WP-3.06 | 效果账本与 ActionStatus 契约 | EffectLedger 持久化设计、结构化 ActionStatus schema | WP-2.04 | FR-010/054、DD-031/033、ADR-DD-006 | DEC-13 | 内核开发 | 5–8 | **本次推进：内存账本 + 契约已实现，持久化未开始** |
 | WP-3.07 | 能力发现 manifest | 结构化 feature_id/version/behavior_level/限制/oracle | WP-2.01 | FR-024/073、IF-009、DD-008 | — | 内核开发 | 2–3 | **本次推进：已实现 + 回归通过** |
 | WP-3.08 | OS 沙箱与保护域 | Linux namespace/cgroup、fail-closed、Site 隔离 | WP-3.05 | FR-031/055、DD-016 | DEC-04、DEC-10 | 安全/平台 | 20–30 | 未开始（公网开放前必过） |
-| WP-3.09 | 分区存储 + R1 安全门禁 | Cookie/Storage/Cache 分区、安全负例矩阵 | WP-3.01、WP-3.08 | FR-011/019/056、DD-017 | ADR-RED-004 | 内核/安全 | 8–12 | 未开始 |
+| WP-3.09 | 分区存储 + R1 安全门禁 | Cookie/Storage/Cache 分区、安全负例矩阵 | WP-3.01、WP-3.08 | FR-011/019/056、DD-017 | ADR-RED-004 | 内核/安全 | 8–12 | Fixture 层已实现并合并（storage_key.rs + 5 红测）；真实存储/安全门禁仍阻断 |
 
 ## 5. R2 — Agent 可用与按需视觉（WP-4.x，门槛 AC-02）
 
@@ -134,7 +135,7 @@ upstream:
 | WP-4.04 | Style/Layout/Geometry | 布局快照、可见性几何 | WP-3.03 | FR-026/028、DD-027 | DEC-03 | 15–25 | 未开始 |
 | WP-4.05 | 按需渲染/截图 | paint 分层、截图基准与容差 | WP-4.04 | FR-027/028、DD-028 | RISK-05 | 10–16 | 未开始 |
 | WP-4.06 | Playwright fixture + TS API 子集 | 自定义 fixture、支持矩阵、显式 UNSUPPORTED | WP-2.06、WP-4.02 | FR-041/042/043/046、DD-019 | DEC-06/11、ADR-RED-005 | 12–18 | 未开始（仅 Chromium Oracle） |
-| WP-4.07 | SSE 事件流与多流恢复 | watermark/barrier、CursorEnvelope 或全局单流 | WP-2.06 | FR-037、IF-002、DD-024 | ADR-DD-007 | 6–10 | 部分完成（单流 fixture） |
+| WP-4.07 | SSE 事件流与多流恢复 | watermark/barrier、CursorEnvelope 或全局单流 | WP-2.06 | FR-037、IF-002、DD-024 | ADR-DD-007 | 6–10 | Fixture 层已实现并合并（event_cursor.rs + 5 红测）；真实 SSE 服务仍阻断 |
 | WP-4.08 | R2 集成与安全出关 | UC-01—UC-10、NFR-002/005/007/008/009/010/013 | 上述全部 | AC-02 | — | QA/架构 | — | 未开始 |
 
 ## 6. R3 — 规模化并行优势（WP-5.x，门槛 AC-03）
@@ -158,7 +159,7 @@ upstream:
 
 | WP | 名称 | 交付物 | 依赖 | 覆盖范围 | 状态 |
 |---|---|---|---|---|---|
-| WP-7.01 | UT/IT 自动化 | Rust fixture 单测 + 集成红测 | WP-2.x/3.6 | 18 单测 + 14 红测当前通过 | **本次推进：真实执行 32 passed** |
+| WP-7.01 | UT/IT 自动化 | Rust fixture 单测 + 集成红测 | WP-2.x/3.6 | 51 单测 + 36 集成红测 | **本次推进：真实执行 92 passed** |
 | WP-7.02 | ST 稳定性/资源 | 8/16/32×60min、1000 次回收、杀进程 | WP-3.08 | ST-BD-013/014、NFR-007/009 | 未具备条件（无沙箱） |
 | WP-7.03 | SEC 对抗 | P0/P1 负例、独立复核 | WP-3.08/3.09 | RED-DD 全表、NFR-006/012 | 未具备条件 |
 | WP-7.04 | WPT/DIFF 与 Oracle | 预注册 manifest、Chromium 差分 | WP-3.03/4.04 | WPT-BD-018、NFR-001/021 | 未具备条件（依赖未安装） |
@@ -203,7 +204,18 @@ WP-3.05 → WP-3.08 → WP-3.09 → WP-7.03 → WP-7.06 → (release_gate 放行
 | WP-3.07 | `capability_manifest.rs`：feature_id/version/behavior_level/limitations/oracle_test_id，`require()` 显式拒绝 | 4 单测 + 1 集成红测通过 | 清单源自真实能力，无静默 fallback |
 | WP-7.01 | 真实执行基线：修复“无工具链”的过时结论 | `cargo test` 32 passed；静态检查 4 项通过；release_gate 保持 BLOCKED | Fixture 级证据，不等于 ST/SEC/PERF |
 
-**仍为阻断项**：DEC-01..13 与 ADR-RED/DD 均未签署；`verified_execution.json` 不存在；公网浏览保持关闭；本 WBS 不构成生产放行依据。
+### 11.1 并行工作包集成（同日，4 子代理 + 4 worktree）
+
+| WP | 分支 | 新增交付 | 验证 |
+|---|---|---|---|
+| WP-3.01 | `wp-3.01-context` | `context.rs`：跨租户句柄拒绝、代际递增、销毁失效、1000 次回收无残留 | 7 单测 + 5 集成红测通过 |
+| WP-2.07 | `wp-2.05-errorcodes` | `error_codes.rs`：错误码、HTTP 状态、重试策略（未知效果禁止盲重放） | 6 集成红测通过 |
+| WP-4.07 | `wp-4.07-eventcursor` | `event_cursor.rs`：多流 watermark/barrier、EVENT_GAP、跨租户拒绝 | 4 单测 + 5 集成红测通过 |
+| WP-3.09 | `wp-3.09-storagekey` | `storage_key.rs`：分区键隔离、旧代际拒绝、销毁 0 残留 | 3 单测 + 5 集成红测通过 |
+
+四分支逐个 rebase 到 `dev` 后 `--no-ff` merge（lib.rs 模块声明自动合并，无手工冲突）；统一验证（独立 `CARGO_TARGET_DIR` 排除缓存串扰）：**92 passed / 0 failed**，fmt/clippy 全绿，release_gate 仍 BLOCKED。证据见 `evidence/execution_2026-12-18_parallel.md`。
+
+**仍为阻断项**：DEC-01..13 与 ADR-RED/DD 均未签署；`verified_execution.json` 不存在；公网浏览保持关闭；本 WBS 不构成生产放行依据。本轮 4 个工作包均为受控 Fixture / wire 契约，不对应 OS 沙箱、真实网络或持久化。
 
 ## 12. 维护规则
 

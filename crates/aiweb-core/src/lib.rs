@@ -6,6 +6,7 @@ pub mod capabilities;
 pub mod capability_manifest;
 pub mod context;
 pub mod effects;
+pub mod error_codes;
 pub mod event_cursor;
 pub mod events;
 pub mod graph;
@@ -35,4 +36,3 @@ pub enum EngineError {
     InvalidTransition,
 }
 pub type EngineResult<T> = Result<T, EngineError>;
-pub mod error_codes;

@@ -2,7 +2,7 @@
 
 **This is a source-code and test-design starter, NOT a production browser engine.**
 
-> **2026-12-18 progress**: Added `docs/WBS_v1.0.md` (43 work packages across R0–R4, governance, test and ops). Advanced three R0/R1 gaps with real regressions: `task.rs` (lifecycle + orthogonal effects_state + cancel tree), `action_status.rs` (structured ActionStatus wire contract), `capability_manifest.rs` (capability discovery). The toolchain IS available here; tests were really executed: 53 passed / 0 failed (2 fixture stress tests pass explicitly but are not ST evidence). See `evidence/execution_2026-12-18.json`. **Still no browser engine / sandbox / public-internet capability; release gate remains BLOCKED.**
+> **2026-12-18 progress**: Added `docs/WBS_v1.0.md` (43 work packages across R0–R4, governance, test and ops). Four subagents worked in parallel git worktrees; each branch was rebased onto `dev` and merged. Seven work packages advanced with real regressions: `task.rs` (lifecycle + orthogonal effects_state), `action_status.rs` (structured wire contract), `capability_manifest.rs` (capability discovery), `context.rs` (context isolation lifecycle), `error_codes.rs` (API error → HTTP semantics), `event_cursor.rs` (multi-stream cursor barrier), `storage_key.rs` (partitioned storage isolation). Full verification: **92 passed / 0 failed** (2 fixture stress tests ignored by design, not ST evidence). See `evidence/execution_2026-12-18.json` and `evidence/execution_2026-12-18_parallel.md`. **Still no browser engine / sandbox / public-internet capability; release gate remains BLOCKED.**
 
 Chinese guide: [README.zh-CN.md](README.zh-CN.md). WBS: `docs/WBS_v1.0.md`. Full test design: `docs/design/Test_Design_UT_IT_ST_v1.0.md` and `docs/design/Test_Traceability_v1.0.xlsx`.
 
@@ -30,6 +30,10 @@ The Rust core uses only the Rust standard library. On Windows run `tests/scripts
 - `task`: task lifecycle state machine, orthogonal `effects_state`, cancel tree without orphans (WP-2.04)
 - `action_status`: structured ActionStatus wire contract — dispatch/transport/business separated (WP-3.06)
 - `capability_manifest`: machine-queryable capability discovery with explicit UNSUPPORTED_FEATURE (WP-3.07)
+- `context`: context isolation lifecycle — tenant-bound handles, generations, 1000× cleanup (WP-3.01)
+- `error_codes`: API error → HTTP semantics and retry policy; uncertain effects never auto-replay (WP-2.05)
+- `event_cursor`: multi-stream cursor with watermarks/barrier and EVENT_GAP recovery (WP-4.07)
+- `storage_key`: partition key isolation across tenant/site/generation with zero residue (WP-3.09)
 - `effects`: in-memory idempotency/effect journal, uncertainty without auto replay
 - `security`: simulated authenticated-channel / lease / permit checks, never opens sockets
 - `events`, `time`: per-stream gap and boot-scoped monotonic comparisons
@@ -43,7 +47,7 @@ The source is explicitly limited to fixture semantics; neither `cargo test` succ
 
 ## Verification & status
 
-- Rust fixture tests really executed (cargo 1.99.1): 53 passed / 0 failed — 33 unit + 6 new R0/R1 integration + 14 existing red regressions; 2 fixture stress tests pass explicitly but are NOT ST evidence.
+- Rust fixture tests really executed (cargo 1.99.1, isolated target dir): **92 passed / 0 failed** — 51 unit + 4 new integration suites (context 5 / error_codes 6 / event_cursor 5 / storage_key 5) + 6 R0/R1 integration + 14 existing red regressions; 2 fixture stress tests ignored by design, NOT ST evidence.
 - The 34+22 planned group/red cases remain `未执行`: passing unit fixtures is not group-level acceptance.
 - Static gates pass (traceability, WBS, inventory, bash syntax). `release_gate.py` still returns 4 (BLOCKED) because `verified_execution.json` is absent; docs and scripts cannot replace real sandbox evidence.
 - ST/SEC/WPT/PERF and public-internet browsing are not executed/open; DEC-* and ADR-* are unsigned, so tentative interfaces are not stable public APIs.

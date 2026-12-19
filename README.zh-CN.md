@@ -2,7 +2,7 @@
 
 本项目遵循详细设计 `AIPWE-DD-001 v1.1` 的原则：**AI 专用、任务原生并行、状态一致性、按需视觉计算、安全边界与失败关闭**。
 
-> **2026-12-18 进展**：已产出 `docs/WBS_v1.0.md`（43 个工作包，覆盖 R0–R4、治 理、测试与运维）。推进 R0/R1 三个缺口并通过真实回归：`task.rs`（生命周期 + 正交 effects_state + 取消传播）、`action_status.rs`（结构化 ActionStatus wire 契约）、`capability_manifest.rs`（能力发现 manifest）。本机具备 Rust 工具链，已真实执行测试：53 passed / 0 failed（另有 2 项 fixture 压力测试显式运行通过，但不计入 ST）。详情见 `evidence/execution_2026-12-18.json`。**仍未实现浏览器内核/沙箱/公网能力，发布门禁保持 BLOCKED。**
+> **2026-12-18 进展**：已产出 `docs/WBS_v1.0.md`（43 个工作包，覆盖 R0–R4、治理、测试与运维）。通过 4 个子代理在独立 worktree 并行实现、逐个 rebase 到 `dev` 并 merge，共推进 7 个工作包：`task.rs`（生命周期 + 正交 effects_state + 取消传播）、`action_status.rs`（结构化 ActionStatus wire 契约）、`capability_manifest.rs`（能力发现 manifest）、`context.rs`（Context 隔离生命周期）、`error_codes.rs`（API 错误码/HTTP 语义映射）、`event_cursor.rs`（多流事件游标 watermark/barrier 恢复）、`storage_key.rs`（分区存储隔离键）。全量验证：**92 passed / 0 failed**（2 项 fixture 压力测试按设计 ignored，不计入 ST）。详情见 `evidence/execution_2026-12-18.json` 与 `evidence/execution_2026-12-18_parallel.md`。**仍未实现浏览器内核/沙箱/公网能力，发布门禁保持 BLOCKED。**
 
 ## 交付内容
 
@@ -12,7 +12,7 @@
 - Excel：`docs/design/Test_Traceability_v1.0.xlsx`，保留 157 条需求、81 项 DD 控制、34 项基本设计计划及 22 项详细设计红测，附 ADR 阻断。
 - 测试脚本：`crates/aiweb-core/tests`（Rust），`tests/scripts`（Shell/PowerShell/Python），`tests/playwright`（Chromium 参考行为）。
 - 基线：`docs/upstream` 中含要件定义、基本设计、详细设计和详细设计追踪矩阵 v1.1。
-- 证据：`evidence/execution_2026-12-18.json`（真实执行结果，含工具链版本与失败关闭门禁验证）。
+- 证据：`evidence/execution_2026-12-18.json`、`evidence/execution_2026-12-18_parallel.md`（真实执行结果，含工具链版本、并行集成记录与失败关闭门禁验证）。
 
 ## 最小使用步骤（Windows PowerShell）
 
@@ -34,7 +34,7 @@ Linux：`bash tests/scripts/run_all.sh`。纯静态追踪检查：`python3 tests
 
 任务 DAG 验证、限额队列与租户轮询、内存 Fixture 页面快照、表单值版本控制、严格 CAS、简单 Selector 再定位、动作唯一派发记录、内存 EffectLedger、撤销租约的出站许可模拟、事件游标缺口及跨 Boot 时钟拒绝。提供 `5 读 2 写` 的并发回归脚本。
 
-**新增（R0/R1）**：Task 生命周期状态机（queued/running/blocked/succeeded/failed/cancelled）与正交 `effects_state`（none/confirmed/uncertain）、取消树传播且无孤儿、终止态不清除 uncertain 效果；结构化 ActionStatus（dispatch / transport_observation / business_outcome 三分离，HTTP 200 ≠ 业务成功，uncertain 不可重试）；机器可查询能力清单（feature_id/version/behavior_level/limitations/oracle_test_id，不支持功能显式 `UNSUPPORTED_FEATURE`，无静默回退）；CLI 新增 `manifest`、`task-demo`、`status-demo`。
+**新增（R0/R1）**：Task 生命周期状态机（queued/running/blocked/succeeded/failed/cancelled）与正交 `effects_state`（none/confirmed/uncertain）、取消树传播且无孤儿、终止态不清除 uncertain 效果；结构化 ActionStatus（dispatch / transport_observation / business_outcome 三分离，HTTP 200 ≠ 业务成功，uncertain 不可重试）；机器可查询能力清单（feature_id/version/behavior_level/limitations/oracle_test_id，不支持功能显式 `UNSUPPORTED_FEATURE`，无静默回退）；Context 隔离生命周期（跨租户句柄拒绝、代际单调递增、销毁失效、1000 次回收无残留）；API 错误码→HTTP 语义与重试策略（冲突/未知效果禁止盲重放）；多流事件游标 watermark/barrier 恢复（EVENT_GAP、跨租户拒绝、通知≠已处理）；分区存储隔离键（跨租户/跨站点/旧代际拒绝、销毁 0 残留）。CLI 新增 `manifest`、`task-demo`、`status-demo`。
 
 ## 严格限制
 
@@ -44,7 +44,7 @@ Playwright 套件运行的浏览器是 Chromium，作用只是建立 Oracle。�
 
 ## 验收与状态
 
-- **Rust Fixture 测试已真实执行**（cargo 1.99.1）：53 passed / 0 failed；含 33 单测、6 项 R0/R1 集成红测、14 项既有红测；2 项 fixture 压力测试显式运行通过但不计入 ST。
+- **Rust Fixture 测试已真实执行**（cargo 1.99.1，独立 target 消除缓存串扰）：**92 passed / 0 failed**；含 51 单测及 4 组新增集成红测（context 5 / error_codes 6 / event_cursor 5 / storage_key 5）、6 项 R0/R1 集成红测、14 项既有红测；2 项 fixture 压力测试按设计 ignored，不计入 ST。
 - 34 项继承群组测试与 22 项新增对抗红测（56 项计划）仍为 **未执行**：单测通过不等于群组整体验收通过。
 - 静态检查（追踪矩阵、WBS、inventory、bash 语法）全部通过；`release_gate.py` 仍返回 4（BLOCKED），因无 `verified_execution.json`，不允许用测试脚本或文档代替真实沙箱运行证据。
 - ST/SEC/WPT/PERF 与公网浏览未执行/未开放；`DEC-*`、`ADR-*` 均未签署冻结，暂定接口不是稳定公开 API。

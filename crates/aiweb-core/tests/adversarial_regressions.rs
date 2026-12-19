@@ -1,6 +1,7 @@
 //! Adversarial-review regressions. Each case once demonstrated a real defect;
 //! they now guard the fix so the invariant cannot silently regress.
 //! Fixture-level only — no browser, sandbox, network or production claim.
+use aiweb_core::action_status::{ActionStatus, WireEffectsState};
 use aiweb_core::context::ContextRegistry;
 use aiweb_core::effects::{BusinessOutcome, EffectLedger};
 use aiweb_core::error_codes::{
@@ -98,6 +99,20 @@ fn adversarial_resume_rejects_cursor_without_barrier() {
     let mut cursor = sub.issue_cursor("t", "s").unwrap();
     cursor.barriers.clear();
     assert_eq!(sub.resume(&cursor), Err(EngineError::InvalidPrecondition));
+}
+
+/// Wire status must never pair effects_state=uncertain with retry_safe=true,
+/// even after trusted business reconciliation (found in red-green review).
+#[test]
+fn adversarial_uncertain_effect_never_retry_safe() {
+    let mut ledger = EffectLedger::default();
+    ledger.record_intent("e", "a").unwrap();
+    ledger.dispatch_once("e").unwrap();
+    ledger.mark_disconnect("e").unwrap();
+    ledger.reconcile_business("e", true).unwrap();
+    let status = ActionStatus::from_effect(ledger.get("e").unwrap(), "aiweb-native").unwrap();
+    assert_eq!(status.effects_state, WireEffectsState::Uncertain);
+    assert!(!status.retry_safe);
 }
 
 /// HTTP 200 remains transport evidence only; business success is never inferred.

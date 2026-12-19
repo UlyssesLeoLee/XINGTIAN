@@ -124,14 +124,20 @@ impl ActionStatus {
             ),
         };
         // retry_safe is independent of transport confirmation: only a business-
-        // reconciled effect or a known no-effect may ever be retried.
-        let retry_safe = matches!(
-            effect.business,
-            BusinessOutcome::ConfirmedByTrustedReconciliation
-        ) || matches!(
-            effect.state,
-            EffectState::FailedNoEffect | EffectState::Rejected
-        );
+        // reconciled effect or a known no-effect may ever be retried. An UNCERTAIN
+        // transport effect is never retry-safe even if a trusted service
+        // reconciled the business outcome: reconciliation confirms WHAT happened,
+        // not that the effect can be replayed. effects_state=uncertain together
+        // with retry_safe=true would invite auto-replay of an unknown effect
+        // (DD §6.4.1, RED-DD-008).
+        let retry_safe = effects != WireEffectsState::Uncertain
+            && (matches!(
+                effect.business,
+                BusinessOutcome::ConfirmedByTrustedReconciliation
+            ) || matches!(
+                effect.state,
+                EffectState::FailedNoEffect | EffectState::Rejected
+            ));
 
         Ok(Self {
             api_version: Self::API_VERSION,

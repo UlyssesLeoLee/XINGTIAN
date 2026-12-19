@@ -1,0 +1,39 @@
+{
+  "document_id": "AIPWE-REDGREEN-001",
+  "date": "2026-12-18",
+  "method": "mutation testing in isolated worktree; revert fix => red, restore fix => green",
+  "mutations": [
+    {
+      "defect": "A-1 cross-tenant drop",
+      "guard_test": "adversarial_scoped_drop_does_not_cross_tenants",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true
+    },
+    {
+      "defect": "A-2 empty context identity",
+      "guard_test": "adversarial_context_rejects_empty_identity",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true
+    },
+    {
+      "defect": "A-3 Unauthorized -> 401",
+      "guard_test": "adversarial_unauthorized_maps_to_permission_denied",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true
+    }
+  ],
+  "all_passed": false,
+  "note": "fixture-level only; not browser/sandbox/security evidence"
+}

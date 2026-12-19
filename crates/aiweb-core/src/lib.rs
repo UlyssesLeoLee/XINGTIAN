@@ -14,6 +14,7 @@ pub mod locator;
 pub mod ports;
 pub mod scheduler;
 pub mod security;
+pub mod snapshot;
 pub mod state;
 pub mod storage_key;
 pub mod task;

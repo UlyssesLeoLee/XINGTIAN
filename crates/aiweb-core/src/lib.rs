@@ -6,6 +6,7 @@ pub mod audit_trail;
 pub mod capabilities;
 pub mod capability_manifest;
 pub mod context;
+pub mod effect_journal;
 pub mod effects;
 pub mod error_codes;
 pub mod event_cursor;

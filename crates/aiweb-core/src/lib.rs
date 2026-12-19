@@ -5,6 +5,7 @@ pub mod action_status;
 pub mod capabilities;
 pub mod capability_manifest;
 pub mod effects;
+pub mod event_cursor;
 pub mod events;
 pub mod graph;
 pub mod scheduler;

@@ -1,0 +1,123 @@
+{
+  "project": "AIPWE",
+  "document_id": "AIPWE-WBS-P2-001",
+  "version": "1.0.0",
+  "date": "2026-12-19",
+  "parent_document": "AIPWE-WBS-001 v1.0",
+  "predecessor_document": "AIPWE-WBS-P1-001 v1.0",
+  "status_semantics": "completion means deliverable exists and is reproducibly executable; NOT browser compatibility, signed ADR/DEC, security acceptance, or public-internet deployability",
+  "not_in_scope": [
+    "real HTML5 DOM / JS engine / layout / rendering",
+    "network egress broker, SSE/HTTP server or public internet access",
+    "Linux OS sandbox, durability/WAL/fsync storage, real scheduler or performance benchmark",
+    "signing any DEC/ADR or license decision by the agent",
+    "modifying LICENSE or Cargo.toml license declaration",
+    "marking 56 planned group cases as passed"
+  ],
+  "work_packages": [
+    {
+      "id": "P2-01",
+      "name": "LICENSE 决策包与供应链一致性校验",
+      "track": "GOV_SUPPLY",
+      "parent_wps": ["WP-1.04", "WP-8.01"],
+      "scope": "dossier_only",
+      "status": "in_progress",
+      "blocking_decisions": ["DEC-03"],
+      "estimate_days": [3, 5],
+      "owner_role": "tooling/security prepares; rights holder signs",
+      "exit_evidence": ["validate_supply_chain.py rc=0", "cargo build --locked --workspace"]
+    },
+    {
+      "id": "P2-02",
+      "name": "SEC 负例目录 v1.1（P2 夹具负例登记）",
+      "track": "GOV_SUPPLY",
+      "parent_wps": ["WP-7.03", "WP-3.09"],
+      "scope": "dossier_only",
+      "status": "planned",
+      "blocking_decisions": ["ADR-RED-004"],
+      "estimate_days": [3, 5],
+      "owner_role": "QA/security",
+      "exit_evidence": ["validate_wbs_phase2.py rc=0", "each P2 fixture negative case mapped to a guard test"]
+    },
+    {
+      "id": "P2-03",
+      "name": "时钟/租约与 fencing 夹具",
+      "track": "FIXTURE_CORE_2",
+      "parent_wps": ["WP-3.01", "WP-5.02"],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": ["ADR-DD-008"],
+      "estimate_days": [5, 8],
+      "owner_role": "kernel dev",
+      "exit_evidence": ["cargo test --workspace --all-targets", "cargo clippy -D warnings"]
+    },
+    {
+      "id": "P2-04",
+      "name": "效果日志追加与崩溃恢复夹具",
+      "track": "FIXTURE_CORE_2",
+      "parent_wps": ["WP-3.06", "WP-2.04"],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": ["DEC-13", "ADR-DD-006"],
+      "estimate_days": [6, 10],
+      "owner_role": "kernel dev",
+      "exit_evidence": ["cargo test --workspace --all-targets", "cargo clippy -D warnings"]
+    },
+    {
+      "id": "P2-05",
+      "name": "协议版本与能力协商夹具",
+      "track": "FIXTURE_CORE_2",
+      "parent_wps": ["WP-8.03", "WP-4.06"],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": ["DEC-06", "DEC-11"],
+      "estimate_days": [5, 8],
+      "owner_role": "kernel dev",
+      "exit_evidence": ["cargo test --workspace --all-targets", "cargo clippy -D warnings"]
+    },
+    {
+      "id": "P2-06",
+      "name": "租户加权公平队列夹具",
+      "track": "FIXTURE_CORE_2",
+      "parent_wps": ["WP-5.01"],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": [],
+      "estimate_days": [6, 10],
+      "owner_role": "kernel dev",
+      "exit_evidence": ["cargo test --workspace --all-targets", "cargo clippy -D warnings"]
+    },
+    {
+      "id": "P2-07",
+      "name": "红绿门禁扩展 8→11 项变异",
+      "track": "TEST_TOOLING",
+      "parent_wps": ["WP-7.01", "WP-8.01"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": [],
+      "estimate_days": [4, 6],
+      "owner_role": "QA/tooling",
+      "exit_evidence": ["run_red_green_gate.py rc=0 with 11/11 red-to-green"]
+    },
+    {
+      "id": "P2-08",
+      "name": "审计追踪脱敏与防篡改链夹具",
+      "track": "FIXTURE_CORE_2",
+      "parent_wps": ["WP-3.06", "WP-7.03"],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": [],
+      "estimate_days": [6, 10],
+      "owner_role": "kernel dev",
+      "exit_evidence": ["cargo test --workspace --all-targets", "cargo clippy -D warnings"]
+    }
+  ],
+  "gates": [
+    {"id": "G-P2-1", "name": "决策与供应链包齐备（未签署）", "achieved": false, "evidence_file": null},
+    {"id": "G-P2-2", "name": "夹具硬化批次可复现", "achieved": false, "evidence_file": null},
+    {"id": "G-P2-3", "name": "证据链诚实可用", "achieved": false, "evidence_file": null},
+    {"id": "G-P2-4", "name": "P2 出关评审", "achieved": false, "evidence_file": null}
+  ],
+  "notes": "P2 is a scoped iteration plan derived from AIPWE-WBS-001 v1.0, addressing non-sandbox gaps left by P1. verified_execution.json remains absent; release gate stays BLOCKED; no status implies AC-01..AC-04 achievement; real DOM/JS/network/sandbox implementation remains prohibited until P1 gates pass.",
+  "integration_note": "in progress: wave 1 worktrees created for P2-01/03/04/05/06/08"
+}

@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/aiweb/schemas/verified-execution-v1",
+  "title": "Verified Execution Evidence — fail-closed release gate contract",
+  "description": "Describes evidence produced by build_verified_execution.py. This schema documents a contract only; it never asserts that a sandbox actually ran. The formal file (tests/results/verified_execution.json) may only be produced by a real CI run that supplies genuine code_sha, linux_sandbox_digest, signed_adr_approvals and a genuine P0 results artifact in which every P0 case is passed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "code_sha",
+    "linux_sandbox_digest",
+    "environment_digest",
+    "signed_adr_approvals",
+    "cases"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unique identifier of this evidence build (timestamp + random suffix)."
+    },
+    "code_sha": {
+      "type": ["string", "null"],
+      "description": "Immutable commit SHA of the code under test. Null in staging (no authoritative CI run).",
+      "pattern": "^[0-9a-fA-F]{40}$|^$"
+    },
+    "linux_sandbox_digest": {
+      "type": ["string", "null"],
+      "description": "Digest of the real Linux sandbox image/run that produced P0 evidence. Must be null unless genuine CI evidence was supplied."
+    },
+    "environment_digest": {
+      "type": ["string", "null"],
+      "description": "Digest over the on-disk artifacts that were actually observed when this document was built; informational, not an authorization."
+    },
+    "signed_adr_approvals": {
+      "type": ["string", "null"],
+      "description": "Reference/record of signed ADR approvals from a real CI run. Must be null unless genuine approvals were supplied."
+    },
+    "cases": {
+      "type": "object",
+      "description": "Per-case evidence. P0 cases are RED-DD-001..010 and RED-BD-019..026. Staging marks all of them not_available; only genuine CI evidence may mark them passed.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["state", "evidence", "executed_at"],
+        "properties": {
+          "state": {
+            "enum": ["passed", "not_available", "failed"],
+            "description": "passed only when backed by real Linux sandbox execution evidence from CI."
+          },
+          "evidence": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path or reference to the real artifact supporting this case."
+          },
+          "executed_at": {
+            "type": ["string", "null"],
+            "description": "UTC timestamp of the real execution; null when the case was not executed (e.g. staging)."
+          }
+        }
+      }
+    }
+  }
+}

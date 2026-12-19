@@ -64,7 +64,7 @@
       "id": "WP-1.04",
       "name": "供应链与许可证",
       "phase": "GOV",
-      "status": "not_started",
+      "status": "supply_chain_baseline_done_pending_owner_license_decision",
       "blocking_decisions": [
         "DEC-03"
       ],
@@ -77,7 +77,7 @@
       "id": "WP-2.01",
       "name": "稳定类型与标识层",
       "phase": "R0",
-      "status": "partial_fixture",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "DEC-05"
       ],
@@ -114,7 +114,7 @@
       "id": "WP-2.04",
       "name": "Task 生命周期与效果状态机",
       "phase": "R0",
-      "status": "advanced_this_iteration_tests_passed",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "DEC-13",
         "ADR-DD-001"
@@ -128,7 +128,7 @@
       "id": "WP-2.05",
       "name": "API 身份绑定与最小策略",
       "phase": "R0",
-      "status": "integrated_tests_passed",
+      "status": "fixture_tests_passed_simulation_only",
       "blocking_decisions": [
         "DEC-09"
       ],
@@ -152,7 +152,7 @@
       "id": "WP-2.06",
       "name": "最小可观测与 Chromium 基线",
       "phase": "R0",
-      "status": "partial_oracle_not_installed",
+      "status": "oracle_installed_reference_only_engine_not_started",
       "blocking_decisions": [
         "DEC-07"
       ],
@@ -165,7 +165,7 @@
       "id": "WP-3.01",
       "name": "Context 隔离生命周期",
       "phase": "R1",
-      "status": "integrated_tests_passed",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "ADR-RED-004"
       ],
@@ -178,7 +178,7 @@
       "id": "WP-3.02",
       "name": "Page/Realm/Agent-Loop",
       "phase": "R1",
-      "status": "not_started",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "ADR-RED-001"
       ],
@@ -231,7 +231,7 @@
       "id": "WP-3.06",
       "name": "效果账本与 ActionStatus 契约",
       "phase": "R1",
-      "status": "advanced_this_iteration_persistence_pending",
+      "status": "fixture_tests_passed_persistence_pending",
       "blocking_decisions": [
         "DEC-13",
         "ADR-DD-006"
@@ -245,7 +245,7 @@
       "id": "WP-3.07",
       "name": "能力发现 manifest",
       "phase": "R1",
-      "status": "advanced_this_iteration_tests_passed",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [],
       "estimate_days": [
         2,
@@ -270,7 +270,7 @@
       "id": "WP-3.09",
       "name": "分区存储与 R1 安全门禁",
       "phase": "R1",
-      "status": "integrated_tests_passed",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "ADR-RED-004"
       ],
@@ -283,7 +283,7 @@
       "id": "WP-4.01",
       "name": "版本化语义快照与 Diff",
       "phase": "R2",
-      "status": "not_started_fixture_seed_only",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "ADR-RED-002"
       ],
@@ -296,7 +296,7 @@
       "id": "WP-4.02",
       "name": "语义树与动态 Locator",
       "phase": "R2",
-      "status": "not_started",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "ADR-RED-002",
         "ADR-RED-005"
@@ -310,7 +310,7 @@
       "id": "WP-4.03",
       "name": "写入仲裁",
       "phase": "R2",
-      "status": "not_started_fixture_cas_only",
+      "status": "partial_fixture_cas_only",
       "blocking_decisions": [
         "ADR-RED-002"
       ],
@@ -347,7 +347,7 @@
       "id": "WP-4.06",
       "name": "Playwright fixture 与 TS API 子集",
       "phase": "R2",
-      "status": "not_started_oracle_only",
+      "status": "partial_oracle_reference_only",
       "blocking_decisions": [
         "DEC-06",
         "DEC-11",
@@ -362,7 +362,7 @@
       "id": "WP-4.07",
       "name": "SSE 事件流与多流恢复",
       "phase": "R2",
-      "status": "integrated_tests_passed",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "ADR-DD-007"
       ],
@@ -383,7 +383,7 @@
       "id": "WP-5.01",
       "name": "公平调度与加权策略",
       "phase": "R3",
-      "status": "not_started",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [],
       "estimate_days": [
         8,
@@ -394,7 +394,7 @@
       "id": "WP-5.02",
       "name": "分布式 Worker 租约",
       "phase": "R3",
-      "status": "not_started",
+      "status": "fixture_tests_passed_lease_model_only",
       "blocking_decisions": [],
       "estimate_days": [
         12,
@@ -459,7 +459,7 @@
       "id": "WP-7.01",
       "name": "UT/IT 自动化",
       "phase": "CROSS",
-      "status": "fixture_executed_92_passed",
+      "status": "fixture_executed_240_passed_p2_batch",
       "blocking_decisions": [],
       "estimate_days": null
     },
@@ -483,7 +483,7 @@
       "id": "WP-7.04",
       "name": "WPT/DIFF 与 Oracle",
       "phase": "CROSS",
-      "status": "not_ready_deps_not_installed",
+      "status": "partial_oracle_reference_only",
       "blocking_decisions": [],
       "estimate_days": null
     },
@@ -523,7 +523,7 @@
       "id": "WP-8.03",
       "name": "文档/版本协商/用户边界",
       "phase": "CROSS",
-      "status": "partial",
+      "status": "partial_version_negotiation_fixture_and_sec_catalog",
       "blocking_decisions": [],
       "estimate_days": null
     }
@@ -533,7 +533,7 @@
       "id": "M0",
       "gate": "AC-00",
       "achieved": false,
-      "note": "fixture layer achieved; oracle not installed"
+      "note": "fixture layer achieved; Chromium oracle installed and ran 2/2 (reference only, NOT native engine compatibility)"
     },
     {
       "id": "M1",
@@ -560,7 +560,7 @@
       "note": "compatibility expansion pending"
     }
   ],
-  "notes": "WBS v1.0 is the full R0-R4 baseline. P1 is the scoped next-iteration plan; verified_execution.json remains absent and release gate stays BLOCKED. No WP status implies production readiness.",
-  "integration_note": "2026-12-18: 4 work packages implemented in parallel worktrees by subagents, rebased onto dev and merged; 92 fixture tests passed in isolated CARGO_TARGET_DIR; release gate still BLOCKED.",
-  "next_phase_plan": "docs/WBS_Phase1_v1.0.md (AIPWE-WBS-P1-001, 13 P1 work packages, 4 gates)"
+  "notes": "WBS v1.0 is the full R0-R4 baseline. P1/P2 are delivered scoped iterations; P3 (A2A/context/handoff/collaboration fixtures) is the next scoped plan. verified_execution.json remains absent and release gate stays BLOCKED. No WP status implies production readiness, browser compatibility or security acceptance.",
+  "integration_note": "2026-12-19: master WBS statuses backfilled to match delivered fixture work through P2 (240 fixture tests passed; 11/11 mutations; Chromium oracle 2/2 reference only). Still unsigned: ADR/DEC and LICENSE decision; 56 planned group cases remain unexecuted; release gate BLOCKED (rc=4).",
+  "next_phase_plan": "docs/WBS_Phase3_v1.0.md (AIPWE-WBS-P3-001, 10 P3 work packages, 4 gates)"
 }

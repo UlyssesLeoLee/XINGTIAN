@@ -1,0 +1,178 @@
+{
+  "project": "AIPWE",
+  "document_id": "AIPWE-WBS-P3-001",
+  "version": "1.0.0",
+  "date": "2026-12-19",
+  "parent_document": "AIPWE-WBS-001 v1.0",
+  "predecessor_document": "AIPWE-WBS-P2-001 v1.0",
+  "status_semantics": "completion means deliverable exists and is reproducibly executable; NOT A2A conformance, browser compatibility, signed ADR/DEC, security acceptance, competitor parity, or public-internet deployability",
+  "mapping_note": "Upstream v1.1 defines none of A2A / context budget / human handoff / experience distilling. P3 is capability-alignment pre-research; parent_wps and design IDs are reference mappings only and claim no new or covered FR/NFR. Any formal requirement addition needs the committee change process.",
+  "not_in_scope": [
+    "real A2A protocol, JSON-RPC/HTTP transport, SSE, webhook, network discovery or registry service",
+    "real HTML5 DOM / JS engine / layout / rendering / tokenizer or fixed per-page token budget claims",
+    "real browser Space / profile / cookie / login isolation, real page control or screenshot capture",
+    "network egress broker, Linux OS sandbox, durability/WAL/fsync storage, real scheduler or performance benchmark",
+    "signing any DEC/ADR or license decision by the agent",
+    "modifying LICENSE or Cargo.toml license declaration",
+    "marking 56 planned group cases as passed or claiming ego lite parity"
+  ],
+  "work_packages": [
+    {
+      "id": "P3-01",
+      "name": "A2A Agent Card 清单夹具",
+      "track": "A2A_FIXTURE",
+      "parent_wps": ["WP-3.07", "WP-8.03"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-06", "DEC-11"],
+      "estimate_days": [4, 6],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "cargo test -p aiweb-core --test agent_card_regressions",
+        "cargo clippy -p aiweb-core --all-targets -- -D warnings"
+      ]
+    },
+    {
+      "id": "P3-02",
+      "name": "A2A 任务生命周期夹具",
+      "track": "A2A_FIXTURE",
+      "parent_wps": ["WP-2.04", "WP-3.07"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-13", "ADR-DD-001"],
+      "estimate_days": [4, 6],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "cargo test -p aiweb-core --test a2a_task_regressions",
+        "cargo clippy -p aiweb-core --all-targets -- -D warnings"
+      ]
+    },
+    {
+      "id": "P3-03",
+      "name": "人机交接与接管控制权夹具",
+      "track": "A2A_FIXTURE",
+      "parent_wps": ["WP-2.04", "WP-3.06"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["ADR-DD-006", "DEC-13"],
+      "estimate_days": [5, 7],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "cargo test -p aiweb-core --test handoff_regressions",
+        "cargo clippy -p aiweb-core --all-targets -- -D warnings"
+      ]
+    },
+    {
+      "id": "P3-04",
+      "name": "上下文预算与显式压缩夹具",
+      "track": "CONTEXT_FIXTURE",
+      "parent_wps": ["WP-3.01", "WP-4.01"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["ADR-RED-004"],
+      "estimate_days": [5, 7],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "cargo test -p aiweb-core --test context_budget_regressions",
+        "cargo clippy -p aiweb-core --all-targets -- -D warnings"
+      ]
+    },
+    {
+      "id": "P3-05",
+      "name": "观察引用与快照新鲜度夹具",
+      "track": "CONTEXT_FIXTURE",
+      "parent_wps": ["WP-4.01", "WP-4.02"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["ADR-RED-002"],
+      "estimate_days": [5, 7],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "cargo test -p aiweb-core --test observation_ref_regressions",
+        "cargo clippy -p aiweb-core --all-targets -- -D warnings"
+      ]
+    },
+    {
+      "id": "P3-06",
+      "name": "页面归属与 Space 工作区登记夹具",
+      "track": "CONTEXT_FIXTURE",
+      "parent_wps": ["WP-3.01", "WP-3.02"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["ADR-RED-004"],
+      "estimate_days": [5, 7],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "cargo test -p aiweb-core --test page_ownership_regressions",
+        "cargo clippy -p aiweb-core --all-targets -- -D warnings"
+      ]
+    },
+    {
+      "id": "P3-07",
+      "name": "经验沉淀与稳定回放记录夹具",
+      "track": "CONTEXT_FIXTURE",
+      "parent_wps": ["WP-4.02", "WP-8.03"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-06", "DEC-11"],
+      "estimate_days": [5, 7],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "cargo test -p aiweb-core --test experience_regressions",
+        "cargo clippy -p aiweb-core --all-targets -- -D warnings"
+      ]
+    },
+    {
+      "id": "P3-08",
+      "name": "SEC 负例目录 v1.2（P3 夹具覆盖映射）",
+      "track": "GOV_SEC",
+      "parent_wps": ["WP-7.03", "WP-3.09"],
+      "scope": "dossier_only",
+      "status": "planned",
+      "blocking_decisions": ["ADR-RED-004"],
+      "estimate_days": [3, 5],
+      "owner_role": "qa-security",
+      "exit_evidence": [
+        "python3 tests/scripts/validate_sec_catalog_v12.py"
+      ]
+    },
+    {
+      "id": "P3-09",
+      "name": "红绿门禁扩展 11→15 项变异",
+      "track": "TOOLING",
+      "parent_wps": ["WP-7.01", "WP-8.01"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": [],
+      "estimate_days": [4, 6],
+      "owner_role": "qa-tooling",
+      "exit_evidence": [
+        "python3 tests/scripts/run_red_green_gate.py",
+        "tests/results/red_green_matrix.json (15 mutations, all_passed=true)"
+      ]
+    },
+    {
+      "id": "P3-10",
+      "name": "竞品能力对齐评估备忘录（ego lite 研究）",
+      "track": "GOV_RESEARCH",
+      "parent_wps": ["WP-8.03"],
+      "scope": "dossier_only",
+      "status": "dossier_ready_unsigned",
+      "blocking_decisions": [],
+      "estimate_days": [1, 2],
+      "owner_role": "architecture-product",
+      "exit_evidence": [
+        "docs/assessment/ego-lite-capability-alignment.md",
+        "python3 tests/scripts/validate_wbs_phase3.py"
+      ]
+    }
+  ],
+  "gates": [
+    {"id": "G-P3-1", "name": "A2A 参照语义夹具可复现", "achieved": false, "evidence_file": null},
+    {"id": "G-P3-2", "name": "上下文管理与协作夹具可复现", "achieved": false, "evidence_file": null},
+    {"id": "G-P3-3", "name": "负例与红绿门禁齐备", "achieved": false, "evidence_file": null},
+    {"id": "G-P3-4", "name": "P3 出关评审", "achieved": false, "evidence_file": null}
+  ],
+  "notes": "P3 is a scoped iteration plan derived from AIPWE-WBS-001 v1.0 plus competitive capability-alignment research (ego lite / A2A / context management). verified_execution.json remains absent; release gate stays BLOCKED; no status implies AC-01..AC-04 achievement, A2A conformance or competitor parity; real DOM/JS/network/sandbox implementation remains prohibited until P1 gates pass.",
+  "integration_note": "planned: wave 1 worktrees to be created for P3-01..07"
+}

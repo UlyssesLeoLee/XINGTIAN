@@ -58,7 +58,7 @@ upstream:
 | P1-05 | 稳定类型与 ports 边界 | `types.rs`：ID newtype/Generation 单调/VersionVector 严格偏序与并发不可比/merge/BootStamp 跨 boot 拒绝；`ports.rs`：9 个 port trait（无 adapter 反向依赖） | WP-2.01 既有标识 | WP-2.01 | FR-001、DD-001、BD §3 | DEC-08 | 内核开发 | 6–10 | `fixture_tests_passed`（6 新红测） |
 | P1-06 | Page/Realm/Agent-Loop 代际与事件顺序 Fixture | `page.rs`：page_generation/document_epoch、事件循环所有权 token、task 与 microtask 顺序模型、与 ContextHandle 的代际联动；明确注释非真实 JS 事件循环 | P1-05、`context.rs` | WP-3.02 | FR-023/067、DD-012/013 | ADR-RED-001 | 内核开发 | 8–12 | `fixture_tests_passed` |
 | P1-07 | 版本化语义快照与 Diff Fixture | `snapshot.rs`：read-footprint 界限、版本向量快照、Diff、代际失效检测；不承诺跨页全局一致 | P1-06、`state.rs` | WP-4.01 | FR-013/017/032/039、DD-013/025 | ADR-RED-002、ADR-DD-001 | 内核开发 | 8–12 | `fixture_tests_passed` |
-| P1-08 | 动态 Locator 与严格 CAS 写入仲裁 Fixture | `locator.rs`：稳定定位 + 版本前置条件 + 无静默重取；`write_arbiter.rs`：严格 CAS、写锁超时、冲突码复用 `error_codes.rs` | P1-07 | WP-4.02、WP-4.03 | FR-014/015/033/034/066、DD-020/026 | ADR-RED-002 | 内核开发 | 10–14 | `fixture_tests_passed` |
+| P1-08 | 动态 Locator 与严格 CAS 写入仲裁 Fixture | `locator.rs`：稳定定位 + 版本前置条件 + 无静默重取 + 严格 CAS 写入仲裁与幂等键（冲突语义复用 `error_codes.rs`；写锁超时未实现） | P1-07 | WP-4.02、WP-4.03 | FR-014/015/033/034/066、DD-020/026 | ADR-RED-002 | 内核开发 | 10–14 | `fixture_tests_passed` |
 
 ### 轨道 C — 阻断项前置评估（只出计划，不越界实现）
 
@@ -106,10 +106,10 @@ P1-05 → P1-06 → P1-07 → P1-08 → P1-11 → P1-13 → P2 出关评审
 
 | 门槛 | 名称 | 必备证据 | 当前判定 |
 |---|---|---|---|
-| G-P1-1 | 决策包齐备 | P1-01/02 四份 ADR 草案 + 两份 DEC 材料，全部**未签署** | 未开始 |
-| G-P1-2 | 证据链诚实可用 | P1-03 staging 含 `not_available`；`verified_execution.json` 不存在；release_gate rc=4 | 未开始 |
-| G-P1-3 | Fixture 语义核心可复现 | P1-05..P1-08 + P1-11：测试全绿、变异全红→绿 | Fixture 工作完成；正式达成仍待证据链（verified_execution 缺失，保持未达成） |
-| G-P1-4 | P1 出关评审 | 上述三项 + P1-09/10/12/13 真实记录；P2 计划草案产出 | 未开始 |
+| G-P1-1 | 决策包齐备 | P1-01/02 四份 ADR 草案 + 两份 DEC 材料，全部**未签署** | 未达成（草案已交付；全部未签署，按规则不得判达成） |
+| G-P1-2 | 证据链诚实可用 | P1-03 staging 含 `not_available`；`verified_execution.json` 不存在；release_gate rc=4 | 未达成（staging 与 promote 失败关闭已交付；正式证据文件缺失） |
+| G-P1-3 | Fixture 语义核心可复现 | P1-05..P1-08 + P1-11：测试全绿、变异全红→绿 | 未达成（Fixture 工作与 11/11 变异已通过；门槛需正式证据链，`verified_execution` 缺失） |
+| G-P1-4 | P1 出关评审 | 上述三项 + P1-09/10/12/13 真实记录；P2 计划草案产出 | 未达成（P1-09/10/12/13 记录与 P2/P3 计划已产出；评审与签署未进行） |
 
 **P1 出关不等于 AC-01 达成**：AC-01 仍需 DOM/JS/事件闭环、OS 沙箱安全边界与能力矩阵出关证据。M1（AC-01）、M2（AC-02）、M3（AC-03）、M4（AC-04）在 P1 中保持未达成。
 

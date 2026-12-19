@@ -133,7 +133,7 @@
         "WP-3.02"
       ],
       "scope": "fixture_only",
-      "status": "not_started_fixture_scope",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "ADR-RED-001"
       ],
@@ -155,7 +155,7 @@
         "WP-4.01"
       ],
       "scope": "fixture_only",
-      "status": "not_started_fixture_scope",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "ADR-RED-002",
         "ADR-DD-001"
@@ -179,7 +179,7 @@
         "WP-4.03"
       ],
       "scope": "fixture_only",
-      "status": "not_started_fixture_scope",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "ADR-RED-002"
       ],
@@ -250,7 +250,7 @@
         "WP-8.01"
       ],
       "scope": "fixture_only",
-      "status": "not_started",
+      "status": "mutation_gate_8_of_8_passed",
       "blocking_decisions": [],
       "estimate_days": [
         5,
@@ -271,7 +271,7 @@
         "WP-7.04"
       ],
       "scope": "environment_dependent",
-      "status": "environment_dependent_deps_not_installed",
+      "status": "oracle_installed_and_ran_2_passed",
       "blocking_decisions": [
         "DEC-06",
         "DEC-11"
@@ -294,7 +294,7 @@
         "WP-8.03"
       ],
       "scope": "fixture_only",
-      "status": "not_started",
+      "status": "traceability_refreshed_sec_catalog_done",
       "blocking_decisions": [],
       "estimate_days": [
         4,
@@ -341,5 +341,5 @@
     "marking 56 planned group cases as passed"
   ],
   "notes": "P1 is a scoped iteration plan derived from AIPWE-WBS-001 v1.0. verified_execution.json remains absent; release gate stays BLOCKED. No status implies AC-01..AC-04 achievement.",
-  "integration_note": "2026-12-19: 6 P1 work packages implemented in parallel worktrees by subagents, rebased onto dev and merged; 106 fixture tests passed in isolated CARGO_TARGET_DIR; release gate still BLOCKED. License mismatch (LICENSE=MIT vs Cargo.toml=MIT OR Apache-2.0) recorded as owner decision in docs/supply_chain/LICENSE_MATRIX.md."
+  "integration_note": "2026-12-19 (wave 2): remaining 7 P1 work packages completed in parallel worktrees by subagents, rebased onto dev and merged (one lib.rs conflict resolved alphabetically); 156 fixture tests passed; red-green mutation gate extended to 8/8; Chromium oracle really installed and ran 2/2 (reference behavior only, NOT engine compatibility); 56 planned group cases remain unexecuted; release gate still BLOCKED. License mismatch (LICENSE=MIT vs Cargo.toml=MIT OR Apache-2.0) remains an owner decision."
 }

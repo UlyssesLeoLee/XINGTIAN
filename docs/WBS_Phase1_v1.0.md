@@ -56,9 +56,9 @@ upstream:
 | ID | 名称 | 交付物 | 依赖 | 父WP | 需求/设计映射 | 阻断决策 | 责任角色 | 估算(人日) | 状态 |
 |---|---|---|---|---|---|---|---|---|---|
 | P1-05 | 稳定类型与 ports 边界 | `types.rs`：ID newtype/Generation 单调/VersionVector 严格偏序与并发不可比/merge/BootStamp 跨 boot 拒绝；`ports.rs`：9 个 port trait（无 adapter 反向依赖） | WP-2.01 既有标识 | WP-2.01 | FR-001、DD-001、BD §3 | DEC-08 | 内核开发 | 6–10 | `fixture_tests_passed`（6 新红测） |
-| P1-06 | Page/Realm/Agent-Loop 代际与事件顺序 Fixture | `page.rs`：page_generation/document_epoch、事件循环所有权 token、task 与 microtask 顺序模型、与 ContextHandle 的代际联动；明确注释非真实 JS 事件循环 | P1-05、`context.rs` | WP-3.02 | FR-023/067、DD-012/013 | ADR-RED-001 | 内核开发 | 8–12 | `not_started_fixture_scope` |
-| P1-07 | 版本化语义快照与 Diff Fixture | `snapshot.rs`：read-footprint 界限、版本向量快照、Diff、代际失效检测；不承诺跨页全局一致 | P1-06、`state.rs` | WP-4.01 | FR-013/017/032/039、DD-013/025 | ADR-RED-002、ADR-DD-001 | 内核开发 | 8–12 | `not_started_fixture_scope` |
-| P1-08 | 动态 Locator 与严格 CAS 写入仲裁 Fixture | `locator.rs`：稳定定位 + 版本前置条件 + 无静默重取；`write_arbiter.rs`：严格 CAS、写锁超时、冲突码复用 `error_codes.rs` | P1-07 | WP-4.02、WP-4.03 | FR-014/015/033/034/066、DD-020/026 | ADR-RED-002 | 内核开发 | 10–14 | `not_started_fixture_scope` |
+| P1-06 | Page/Realm/Agent-Loop 代际与事件顺序 Fixture | `page.rs`：page_generation/document_epoch、事件循环所有权 token、task 与 microtask 顺序模型、与 ContextHandle 的代际联动；明确注释非真实 JS 事件循环 | P1-05、`context.rs` | WP-3.02 | FR-023/067、DD-012/013 | ADR-RED-001 | 内核开发 | 8–12 | `fixture_tests_passed` |
+| P1-07 | 版本化语义快照与 Diff Fixture | `snapshot.rs`：read-footprint 界限、版本向量快照、Diff、代际失效检测；不承诺跨页全局一致 | P1-06、`state.rs` | WP-4.01 | FR-013/017/032/039、DD-013/025 | ADR-RED-002、ADR-DD-001 | 内核开发 | 8–12 | `fixture_tests_passed` |
+| P1-08 | 动态 Locator 与严格 CAS 写入仲裁 Fixture | `locator.rs`：稳定定位 + 版本前置条件 + 无静默重取；`write_arbiter.rs`：严格 CAS、写锁超时、冲突码复用 `error_codes.rs` | P1-07 | WP-4.02、WP-4.03 | FR-014/015/033/034/066、DD-020/026 | ADR-RED-002 | 内核开发 | 10–14 | `fixture_tests_passed` |
 
 ### 轨道 C — 阻断项前置评估（只出计划，不越界实现）
 
@@ -71,9 +71,9 @@ upstream:
 
 | ID | 名称 | 交付物 | 依赖 | 父WP | 需求/设计映射 | 阻断决策 | 责任角色 | 估算(人日) | 状态 |
 |---|---|---|---|---|---|---|---|---|---|
-| P1-11 | 新模块红绿门禁扩展 | 扩展 `run_red_green_gate.py`：为 P1-05..P1-08 的不变量新增变异项，保持隔离 worktree、红 rc≠0 / 绿 rc=0；更新 `red_green_matrix.json` | P1-05..P1-08 | WP-7.01、WP-8.01 | DD-081、NFR-014 | — | QA/工具链 | 5–8 | `not_started` |
-| P1-12 | Chromium Oracle 引导尝试 | 在 `tests/playwright` 实际执行 `npm install && npx playwright install chromium && npm test`；把真实退出码写入证据；失败则维持 `partial_oracle_not_installed` 与 manifest `UNSUPPORTED` | — | WP-2.06、WP-7.04 | FR-048、DD-006、DEC-06/11 | DEC-06、DEC-11 | QA/工具链 | 2–4 | `environment_dependent_deps_not_installed` |
-| P1-13 | 群组计划追踪刷新 + SEC 负例目录 | `test_registry.json` 增加 P1 Fixture 测试到 56 项群组计划的映射但全部保持 `未执行`；SEC 负例目录把 A-1..A-4/B-1 对抗回归映射为 P0 候选（仅 Fixture 不变量，非安全通过） | P1-01、P1-11 | WP-7.03、WP-8.03 | RED-DD-001..010、RED-BD-019..026、IF-009 | — | QA/安全 | 4–6 | `not_started` |
+| P1-11 | 新模块红绿门禁扩展 | 扩展 `run_red_green_gate.py`：为 P1-05..P1-08 的不变量新增变异项，保持隔离 worktree、红 rc≠0 / 绿 rc=0；更新 `red_green_matrix.json` | P1-05..P1-08 | WP-7.01、WP-8.01 | DD-081、NFR-014 | — | QA/工具链 | 5–8 | `mutation_gate_8_of_8_passed` |
+| P1-12 | Chromium Oracle 引导尝试 | 在 `tests/playwright` 实际执行 `npm install && npx playwright install chromium && npm test`；把真实退出码写入证据；失败则维持 `partial_oracle_not_installed` 与 manifest `UNSUPPORTED` | — | WP-2.06、WP-7.04 | FR-048、DD-006、DEC-06/11 | DEC-06、DEC-11 | QA/工具链 | 2–4 | `oracle_installed_and_ran_2_passed` |
+| P1-13 | 群组计划追踪刷新 + SEC 负例目录 | `test_registry.json` 增加 P1 Fixture 测试到 56 项群组计划的映射但全部保持 `未执行`；SEC 负例目录把 A-1..A-4/B-1 对抗回归映射为 P0 候选（仅 Fixture 不变量，非安全通过） | P1-01、P1-11 | WP-7.03、WP-8.03 | RED-DD-001..010、RED-BD-019..026、IF-009 | — | QA/安全 | 4–6 | `traceability_refreshed_sec_catalog_done` |
 
 ## 4. 退出证据（DoD 的可复现命令）
 
@@ -108,7 +108,7 @@ P1-05 → P1-06 → P1-07 → P1-08 → P1-11 → P1-13 → P2 出关评审
 |---|---|---|---|
 | G-P1-1 | 决策包齐备 | P1-01/02 四份 ADR 草案 + 两份 DEC 材料，全部**未签署** | 未开始 |
 | G-P1-2 | 证据链诚实可用 | P1-03 staging 含 `not_available`；`verified_execution.json` 不存在；release_gate rc=4 | 未开始 |
-| G-P1-3 | Fixture 语义核心可复现 | P1-05..P1-08 + P1-11：测试全绿、变异全红→绿 | 未开始 |
+| G-P1-3 | Fixture 语义核心可复现 | P1-05..P1-08 + P1-11：测试全绿、变异全红→绿 | Fixture 工作完成；正式达成仍待证据链（verified_execution 缺失，保持未达成） |
 | G-P1-4 | P1 出关评审 | 上述三项 + P1-09/10/12/13 真实记录；P2 计划草案产出 | 未开始 |
 
 **P1 出关不等于 AC-01 达成**：AC-01 仍需 DOM/JS/事件闭环、OS 沙箱安全边界与能力矩阵出关证据。M1（AC-01）、M2（AC-02）、M3（AC-03）、M4（AC-04）在 P1 中保持未达成。
@@ -129,6 +129,24 @@ P1-05 → P1-06 → P1-07 → P1-08 → P1-11 → P1-13 → P2 出关评审
 统一验证：**106 passed / 0 failed**（含新增 6 项 types/ports 回归），2 项 stress fixture 按设计 ignored；fmt/clippy/三套校验器全绿；`release_gate.py` 仍 rc=4（正确失败关闭）。
 
 **未在本轮范围**：P1-02、P1-06、P1-07、P1-08、P1-11、P1-12、P1-13 保持原状态。关键路径下一批应为 P1-06（依赖已完成的 P1-05）→ P1-07 → P1-08 → P1-11 → P1-13。
+
+## 6.2 第二波并行集成记录（2026-12-19，P1 全部 13 个工作包完成）
+
+> 剩余 7 个工作包分两波用独立 worktree + 子代理并行实现，逐个 rebase 到 `dev` 并 `--no-ff` merge。P1-06 的 `lib.rs` 模块声明冲突按字母序解决（保留 locator + page），其余无冲突。证据见 `evidence/execution_2026-12-19_p1_wave2.md`。
+
+| WP | 分支 | 交付 | 验证 |
+|---|---|---|---|
+| P1-02 | `wp-p1-02-dec13` | DEC-13 冻结包草案 + DEC-05 备忘录（签署栏留空） | 证据链接核实；攻击矩阵/负载实测缺口如实标注 |
+| P1-06 | `wp-p1-06-page` | `page.rs`：Page/Realm 代际、导航失效、agent-loop 事件顺序（跨页无全局序）+ 17 测试 | 全过；clippy/fmt rc=0 |
+| P1-07 | `wp-p1-07-snapshot` | `snapshot.rs`：版本化快照/Diff、并发→Conflict、read-footprint 双写检测 + 13 测试 | 全过；clippy/fmt rc=0 |
+| P1-08 | `wp-p1-08-locator` | `locator.rs`：动态 Locator 重解析、严格 CAS 仲裁、幂等键 + 17 测试 | 全过；clippy/fmt rc=0 |
+| P1-11 | `wp-p1-11-redgreen` | 红绿门禁 5→8 项变异（C-1 跨页事件序 / C-2 并发快照 / C-3 过期 locator） | 8/8 红→绿；矩阵真实运行生成 |
+| P1-12 | `wp-p1-12-oracle` | Chromium 141 真实安装 + oracle 2/2 通过，输出归档 | 主工作区独立复跑确认；oracle ≠ 引擎兼容 |
+| P1-13 | `wp-p1-13-trace` | 追踪刷新 + SEC 负例目录（15 类场景映射） | 56 项群组计划逐项零差异保持"未执行" |
+
+统一验证：**156 passed / 0 failed**（75 单测 + 11 对抗回归 + 70 集成/红测），2 项 stress fixture 按设计 ignored；fmt/clippy/三套校验器全绿；`release_gate.py` 仍 rc=4（正确失败关闭）。
+
+**P1 出关状态**：13 个工作包全部交付，但 4 道门槛按校验器规则保持未达成（`verified_execution.json` 缺失）。P1 完成不等于 AC-01..AC-04 达成；ADR/DEC 全部未签署；下一阶段（P2）需真实 Linux 沙箱环境与委员会签署才能解锁 ST/SEC/WPT/PERF。
 
 ## 7. 维护规则
 

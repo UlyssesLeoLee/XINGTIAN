@@ -11,7 +11,13 @@ Never mutates the caller's working tree. Output: tests/results/red_green_matrix.
 import json, pathlib, shutil, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-WT = ROOT.parent / "XINGTIAN_wt" / "mutation"
+# Works both from the main workspace (F:/XINGTIAN) and from a sibling worktree
+# under F:/XINGTIAN_wt: the isolated mutation worktree is always
+# F:/XINGTIAN_wt/mutation.
+if ROOT.parent.name == "XINGTIAN_wt":
+    WT = ROOT.parent / "mutation"
+else:
+    WT = ROOT.parent / "XINGTIAN_wt" / "mutation"
 TEST = "adversarial_regressions"
 ENV = {"CARGO_TARGET_DIR": str(ROOT / ".mutation_target")}
 
@@ -97,6 +103,36 @@ MUTATIONS = [
                 .cloned()
                 .collect();""",
     },
+    {
+        "defect": "C-1 cross-page event order fabricated",
+        "file": "crates/aiweb-core/src/page.rs",
+        "test": "adversarial_cross_page_event_order_rejected",
+        "fixed": """    if a.page_id != b.page_id {
+        return Err(EngineError::InvalidPrecondition);
+    }
+    Ok(a.seq.cmp(&b.seq))""",
+        "mutant": """    Ok(a.seq.cmp(&b.seq))""",
+    },
+    {
+        "defect": "C-2 concurrent snapshot diff silently ordered",
+        "file": "crates/aiweb-core/src/snapshot.rs",
+        "test": "adversarial_concurrent_snapshot_diff_conflict",
+        "fixed": """        if a.version.concurrent_with(&b.version) {
+            return Err(EngineError::Conflict);
+        }
+""",
+        "mutant": "",
+    },
+    {
+        "defect": "C-3 stale locator reused after mutation",
+        "file": "crates/aiweb-core/src/locator.rs",
+        "test": "adversarial_stale_locator_rejected_after_mutation",
+        "fixed": """    if resolved.tree_generation != tree.generation {
+        return Err(EngineError::StaleSnapshot);
+    }
+""",
+        "mutant": "",
+    },
 ]
 
 
@@ -158,7 +194,7 @@ def main():
 
     matrix = {
         "document_id": "AIPWE-REDGREEN-001",
-        "date": "2026-12-18",
+        "date": "2026-12-19",
         "method": "mutation testing in isolated worktree; revert fix => red, restore fix => green",
         "mutations": results,
         "all_passed": all_ok,

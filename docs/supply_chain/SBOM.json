@@ -1,0 +1,62 @@
+{
+  "schema": "aiweb-sbom/v1",
+  "schema_description": "Simple CycloneDX-inspired inventory of the Rust workspace. Only locally authored crates and their declared dependencies are listed; no component is inferred or fabricated.",
+  "generated": {
+    "date": "2026-12-18",
+    "tool": "manual inventory from root Cargo.toml, per-crate Cargo.toml and Cargo.lock (no third-party SBOM generator used)",
+    "code_sha": "aac8ea3d0d63315297b05f73edc9f1eaae090346"
+  },
+  "workspace": {
+    "root_manifest": "Cargo.toml",
+    "lockfile": "Cargo.lock",
+    "lockfile_tracked_by_git": true,
+    "resolver": "2",
+    "workspace_package_license_declaration": "MIT OR Apache-2.0"
+  },
+  "components": [
+    {
+      "name": "aiweb-core",
+      "version": "0.1.0",
+      "path": "crates/aiweb-core",
+      "type": "library",
+      "license": "MIT OR Apache-2.0",
+      "dependencies": [],
+      "workspace_path_dependencies": [],
+      "notes": "Uses Rust standard library only; no crates.io dependencies."
+    },
+    {
+      "name": "aiwebctl",
+      "version": "0.1.0",
+      "path": "apps/aiwebctl",
+      "type": "binary",
+      "license": "MIT OR Apache-2.0",
+      "dependencies": [],
+      "workspace_path_dependencies": [
+        {
+          "name": "aiweb-core",
+          "declared_path": "../../crates/aiweb-core",
+          "resolved_path": "crates/aiweb-core",
+          "kind": "workspace-internal path dependency"
+        }
+      ],
+      "notes": "External dependencies are empty; the only dependency is the workspace-internal crate aiweb-core, which is not a third-party supply-chain component."
+    }
+  ],
+  "third_party_crates": [],
+  "standard_library": {
+    "name": "std",
+    "provider": "Rust toolchain (rustc)",
+    "license": "MIT OR Apache-2.0",
+    "note": "Provided by the Rust toolchain, not a Cargo package; therefore absent from Cargo.lock."
+  },
+  "verification": {
+    "command": "cargo build --locked --workspace",
+    "target_dir": ".wt_target (worktree-local, removed after verification)",
+    "result": "pass"
+  },
+  "notes": [
+    "Cargo.lock contains exactly two packages: aiweb-core and aiwebctl (both workspace members).",
+    "No third-party crate is present, so there are no transitive third-party components in this SBOM.",
+    "This SBOM must be regenerated and re-reviewed whenever a dependency is added, especially after DEC-03 (HTML parsing / Styling / Layout component selection) is frozen."
+  ]
+}

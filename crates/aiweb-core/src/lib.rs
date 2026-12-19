@@ -33,3 +33,4 @@ pub enum EngineError {
     InvalidTransition,
 }
 pub type EngineResult<T> = Result<T, EngineError>;
+pub mod error_codes;

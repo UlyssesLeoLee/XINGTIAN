@@ -11,6 +11,7 @@ pub mod event_cursor;
 pub mod events;
 pub mod graph;
 pub mod locator;
+pub mod page;
 pub mod ports;
 pub mod scheduler;
 pub mod security;

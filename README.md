@@ -2,7 +2,9 @@
 
 **This is a source-code and test-design starter, NOT a production browser engine.**
 
-> **2026-12-19 progress**: All 13 Phase-1 WBS work packages (`docs/WBS_Phase1_v1.0.md`) are now delivered. Seven subagents in parallel git worktrees completed P1-02/06/07/08/11/12/13; every branch was rebased onto `dev` and merged. New fixture modules: `page.rs` (page/realm generations + agent-loop ordering), `snapshot.rs` (versioned semantic snapshot/diff), `locator.rs` (dynamic locator + strict CAS arbitration); plus DEC-13/DEC-05 draft dossiers, an 8/8 mutation red-green gate, a real Chromium oracle bootstrap (2/2 reference tests), and a SEC negative catalog. Full verification: **156 passed / 0 failed**. **All ADR/DEC remain unsigned; 56 planned group cases remain unexecuted; release gate remains BLOCKED.** See `evidence/execution_2026-12-19_p1_wave2.md`.
+> **2026-12-19 (P2) progress**: All 8 work packages of the Phase-2 WBS (`docs/WBS_Phase2_v1.0.md`, 4 gates) were delivered in two parallel waves of subagent worktrees, each rebased onto `dev` and merged. New controlled in-process fixtures: `clock_lease.rs` (lease expiry, monotonic epoch fencing, rollback/cross-boot rejection), `effect_journal.rs` (append-only effect journal, crash recovery, uncertain never retry-safe), `negotiation.rs` (version/feature negotiation, no implicit downgrade), `fair_queue.rs` (weighted quota round-robin, work-conserving, starvation bound), `audit_trail.rs` (redaction, bounded retention with `dropped` counter, tenant isolation, hash chain). Plus `docs/supply_chain/LICENSE_DECISION_MEMO.md` (A/B/C options, unsigned; `LICENSE` and `Cargo.toml` untouched) with `validate_supply_chain.py`, SEC negative catalog v1.1 (50 scenarios) with `validate_sec_catalog.py`, and the red-green mutation gate extended 8→11. Full verification: **240 passed / 0 failed** (110 unit + 130 integration/red; 2 stress fixture ignored by design), clippy/fmt clean, six validators rc=0, 11/11 mutations red→green. **All ADR/DEC and the LICENSE decision remain unsigned; 56 planned group cases remain unexecuted; release gate remains BLOCKED (rc=4).** No real DOM/JS/network/sandbox/durability capability was added. See `evidence/execution_2026-12-19_p2_parallel.md`.
+>
+> **2026-12-19 (P1) progress**: All 13 Phase-1 WBS work packages (`docs/WBS_Phase1_v1.0.md`) are delivered. Seven subagents in parallel git worktrees completed P1-02/06/07/08/11/12/13; every branch was rebased onto `dev` and merged. New fixture modules: `page.rs` (page/realm generations + agent-loop ordering), `snapshot.rs` (versioned semantic snapshot/diff), `locator.rs` (dynamic locator + strict CAS arbitration); plus DEC-13/DEC-05 draft dossiers, an 8/8 mutation red-green gate, a real Chromium oracle bootstrap (2/2 reference tests), and a SEC negative catalog. Full verification: **156 passed / 0 failed**. **All ADR/DEC remain unsigned; 56 planned group cases remain unexecuted; release gate remains BLOCKED.** See `evidence/execution_2026-12-19_p1_wave2.md`.
 
 > **2026-12-18 progress**: Added `docs/WBS_v1.0.md` (44 work packages across R0–R4, governance, test and ops). Four subagents worked in parallel git worktrees; each branch was rebased onto `dev` and merged. Seven work packages advanced with real regressions: `task.rs` (lifecycle + orthogonal effects_state), `action_status.rs` (structured wire contract), `capability_manifest.rs` (capability discovery), `context.rs` (context isolation lifecycle), `error_codes.rs` (API error → HTTP semantics), `event_cursor.rs` (multi-stream cursor barrier), `storage_key.rs` (partitioned storage isolation). Full verification: **100 passed / 0 failed** (2 fixture stress tests ignored by design, not ST evidence). See `evidence/execution_2026-12-18.json` and `evidence/execution_2026-12-18_parallel.md`. **Still no browser engine / sandbox / public-internet capability; release gate remains BLOCKED.**
 
@@ -19,6 +21,10 @@ cargo run -p aiwebctl -- status-demo    # structured ActionStatus wire contract
 cargo run -p aiwebctl -- demo
 python3 tests/scripts/validate_traceability.py
 python3 tests/scripts/validate_wbs.py
+python3 tests/scripts/validate_wbs_phase1.py
+python3 tests/scripts/validate_wbs_phase2.py
+python3 tests/scripts/validate_supply_chain.py
+python3 tests/scripts/validate_sec_catalog.py
 bash tests/scripts/run_all.sh
 ```
 
@@ -37,6 +43,11 @@ The Rust core uses only the Rust standard library. On Windows run `tests/scripts
 - `event_cursor`: multi-stream cursor with watermarks/barrier and EVENT_GAP recovery (WP-4.07)
 - `storage_key`: partition key isolation across tenant/site/generation with zero residue (WP-3.09)
 - `effects`: in-memory idempotency/effect journal, uncertainty without auto replay
+- `clock_lease`: in-process lease clock, expiry boundary, monotonic epoch fencing token, rollback and cross-boot rejection
+- `effect_journal`: append-only journal records, crash-tail recovery, `Uncertain` never `retry_safe`, gap→`EventGap` (not a storage engine)
+- `negotiation`: protocol version + feature negotiation, highest common version, explicit `UnsupportedFeature`, strict features
+- `fair_queue`: weighted quota round-robin fixture, work-conserving, starvation bound (not a performance benchmark)
+- `audit_trail`: redacting, bounded, tenant-isolated, hash-chained audit log fixture with JSONL export
 - `security`: simulated authenticated-channel / lease / permit checks, never opens sockets
 - `events`, `time`: per-stream gap and boot-scoped monotonic comparisons
 - `capabilities`: authoritative unsupported feature list
@@ -49,7 +60,7 @@ The source is explicitly limited to fixture semantics; neither `cargo test` succ
 
 ## Verification & status
 
-- Rust fixture tests really executed (cargo 1.99.1, isolated target dir): **156 passed / 0 failed** — 75 unit + 11 adversarial-review regressions (mutation-verified: 8/8 revert-to-red, restore-to-green) + 70 integration/red suites (context 5 / error_codes 6 / event_cursor 5 / storage_key 5 / locator 8 / page 7 / snapshot 8 / types_ports 6 / R0-R1 6 / legacy red 14); 2 fixture stress tests ignored by design, NOT ST evidence. See `evidence/red_green_report_2026-12-18.md` and `tests/results/red_green_matrix.json`.
+- Rust fixture tests really executed (cargo 1.99.1, isolated target dir): **240 passed / 0 failed** — 110 unit + 130 integration/red suites (adversarial-review 11 / audit_trail 9 / clock_lease 8 / context 5 / effect_journal 11 / error_codes 6 / event_cursor 5 / fair_queue 11 / locator 8 / negotiation 10 / page 7 / R0-R1 6 / legacy red 14 / snapshot 8 / storage_key 5 / types_ports 6); mutation red-green gate 11/11 (revert mutant → red, restore → green); 2 fixture stress tests ignored by design, NOT ST evidence. See `evidence/execution_2026-12-19_p2_parallel.md`, `evidence/red_green_report_2026-12-18.md` and `tests/results/red_green_matrix.json`.
 - Chromium oracle really bootstrapped (2026-12-19): Playwright 1.56.1 + Chromium 141.0.7390.37 installed, oracle reference tests 2 passed / 0 failed. The oracle runs real Chromium, NOT aiweb-native; it proves nothing about native engine compatibility. See `evidence/chromium_oracle_bootstrap_2026-12-19.md`.
 - The 34+22 planned group/red cases remain `未执行`: passing unit fixtures is not group-level acceptance.
 - Static gates pass (traceability, WBS, inventory, bash syntax). `release_gate.py` still returns 4 (BLOCKED) because `verified_execution.json` is absent; docs and scripts cannot replace real sandbox evidence.
@@ -57,4 +68,4 @@ The source is explicitly limited to fixture semantics; neither `cargo test` succ
 
 ## Governance
 
-Requirements v1.1, basic design v1.1, and detailed design v1.1 are bundled as upstream copies in `docs/upstream/`. Primary reference `AIPWE-DD-001`; 157 upstream IDs and 81 DD IDs are preserved. WBS v1.0 (`docs/WBS_v1.0.md`) decomposes the work into 44 tracked work packages across R0–R4. `tests/scripts/release_gate.py` fails closed by default.
+Requirements v1.1, basic design v1.1, and detailed design v1.1 are bundled as upstream copies in `docs/upstream/`. Primary reference `AIPWE-DD-001`; 157 upstream IDs and 81 DD IDs are preserved. WBS v1.0 (`docs/WBS_v1.0.md`) decomposes the work into 44 tracked work packages across R0–R4; iteration plans `docs/WBS_Phase1_v1.0.md` (13 packages) and `docs/WBS_Phase2_v1.0.md` (8 packages) track the non-sandbox groundwork. `tests/scripts/release_gate.py` fails closed by default. License: `LICENSE` is MIT while `Cargo.toml` declares `MIT OR Apache-2.0`; the discrepancy is recorded in `docs/supply_chain/LICENSE_DECISION_MEMO.md` and awaits the rights holder's decision.

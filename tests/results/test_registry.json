@@ -3624,7 +3624,7 @@
     }
   ],
   "declared_live_native_browser_support": false,
-  "rust_test_execution": "已执行（cargo 1.99.1，P1 第二波，2026-12-19）：全部 Fixture 单测/集成红测通过、0 failed，2 项 stress fixture 按设计 ignored；新增 page/snapshot/locator/types/ports 模块回归与对抗回归（adversarial_regressions），并行工作包仍在扩展对抗套件，最终总测试计数以协调者统一集成证据为准；仅 Fixture 级证据，不等于 56 项群组计划通过",
+  "rust_test_execution": "已执行（cargo 1.99.1，P2 批次，2026-12-19，独立 CARGO_TARGET_DIR）：240 passed / 0 failed / 2 ignored（按设计 stress；非 ST）。110 单测 + 130 集成/红测；P2 新增 84 项（35 单测 + 49 红测：clock_lease 8 / effect_journal 11 / negotiation 10 / fair_queue 11 / audit_trail 9）。变异红绿门禁 11/11（8 旧 + 3 新）。仅 Fixture 级证据，不等于 56 项群组计划通过",
   "chromium_oracle_execution": "已执行（2026-12-19，Playwright 1.56.1 + Chromium 141.0.7390.37）：oracle 参考测试 2 passed / 0 failed；oracle 是 Chromium 参考行为，不证明 aiweb-native 兼容；见 evidence/chromium_oracle_bootstrap_2026-12-19.md",
-  "notes": "56 项群组/对抗计划维持未执行（群组整体验收与单测通过不同）。WP-2.04/3.06/3.07 已实现并通过 Fixture 回归，见 evidence/execution_2026-12-18.json。P1 第二波进展（2026-12-19）：types/ports、page 生命周期、snapshot diff、dynamic locator/strict CAS 模块与对抗回归落地并通过 Fixture 红测；Chromium oracle 引导成功（2/2，仅参考行为，见 evidence/chromium_oracle_bootstrap_2026-12-19.md）；新增 SEC 负例目录 docs/design/SEC_Negative_Catalog_v1.0.md（Fixture 覆盖映射，非安全验收）。56 项群组计划维持未执行；release gate BLOCKED。"
+  "notes": "56 项群组/对抗计划维持未执行（群组整体验收与单测通过不同）。WP-2.04/3.06/3.07 已实现并通过 Fixture 回归，见 evidence/execution_2026-12-18.json。P1 第二波进展（2026-12-19）：types/ports、page 生命周期、snapshot diff、dynamic locator/strict CAS 模块与对抗回归落地并通过 Fixture 红测；Chromium oracle 引导成功（2/2，仅参考行为，见 evidence/chromium_oracle_bootstrap_2026-12-19.md）；新增 SEC 负例目录 docs/design/SEC_Negative_Catalog_v1.0.md（Fixture 覆盖映射，非安全验收）。P2 批次（2026-12-19）：新增 clock_lease/effect_journal/negotiation/fair_queue/audit_trail 五个进程内夹具；LICENSE 决策备忘录（DRAFT_PENDING_OWNER_SIGNATURE，LICENSE/Cargo.toml 未改）与 validate_supply_chain/validate_sec_catalog 校验器；SEC 负例目录 v1.1（50 场景）；红绿门禁 8→11。56 项群组计划维持未执行；release gate BLOCKED。"
 }

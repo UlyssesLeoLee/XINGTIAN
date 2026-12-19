@@ -2,7 +2,9 @@
 
 本项目遵循详细设计 `AIPWE-DD-001 v1.1` 的原则：**AI 专用、任务原生并行、状态一致性、按需视觉计算、安全边界与失败关闭**。
 
-> **2026-12-19 进展**：P1 阶段 WBS（`docs/WBS_Phase1_v1.0.md`）**13 个工作包全部交付**。7 个子代理在独立 worktree 并行完成 P1-02/06/07/08/11/12/13，逐个 rebase 到 `dev` 并 merge。新增 Fixture 模块：`page.rs`（Page/Realm 代际 + agent-loop 事件顺序）、`snapshot.rs`（版本化语义快照/Diff）、`locator.rs`（动态 Locator + 严格 CAS 仲裁）；另有 DEC-13/DEC-05 草案证据包、8/8 变异红绿门禁、Chromium Oracle 真实引导（参考测试 2/2）、SEC 负例目录。全量验证：**156 passed / 0 failed**。**ADR/DEC 全部未签署；56 项群组计划测试保持"未执行"；发布门禁保持 BLOCKED。** 见 `evidence/execution_2026-12-19_p1_wave2.md`。
+> **2026-12-19 进展（P2）**：P2 阶段 WBS（`docs/WBS_Phase2_v1.0.md`，8 个工作包 / 4 道门槛）**全部交付**。两波共 8 个子代理在独立 worktree 并行完成，逐个 rebase 到 `dev` 并 `--no-ff` merge。新增进程内夹具：`clock_lease.rs`（租约到期边界、epoch fencing、跨 boot/时钟回拨拒绝）、`effect_journal.rs`（追加日志、崩溃恢复、uncertain 永不 retry_safe）、`negotiation.rs`（版本/能力协商、不隐式降级）、`fair_queue.rs`（加权配额轮询、工作守恒、无饥饿上界）、`audit_trail.rs`（脱敏、有界淘汰计数、租户隔离、哈希链）。另有 `LICENSE_DECISION_MEMO.md`（A/B/C 选项、签署栏留空、`LICENSE` 与 `Cargo.toml` 未改动）+ `validate_supply_chain.py`、SEC 负例目录 v1.1（50 条场景）+ `validate_sec_catalog.py`、红绿变异门禁 8→11。全量验证：**240 passed / 0 failed**（110 单测 + 130 集成/红测；2 项 stress 按设计 ignored），clippy/fmt 通过，6 个校验器 rc=0，11/11 变异红→绿。**ADR/DEC 与 LICENSE 决策全部未签署；56 项群组计划测试保持"未执行"；发布门禁保持 BLOCKED（rc=4）。** 未新增真实 DOM/JS/网络/沙箱/持久化能力。见 `evidence/execution_2026-12-19_p2_parallel.md`。
+>
+> **2026-12-19 进展（P1）**：P1 阶段 WBS（`docs/WBS_Phase1_v1.0.md`）**13 个工作包全部交付**。7 个子代理在独立 worktree 并行完成 P1-02/06/07/08/11/12/13，逐个 rebase 到 `dev` 并 merge。新增 Fixture 模块：`page.rs`（Page/Realm 代际 + agent-loop 事件顺序）、`snapshot.rs`（版本化语义快照/Diff）、`locator.rs`（动态 Locator + 严格 CAS 仲裁）；另有 DEC-13/DEC-05 草案证据包、8/8 变异红绿门禁、Chromium Oracle 真实引导（参考测试 2/2）、SEC 负例目录。全量验证：**156 passed / 0 failed**。**ADR/DEC 全部未签署；56 项群组计划测试保持"未执行"；发布门禁保持 BLOCKED。** 见 `evidence/execution_2026-12-19_p1_wave2.md`。
 
 > **2026-12-18 进展**：已产出 `docs/WBS_v1.0.md`（44 个工作包，覆盖 R0–R4、治理、测试与运维）。通过 4 个子代理在独立 worktree 并行实现、逐个 rebase 到 `dev` 并 merge，共推进 7 个工作包：`task.rs`（生命周期 + 正交 effects_state + 取消传播）、`action_status.rs`（结构化 ActionStatus wire 契约）、`capability_manifest.rs`（能力发现 manifest）、`context.rs`（Context 隔离生命周期）、`error_codes.rs`（API 错误码/HTTP 语义映射）、`event_cursor.rs`（多流事件游标 watermark/barrier 恢复）、`storage_key.rs`（分区存储隔离键）。全量验证：**100 passed / 0 failed**（2 项 fixture 压力测试按设计 ignored，不计入 ST）。详情见 `evidence/execution_2026-12-18.json` 与 `evidence/execution_2026-12-18_parallel.md`。**仍未实现浏览器内核/沙箱/公网能力，发布门禁保持 BLOCKED。**
 
@@ -30,13 +32,15 @@ python3 tests/scripts/validate_wbs.py
 .\tests\scripts\run_all.ps1
 ```
 
-Linux：`bash tests/scripts/run_all.sh`。纯静态追踪检查：`python3 tests/scripts/validate_traceability.py`。
+Linux：`bash tests/scripts/run_all.sh`。纯静态校验脚本：`python3 tests/scripts/validate_traceability.py`、`validate_wbs.py`、`validate_wbs_phase1.py`、`validate_wbs_phase2.py`、`validate_supply_chain.py`、`validate_sec_catalog.py`。
 
 ## 原型具备的功能
 
 任务 DAG 验证、限额队列与租户轮询、内存 Fixture 页面快照、表单值版本控制、严格 CAS、简单 Selector 再定位、动作唯一派发记录、内存 EffectLedger、撤销租约的出站许可模拟、事件游标缺口及跨 Boot 时钟拒绝。提供 `5 读 2 写` 的并发回归脚本。
 
 **新增（R0/R1）**：Task 生命周期状态机（queued/running/blocked/succeeded/failed/cancelled）与正交 `effects_state`（none/confirmed/uncertain）、取消树传播且无孤儿、终止态不清除 uncertain 效果；结构化 ActionStatus（dispatch / transport_observation / business_outcome 三分离，HTTP 200 ≠ 业务成功，uncertain 不可重试）；机器可查询能力清单（feature_id/version/behavior_level/limitations/oracle_test_id，不支持功能显式 `UNSUPPORTED_FEATURE`，无静默回退）；Context 隔离生命周期（跨租户句柄拒绝、代际单调递增、销毁失效、1000 次回收无残留）；API 错误码→HTTP 语义与重试策略（冲突/未知效果禁止盲重放）；多流事件游标 watermark/barrier 恢复（EVENT_GAP、跨租户拒绝、通知≠已处理）；分区存储隔离键（跨租户/跨站点/旧代际拒绝、销毁 0 残留）。CLI 新增 `manifest`、`task-demo`、`status-demo`。
+
+**P2 新增（仍为进程内夹具）**：`clock_lease`（`LeaseClock`/`Lease`/`LeaseManager`：到期闭区间、epoch fencing token 单调不复用、撤销后拒绝、跨 boot 失效、时钟回拨 `InvalidPrecondition`、非持有者 `Unauthorized`）；`effect_journal`（append-only 记录与转移校验、`crash_drop_tail` 模拟尾部丢失、`recover` 幂等：`NotSent`/`Uncertain`/`TransportConfirmedUnverified`/`FailedNoEffect`/`BusinessConfirmed`，`Uncertain` 永不 `retry_safe`，中间缺口→`EventGap`，冲突镜像→`Conflict`）；`negotiation`（`Version`/`ServerPolicy`/`negotiate`/`FeatureCatalog`/`negotiate_features`：最高共同版本、无交集→`UnsupportedFeature` 不隐式降级、strict 模式失败关闭）；`fair_queue`（`WeightedFairQueue`：容量/重复/未知租户拒绝、满轮权重精确、工作守恒、无饥饿上界、`remove_tenant`）；`audit_trail`（`AuditLog`：敏感键与 `bearer `/`basic ` 前缀值脱敏、超长截断、有界淘汰递增 `dropped`、租户隔离查询、FNV-1a 哈希链 `verify_chain`、`export_jsonl` 转义）。均只依赖 std，不接入真实引擎/存储/网络。
 
 ## 严格限制
 
@@ -46,7 +50,7 @@ Playwright 套件运行的浏览器是 Chromium，作用只是建立 Oracle。�
 
 ## 验收与状态
 
-- **Rust Fixture 测试已真实执行**（cargo 1.99.1，独立 target 消除缓存串扰）：**156 passed / 0 failed**；含 75 单测、11 项对抗审核回归（变异测试验证 8/8 撤销修复变红、恢复变绿）、70 项集成/红测（context 5 / error_codes 6 / event_cursor 5 / storage_key 5 / locator 8 / page 7 / snapshot 8 / types_ports 6 / R0-R1 6 / 既有红测 14）；2 项 fixture 压力测试按设计 ignored，不计入 ST。见 `evidence/red_green_report_2026-12-18.md` 与 `tests/results/red_green_matrix.json`。
+- **Rust Fixture 测试已真实执行**（cargo 1.99.1，独立 target 消除缓存串扰）：**240 passed / 0 failed**；含 110 单测、130 项集成/红测（对抗审核 11 / audit_trail 9 / clock_lease 8 / context 5 / effect_journal 11 / error_codes 6 / event_cursor 5 / fair_queue 11 / locator 8 / negotiation 10 / page 7 / R0-R1 6 / 既有红测 14 / snapshot 8 / storage_key 5 / types_ports 6）；变异红绿门禁 **11/11**（撤销变异变红、恢复变绿）；2 项 fixture 压力测试按设计 ignored，不计入 ST。见 `evidence/execution_2026-12-19_p2_parallel.md`、`evidence/red_green_report_2026-12-18.md` 与 `tests/results/red_green_matrix.json`。
 - **Chromium Oracle 已真实引导**（2026-12-19）：Playwright 1.56.1 + Chromium 141.0.7390.37 安装成功，oracle 参考测试 2 passed / 0 failed。oracle 运行的是真实 Chromium 而非 aiweb-native，**不证明原生引擎兼容性**。见 `evidence/chromium_oracle_bootstrap_2026-12-19.md`。
 - 34 项继承群组测试与 22 项新增对抗红测（56 项计划）仍为 **未执行**：单测通过不等于群组整体验收通过。
 - 静态检查（追踪矩阵、WBS、inventory、bash 语法）全部通过；`release_gate.py` 仍返回 4（BLOCKED），因无 `verified_execution.json`，不允许用测试脚本或文档代替真实沙箱运行证据。

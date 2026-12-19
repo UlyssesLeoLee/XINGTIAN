@@ -45,24 +45,24 @@ upstream:
 
 | ID | 名称 | 交付物 | 依赖 | 父WP | 需求/设计映射 | 阻断决策 | 责任角色 | 估算(人日) | 状态 |
 |---|---|---|---|---|---|---|---|---|---|
-| P2-01 | LICENSE 决策包与供应链一致性校验 | `docs/supply_chain/LICENSE_DECISION_MEMO.md`（MIT / 双许可 / 现状三选项、影响面、条件式建议、签署栏留空）+ `tests/scripts/validate_supply_chain.py`（只读：Cargo.lock 零第三方、SBOM 组件一致、许可文本与声明差异必须已登记为待权利人决策） | P1-04 | WP-1.04、WP-8.01 | NFR-018、FR-063、DD §13 | DEC-03 | 工具链/安全 → 权利人签署 | 3–5 | `in_progress` |
-| P2-02 | SEC 负例目录 v1.1（P2 夹具负例登记） | `docs/design/SEC_Negative_Catalog_v1.1.md`：为 P2-03..06/08 的新夹具逐项登记负例场景、期望拒绝语义、对应守卫测试名，全部标注 fixture-only 非安全验收 | P2-03..06、P2-08 | WP-7.03、WP-3.09 | RED-DD 全表、RED-BD-019..026、IF-009 | ADR-RED-004 | QA/安全 | 3–5 | `planned` |
+| P2-01 | LICENSE 决策包与供应链一致性校验 | `docs/supply_chain/LICENSE_DECISION_MEMO.md`（MIT / 双许可 / 现状三选项、影响面、条件式建议、签署栏留空）+ `tests/scripts/validate_supply_chain.py`（只读：Cargo.lock 零第三方、SBOM 组件一致、许可文本与声明差异必须已登记为待权利人决策） | P1-04 | WP-1.04、WP-8.01 | NFR-018、FR-063、DD §13 | DEC-03 | 工具链/安全 → 权利人签署 | 3–5 | `dossier_ready_unsigned` |
+| P2-02 | SEC 负例目录 v1.1（P2 夹具负例登记） | `docs/design/SEC_Negative_Catalog_v1.1.md`：为 P2-03..06/08 的新夹具逐项登记负例场景、期望拒绝语义、对应守卫测试名，全部标注 fixture-only 非安全验收 | P2-03..06、P2-08 | WP-7.03、WP-3.09 | RED-DD 全表、RED-BD-019..026、IF-009 | ADR-RED-004 | QA/安全 | 3–5 | `catalog_v1_1_fixture_only` |
 
 ### 轨道 B — 语义核心夹具（第二批，进程内确定性模型）
 
 | ID | 名称 | 交付物 | 依赖 | 父WP | 需求/设计映射 | 阻断决策 | 责任角色 | 估算(人日) | 状态 |
 |---|---|---|---|---|---|---|---|---|---|
-| P2-03 | 时钟/租约与 fencing 夹具 | `clock_lease.rs`：`LeaseClock`（boot_id + 单调 tick）、`Lease`（到期闭区间、epoch fencing token 全局严格单调不复用）、`LeaseManager`（issue/renew/revoke/authorize_write/active）；覆盖过期、旧 epoch 被 fencing、撤销后拒绝、跨 boot 失效、时钟回拨拒绝、非持有者未授权 | P1-05 | WP-3.01、WP-5.02 | FR-011/012、DD-011、DD §8.5 | ADR-DD-008 | 内核开发 | 5–8 | `in_progress` |
-| P2-04 | 效果日志追加与崩溃恢复夹具 | `effect_journal.rs`：`JournalKind`/`JournalRecord`/`EffectJournal`（append-only、转移校验、`crash_drop_tail`、`from_records_unchecked`、`recover`）；恢复判定 NotSent/Uncertain/TransportConfirmedUnverified/FailedNoEffect/BusinessConfirmed 与 `retry_safe`；uncertain 永不可盲重放、中间缺口→`EventGap`、冲突镜像→`Conflict`、恢复幂等 | P1-05、P1-07 效果契约 | WP-3.06、WP-2.04 | FR-010/054、DD-031/033 | DEC-13、ADR-DD-006 | 内核开发 | 6–10 | `in_progress` |
-| P2-05 | 协议版本与能力协商夹具 | `negotiation.rs`：`Version`（严格解析/序/Display）、`ServerPolicy`（supported/minimum/deprecated 自洽校验）、`negotiate`（最高共同版本、无交集/无共同→`UnsupportedFeature` 不隐式降级）、`FeatureCatalog` + `negotiate_features`（未知/版本不足显式列出，strict 失败关闭） | P1-05 | WP-8.03、WP-4.06 | FR-045/073、IF-005、DD §8.6 | DEC-06、DEC-11 | 内核开发 | 5–8 | `in_progress` |
-| P2-06 | 租户加权公平队列夹具 | `fair_queue.rs`：`WeightedFairQueue`（容量上限、权重校验、未知租户 `Unauthorized`、重复在队 item `Conflict`）；确定性配额轮询：满轮权重比例精确、工作守恒、无饥饿上界、`remove_tenant` 后仍公平；不宣称性能基准 | P1-05 | WP-5.01 | FR-006/007、NFR-022 | — | 内核开发 | 6–10 | `in_progress` |
-| P2-08 | 审计追踪脱敏与防篡改链夹具 | `audit_trail.rs`：`AuditLog`（有界容量淘汰 + `dropped` 计数、`seq` 单调不复用）、敏感键/`bearer`/`basic` 前缀值脱敏、超长截断、租户隔离查询（空租户 `Unauthorized`）、FNV-1a 64 哈希链 `verify_chain`（篡改→`Conflict`）、`export_jsonl` 正确转义且不含明文秘密 | P1-05 | WP-3.06、WP-7.03 | FR-040/049、NFR-006 | — | 内核开发 | 6–10 | `in_progress` |
+| P2-03 | 时钟/租约与 fencing 夹具 | `clock_lease.rs`：`LeaseClock`（boot_id + 单调 tick）、`Lease`（到期闭区间、epoch fencing token 全局严格单调不复用）、`LeaseManager`（issue/renew/revoke/authorize_write/active）；覆盖过期、旧 epoch 被 fencing、撤销后拒绝、跨 boot 失效、时钟回拨拒绝、非持有者未授权 | P1-05 | WP-3.01、WP-5.02 | FR-011/012、DD-011、DD §8.5 | ADR-DD-008 | 内核开发 | 5–8 | `fixture_tests_passed` |
+| P2-04 | 效果日志追加与崩溃恢复夹具 | `effect_journal.rs`：`JournalKind`/`JournalRecord`/`EffectJournal`（append-only、转移校验、`crash_drop_tail`、`from_records_unchecked`、`recover`）；恢复判定 NotSent/Uncertain/TransportConfirmedUnverified/FailedNoEffect/BusinessConfirmed 与 `retry_safe`；uncertain 永不可盲重放、中间缺口→`EventGap`、冲突镜像→`Conflict`、恢复幂等 | P1-05、P1-07 效果契约 | WP-3.06、WP-2.04 | FR-010/054、DD-031/033 | DEC-13、ADR-DD-006 | 内核开发 | 6–10 | `fixture_tests_passed` |
+| P2-05 | 协议版本与能力协商夹具 | `negotiation.rs`：`Version`（严格解析/序/Display）、`ServerPolicy`（supported/minimum/deprecated 自洽校验）、`negotiate`（最高共同版本、无交集/无共同→`UnsupportedFeature` 不隐式降级）、`FeatureCatalog` + `negotiate_features`（未知/版本不足显式列出，strict 失败关闭） | P1-05 | WP-8.03、WP-4.06 | FR-045/073、IF-005、DD §8.6 | DEC-06、DEC-11 | 内核开发 | 5–8 | `fixture_tests_passed` |
+| P2-06 | 租户加权公平队列夹具 | `fair_queue.rs`：`WeightedFairQueue`（容量上限、权重校验、未知租户 `Unauthorized`、重复在队 item `Conflict`）；确定性配额轮询：满轮权重比例精确、工作守恒、无饥饿上界、`remove_tenant` 后仍公平；不宣称性能基准 | P1-05 | WP-5.01 | FR-006/007、NFR-022 | — | 内核开发 | 6–10 | `fixture_tests_passed` |
+| P2-08 | 审计追踪脱敏与防篡改链夹具 | `audit_trail.rs`：`AuditLog`（有界容量淘汰 + `dropped` 计数、`seq` 单调不复用）、敏感键/`bearer`/`basic` 前缀值脱敏、超长截断、租户隔离查询（空租户 `Unauthorized`）、FNV-1a 64 哈希链 `verify_chain`（篡改→`Conflict`）、`export_jsonl` 正确转义且不含明文秘密 | P1-05 | WP-3.06、WP-7.03 | FR-040/049、NFR-006 | — | 内核开发 | 6–10 | `fixture_tests_passed` |
 
 ### 轨道 C — 测试工具
 
 | ID | 名称 | 交付物 | 依赖 | 父WP | 需求/设计映射 | 阻断决策 | 责任角色 | 估算(人日) | 状态 |
 |---|---|---|---|---|---|---|---|---|---|
-| P2-07 | 红绿门禁扩展 8→11 项变异 | 扩展 `run_red_green_gate.py`：为 P2 新夹具新增 3 项变异（过期/旧 epoch 租约未拒绝、崩溃后 uncertain 可重试、审计敏感值未脱敏），保持隔离 worktree、红 rc≠0 / 绿 rc=0；重生成 `red_green_matrix.json` | P2-03..06、P2-08 | WP-7.01、WP-8.01 | DD-081、NFR-014 | — | QA/工具链 | 4–6 | `planned` |
+| P2-07 | 红绿门禁扩展 8→11 项变异 | 扩展 `run_red_green_gate.py`：为 P2 新夹具新增 3 项变异（过期/旧 epoch 租约未拒绝、崩溃后 uncertain 可重试、审计敏感值未脱敏），保持隔离 worktree、红 rc≠0 / 绿 rc=0；重生成 `red_green_matrix.json` | P2-03..06、P2-08 | WP-7.01、WP-8.01 | DD-081、NFR-014 | — | QA/工具链 | 4–6 | `mutation_gate_11_of_11_passed` |
 
 ## 4. 退出证据（DoD 的可复现命令）
 
@@ -97,9 +97,26 @@ G-P1-1..4 + 真实 Linux 沙箱环境 + 架构委员会/权利人签署
 
 **P2 出关不等于 AC-01 达成**：AC-01 仍需真实 DOM/JS/事件闭环、OS 沙箱安全边界与能力矩阵出关证据；P2 不解除 `WBS_Phase1_v1.0.md` §8 的实现禁令。M1..M4 保持未达成。
 
-## 6.1 集成记录（待填）
+## 6.1 集成记录（2026-12-19，P2 全部 8 个工作包）
 
-> 本轮结束后回填：worktree/分支、rebase/merge 顺序、统一验证数字。
+> 两波并行：第一波 6 个独立 worktree + 6 个子代理（P2-01/03/04/05/06/08），第二波 2 个（P2-02/07，依赖第一波）。每个分支先在自身 worktree 内 `git rebase dev`（全部无冲突；`lib.rs` 各只按字母序追加一行 `pub mod`，自动合并），再由主会话在主工作区 `--no-ff` merge 并独立复跑验证。每 worktree 使用独立 `CARGO_TARGET_DIR`（`F:/XINGTIAN_wt/_targets/<wp>`），不共享全局 target；合并后临时 worktree 已清理，特性分支保留。证据见 `evidence/execution_2026-12-19_p2_parallel.md`。
+
+| WP | 分支 | 交付 | 主会话独立复核 |
+|---|---|---|---|
+| P2-01 | `wp-p2-01-license` | `LICENSE_DECISION_MEMO.md`（A/B/C 选项、条件式建议、签署栏留空、未改 LICENSE/Cargo.toml）+ `validate_supply_chain.py` | 合并 `b55ef3d`；校验器 rc=0，`mismatch_documented_pending_owner_decision` |
+| P2-08 | `wp-p2-08-audit` | `audit_trail.rs`（脱敏/有界淘汰计数/租户隔离/FNV-1a 哈希链/JSONL 转义）+ 7 单测 + 9 红测 | 合并 `87f5ef7`；`audit_trail_regressions` 9 passed |
+| P2-04 | `wp-p2-04-journal` | `effect_journal.rs`（追加日志/转移校验/`crash_drop_tail`/`recover` 幂等；Uncertain 永不 retry_safe）+ 6 单测 + 11 红测 | 合并 `85cd3d1`；`effect_journal_regressions` 11 passed |
+| P2-05 | `wp-p2-05-negotiation` | `negotiation.rs`（`Version`/`ServerPolicy`/`negotiate`/`FeatureCatalog`/`negotiate_features`）+ 8 单测 + 10 红测 | 合并 `b2679f1`；`negotiation_regressions` 10 passed |
+| P2-03 | `wp-p2-03-clocklease` | `clock_lease.rs`（`LeaseClock`/`Lease`/`LeaseManager`，固定检查顺序、epoch fencing、跨 boot/回拨失效）+ 5 单测 + 8 红测 | 合并 `7b0a93f`；`clock_lease_regressions` 8 passed |
+| P2-06 | `wp-p2-06-fairqueue` | `fair_queue.rs`（加权配额轮询、工作守恒、无饥饿上界、`remove_tenant`）+ 9 单测 + 11 红测 | 合并 `0ef703d`；`fair_queue_regressions` 11 passed |
+| P2-02 | `wp-p2-02-seccatalog` | `docs/design/SEC_Negative_Catalog_v1.1.md`（50 条场景，5 模块，v1.0 未改）+ `validate_sec_catalog.py` | 合并 `8f49c59`；校验器 rc=0（50 场景 / 50 去重守卫全部解析） |
+| P2-07 | `wp-p2-07-redgreen3` | `run_red_green_gate.py` 8→11（按条目 `target`；新增 P2-03 过期边界、P2-04 uncertain retry_safe、P2-08 敏感键未脱敏三条变异）+ 重生成矩阵 | 合并 `021eea8`；主工作区隔离 worktree 独立复跑 11/11 红→绿，rc=0 |
+
+统一验证（独立 `CARGO_TARGET_DIR=F:/XINGTIAN_wt/_targets/main`）：**240 passed / 0 failed**（110 单测 + 130 集成/红测；P2 新增 84 项 = 35 单测 + 49 红测），2 项 stress fixture 按设计 ignored；`cargo fmt --all -- --check` rc=0；`cargo clippy --workspace --all-targets -- -D warnings` rc=0；`validate_traceability.py`、`validate_wbs.py`、`validate_wbs_phase1.py`、`validate_wbs_phase2.py`、`validate_supply_chain.py`、`validate_sec_catalog.py` 全部 rc=0；`release_gate.py` 仍 rc=4（BLOCKED）。`test_registry.json` 56 项群组计划逐项保持 `未执行`。
+
+**P2-07-T1 门禁抗干扰加固（补充提交）**：主会话独立复跑时观测到 Windows 瞬时链接错误（LNK1104，exe 被短暂占用）使 cargo 返回 101，旧判定把它误读为“红”并把还原后绿判为失败。随后在独立 worktree（`wp-p2-07b-gate-robust`，合并 `5a75209`）把 `run_red_green_gate.py` 改为结果三分类：`ok`（rc=0 且 `test result: ok.`）、`test_failed`（含 `test result: FAILED`）、`infra_error`（其余，含编译/链接/被终止）；仅 `test_failed` 计红、绿必须 `ok`、`infra_error` 自动重试 4 次（间隔 1.5s）仍失败则该条判失败并打印 cargo 输出末 20 行，绝不计入红。矩阵每条新增 `red_classification`、`green_baseline_classification`、`green_restored_classification` 与 `attempts`。子代理运行中 14 次瞬时基础设施错误全部经重试恢复，11/11 通过（红全部 `test_failed`、绿全部 `ok`）；主会话独立复跑结果见 `evidence/execution_2026-12-19_p2_parallel.md`。
+
+**门槛结论**：G-P2-1..4 按索引规则全部维持未达成（`verified_execution.json` 缺失、ADR/DEC 与 LICENSE 决策未签署、无真实 Linux 沙箱）。本轮交付不解除真实 DOM/JS/网络/沙箱实现禁令。
 
 ## 7. 维护规则
 

@@ -6,13 +6,15 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
-The gate covers 11 mutations. Unlike the original 8 (all guarding
+The gate covers 15 mutations. Unlike the original 8 (all guarding
 `adversarial_regressions`), each entry may name its own regression test binary
 via the optional `"target"` key (e.g. the P2 fixture regressions
 `clock_lease_regressions`, `effect_journal_regressions`,
-`audit_trail_regressions`); when omitted the target defaults to
-`adversarial_regressions`. A `"target"` is the `--test <name>` cargo target,
-not a file path.
+`audit_trail_regressions`, and the P3 fixture regressions
+`a2a_task_regressions`, `handoff_regressions`,
+`context_budget_regressions`, `observation_ref_regressions`); when omitted the
+target defaults to `adversarial_regressions`. A `"target"` is the `--test
+<name>` cargo target, not a file path.
 
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
@@ -195,6 +197,72 @@ MUTATIONS = [
         }
         if value.is_empty() {""",
         "mutant": """        if value.is_empty() {""",
+    },
+    {
+        "defect": "P3-02 A2A terminal states can be escaped",
+        "file": "crates/aiweb-core/src/a2a_task.rs",
+        "test": "red_p3_02_terminal_states_are_absorbing",
+        "target": "a2a_task_regressions",
+        "fixed": """    pub fn is_terminal(&self) -> bool {
+        matches!(
+            self,
+            A2aState::Completed | A2aState::Failed | A2aState::Canceled
+        )
+    }""",
+        "mutant": """    pub fn is_terminal(&self) -> bool {
+        false
+    }""",
+    },
+    {
+        "defect": "P3-03 stale epoch accepted after handoff",
+        "file": "crates/aiweb-core/src/handoff.rs",
+        "test": "red_p3_03_handoff_suspends_agent_with_stale_epoch",
+        "target": "handoff_regressions",
+        "fixed": """        self.owner = ControlOwner::User;
+        self.handoff_reason = Some(reason.to_string());
+        self.epoch = next_epoch;
+        Ok(next_epoch)""",
+        "mutant": """        self.owner = ControlOwner::User;
+        self.handoff_reason = Some(reason.to_string());
+        Ok(next_epoch)""",
+    },
+    {
+        "defect": "P3-04 compaction drops pinned items",
+        "file": "crates/aiweb-core/src/context_budget.rs",
+        "test": "red_p3_04_compaction_never_drops_pinned",
+        "target": "context_budget_regressions",
+        "fixed": """        for item in previous {
+            if item.pinned {
+                preserved_pinned.push(item.id.clone());
+                kept.push(item);
+            } else {
+                dropped_ids.push(item.id.clone());
+                self.retired_ids.insert(item.id);
+            }
+        }""",
+        "mutant": """        for item in previous {
+            dropped_ids.push(item.id.clone());
+            self.retired_ids.insert(item.id);
+        }""",
+    },
+    {
+        "defect": "P3-05 stale snapshot reference accepted",
+        "file": "crates/aiweb-core/src/observation_ref.rs",
+        "test": "red_p3_05_stale_snapshot_ref_rejected",
+        "target": "observation_ref_regressions",
+        "fixed": """        let latest = match &slot.latest {
+            Some(latest)
+                if page_generation == slot.generation
+                    && snapshot_version == latest.snapshot_version =>
+            {
+                latest
+            }
+            _ => return Err(EngineError::StaleSnapshot),
+        };""",
+        "mutant": """        let latest = match &slot.latest {
+            Some(latest) => latest,
+            _ => return Err(EngineError::StaleSnapshot),
+        };""",
     },
 ]
 

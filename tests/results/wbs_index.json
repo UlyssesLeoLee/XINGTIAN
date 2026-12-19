@@ -459,7 +459,7 @@
       "id": "WP-7.01",
       "name": "UT/IT 自动化",
       "phase": "CROSS",
-      "status": "fixture_executed_240_passed_p2_batch",
+      "status": "fixture_executed_376_passed_p3_batch",
       "blocking_decisions": [],
       "estimate_days": null
     },
@@ -560,7 +560,7 @@
       "note": "compatibility expansion pending"
     }
   ],
-  "notes": "WBS v1.0 is the full R0-R4 baseline. P1/P2 are delivered scoped iterations; P3 (A2A/context/handoff/collaboration fixtures) is the next scoped plan. verified_execution.json remains absent and release gate stays BLOCKED. No WP status implies production readiness, browser compatibility or security acceptance.",
-  "integration_note": "2026-12-19: master WBS statuses backfilled to match delivered fixture work through P2 (240 fixture tests passed; 11/11 mutations; Chromium oracle 2/2 reference only). Still unsigned: ADR/DEC and LICENSE decision; 56 planned group cases remain unexecuted; release gate BLOCKED (rc=4).",
+  "notes": "WBS v1.0 is the full R0-R4 baseline. P1/P2/P3 are delivered scoped iterations of non-sandbox fixture work (P3: A2A/context/handoff/collaboration semantic references). verified_execution.json remains absent and release gate stays BLOCKED. No WP status implies production readiness, browser compatibility, A2A conformance or security acceptance.",
+  "integration_note": "2026-12-19: master WBS statuses backfilled through P2, then P3 wave 1/2 delivered (10 P3 work packages); 376 fixture tests passed / 0 failed (2 stress ignored); 15/15 mutations; Chromium oracle 2/2 reference only; 8 validators rc=0. Still unsigned: ADR/DEC and LICENSE decision; 56 planned group cases remain unexecuted; release gate BLOCKED (rc=4).",
   "next_phase_plan": "docs/WBS_Phase3_v1.0.md (AIPWE-WBS-P3-001, 10 P3 work packages, 4 gates)"
 }

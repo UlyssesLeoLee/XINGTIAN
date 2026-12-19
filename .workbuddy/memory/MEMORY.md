@@ -13,9 +13,9 @@
 - LICENSE(MIT) 与 Cargo.toml(MIT OR Apache-2.0) 不一致属权利人法律决策，代理不擅自改动。
 
 ## 质量门
-- 交付前：`cargo fmt --check`、`cargo clippy -D warnings`、`cargo test`、WBS 校验器、红绿变异门禁（现 8 项）、`run_all.sh`。
-- 基线（2026-12-19 dev `4f9676c`）：156 passed / 0 failed（2 stress ignored），8/8 变异红→绿，Chromium oracle 2/2。
-- 新增守卫必须做变异证伪（红 rc=101 → 绿 rc=0）后再固化。
+- 交付前：`cargo fmt --check`、`cargo clippy -D warnings`、`cargo test`、8 个离线校验器（traceability/WBS 主/P1/P2/P3/supply-chain/SEC v1.1/SEC v1.2）、红绿变异门禁（现 15 项）、`run_all.sh`。
+- 基线（2026-12-19 dev `fbbab51`，P3 收尾）：376 passed / 0 failed（180 单测 + 196 集成/红测，2 stress ignored），15/15 变异红→绿，Chromium oracle 2/2（仅参考），`release_gate` rc=4。
+- 新增守卫必须做变异证伪（红 rc=101 → 绿 rc=0）后再固化；P3 只做 A2A/上下文/交接/页面归属/经验沉淀语义参照夹具，不宣称协议一致或竞品对等。
 
 ## 文档/证据
 - 每轮交付写 `evidence/execution_<date>_*.md`，并更新 WBS 状态列/索引与 README 双语数字。

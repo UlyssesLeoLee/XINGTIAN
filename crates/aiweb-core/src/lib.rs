@@ -23,6 +23,7 @@ pub mod locator;
 pub mod negotiation;
 pub mod observation_ref;
 pub mod page;
+pub mod page_ownership;
 pub mod ports;
 pub mod scheduler;
 pub mod security;

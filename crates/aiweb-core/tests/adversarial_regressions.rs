@@ -8,8 +8,13 @@ use aiweb_core::error_codes::{
     from_engine_error, http_status, retry_policy, ApiErrorCode, RetryPolicy,
 };
 use aiweb_core::event_cursor::Subscription;
+use aiweb_core::locator::{resolve, use_locator, FixtureNode, FixtureTree, LocatorDesc, Mutation};
+use aiweb_core::page::{compare_event_order, AgentLoop, EventClass};
+use aiweb_core::snapshot::{SemanticNode, SnapshotStore};
 use aiweb_core::storage_key::{PartitionHandle, PartitionKey, StorageRegistry};
+use aiweb_core::types::{BootId, BootStamp, Generation, PageId, UtcTime, VersionVector};
 use aiweb_core::EngineError;
+use std::cmp::Ordering;
 
 /// Generations are per-(tenant, site). A scoped drop must never destroy a
 /// different tenant's partition that happens to share the same generation number.
@@ -126,4 +131,108 @@ fn adversarial_http_200_is_not_business_success() {
         ledger.get("e").unwrap().business,
         BusinessOutcome::Unverified
     );
+}
+
+/// ADR-RED-001 draft: pages have NO global event order. Comparing events from
+/// different pages must fail closed, never fabricate a cross-page ordering.
+#[test]
+fn adversarial_cross_page_event_order_rejected() {
+    let mut l = AgentLoop::new();
+    let pa = PageId::new("page-a").unwrap();
+    let pb = PageId::new("page-b").unwrap();
+    let a = l.enqueue(&pa, EventClass::Macrotask, "a");
+    let b = l.enqueue(&pb, EventClass::Microtask, "b");
+    assert_eq!(
+        compare_event_order(&a, &b),
+        Err(EngineError::InvalidPrecondition)
+    );
+    assert_eq!(
+        compare_event_order(&b, &a),
+        Err(EngineError::InvalidPrecondition)
+    );
+    // Within one page the seq order still holds; the guard is not vacuous.
+    let c = l.enqueue(&pa, EventClass::Microtask, "c");
+    assert_eq!(compare_event_order(&a, &c), Ok(Ordering::Less));
+}
+
+/// Concurrent version vectors are incomparable: diff must return Conflict in
+/// BOTH directions instead of silently inventing a total order (ADR-DD-001).
+#[test]
+fn adversarial_concurrent_snapshot_diff_conflict() {
+    let store = SnapshotStore;
+    let stamp = BootStamp {
+        boot_id: BootId::new("boot-1").unwrap(),
+        time: UtcTime::new(10),
+    };
+    let mut va = VersionVector::new();
+    va.set("actor-A", 1).unwrap();
+    let mut vb = VersionVector::new();
+    vb.set("actor-B", 1).unwrap();
+    let a = store
+        .capture(
+            PageId::new("page-1").unwrap(),
+            Generation::first(),
+            Generation::first(),
+            vec![SemanticNode::new("n1", "textbox", "x", "a")],
+            va.clone(),
+            stamp.clone(),
+        )
+        .unwrap();
+    let b = store
+        .capture(
+            PageId::new("page-1").unwrap(),
+            Generation::first(),
+            Generation::first(),
+            vec![SemanticNode::new("n1", "textbox", "x", "b")],
+            vb.clone(),
+            stamp.clone(),
+        )
+        .unwrap();
+    assert_eq!(store.diff(&a, &b), Err(EngineError::Conflict));
+    assert_eq!(store.diff(&b, &a), Err(EngineError::Conflict));
+    // A causally ordered successor still diffs; the guard is not vacuous.
+    let mut vc = va;
+    vc.merge(&vb);
+    let c = store
+        .capture(
+            PageId::new("page-1").unwrap(),
+            Generation::first(),
+            Generation::first(),
+            vec![SemanticNode::new("n1", "textbox", "x", "c")],
+            vc,
+            stamp,
+        )
+        .unwrap();
+    assert_eq!(store.diff(&a, &c).unwrap().changed.len(), 1);
+}
+
+/// DYNAMIC_LOCATOR fail-closed staleness: once the tree generation advances,
+/// an old ResolvedLocator must be rejected even if its node still exists.
+#[test]
+fn adversarial_stale_locator_rejected_after_mutation() {
+    let mut tree = FixtureTree::new();
+    tree.mutate(Mutation::Insert(FixtureNode {
+        node_id: "n1".into(),
+        role: "textbox".into(),
+        name: "email".into(),
+        value: String::new(),
+    }))
+    .unwrap();
+    let desc = LocatorDesc {
+        node_id: Some("n1".into()),
+        ..LocatorDesc::default()
+    };
+    let r = resolve(&tree, &desc).unwrap();
+    assert!(use_locator(&tree, &r).is_ok());
+    // The node survives the mutation, but the generation advanced: the old
+    // locator must fail closed instead of silently reusing a stale handle.
+    tree.mutate(Mutation::SetValue {
+        node_id: "n1".into(),
+        value: "typed".into(),
+    })
+    .unwrap();
+    assert_eq!(use_locator(&tree, &r), Err(EngineError::StaleSnapshot));
+    // Re-resolution binds to the new generation and succeeds again.
+    let r2 = resolve(&tree, &desc).unwrap();
+    assert_eq!(use_locator(&tree, &r2).unwrap().value, "typed");
 }

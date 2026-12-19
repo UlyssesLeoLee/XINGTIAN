@@ -12,6 +12,7 @@ pub mod effects;
 pub mod error_codes;
 pub mod event_cursor;
 pub mod events;
+pub mod fair_queue;
 pub mod graph;
 pub mod locator;
 pub mod negotiation;

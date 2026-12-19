@@ -5,6 +5,7 @@ pub mod action_status;
 pub mod audit_trail;
 pub mod capabilities;
 pub mod capability_manifest;
+pub mod clock_lease;
 pub mod context;
 pub mod effect_journal;
 pub mod effects;

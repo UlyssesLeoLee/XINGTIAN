@@ -560,6 +560,7 @@
       "note": "compatibility expansion pending"
     }
   ],
-  "notes": "WBS is a planning/tracking baseline. verified_execution.json absent; release gate remains BLOCKED. No WP status implies production readiness.",
-  "integration_note": "2026-12-18: 4 work packages implemented in parallel worktrees by subagents, rebased onto dev and merged; 92 fixture tests passed in isolated CARGO_TARGET_DIR; release gate still BLOCKED."
+  "notes": "WBS v1.0 is the full R0-R4 baseline. P1 is the scoped next-iteration plan; verified_execution.json remains absent and release gate stays BLOCKED. No WP status implies production readiness.",
+  "integration_note": "2026-12-18: 4 work packages implemented in parallel worktrees by subagents, rebased onto dev and merged; 92 fixture tests passed in isolated CARGO_TARGET_DIR; release gate still BLOCKED.",
+  "next_phase_plan": "docs/WBS_Phase1_v1.0.md (AIPWE-WBS-P1-001, 13 P1 work packages, 4 gates)"
 }

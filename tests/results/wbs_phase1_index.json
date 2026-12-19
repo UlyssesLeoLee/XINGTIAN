@@ -1,0 +1,180 @@
+{
+  "project": "AIPWE",
+  "document_id": "AIPWE-WBS-P1-001",
+  "version": "1.0.0",
+  "date": "2026-12-18",
+  "parent_document": "AIPWE-WBS-001 v1.0",
+  "status_semantics": "completion means deliverable exists and is reproducibly executable; NOT browser compatibility, signed ADR/DEC, security acceptance, or public-internet deployability",
+  "work_packages": [
+    {
+      "id": "P1-01",
+      "name": "ADR 可签署证据包 A",
+      "track": "GOV_EVIDENCE",
+      "parent_wps": ["WP-1.03", "WP-3.06", "WP-4.07", "WP-3.01", "WP-3.09"],
+      "scope": "dossier_only",
+      "status": "dossier_ready_unsigned",
+      "blocking_decisions": ["ADR-DD-006", "ADR-DD-007", "ADR-DD-008", "ADR-RED-004"],
+      "estimate_days": [6, 10],
+      "owner_role": "kernel dev prepares; architecture committee signs",
+      "exit_evidence": ["validate_wbs.py", "validate_wbs_phase1.py"]
+    },
+    {
+      "id": "P1-02",
+      "name": "DEC-13 冻结包与 DEC-05 评估备忘录",
+      "track": "GOV_EVIDENCE",
+      "parent_wps": ["WP-1.03", "WP-2.05", "WP-2.07"],
+      "scope": "dossier_only",
+      "status": "dossier_ready_unsigned",
+      "blocking_decisions": ["DEC-13", "DEC-05"],
+      "estimate_days": [4, 6],
+      "owner_role": "security/kernel; architecture committee signs",
+      "exit_evidence": ["validate_wbs.py", "validate_wbs_phase1.py"]
+    },
+    {
+      "id": "P1-03",
+      "name": "证据链生成器与不可伪造门禁",
+      "track": "GOV_EVIDENCE",
+      "parent_wps": ["WP-7.06", "WP-8.01"],
+      "scope": "fixture_only",
+      "status": "fixture_tooling_only_release_gate_blocked",
+      "blocking_decisions": [],
+      "estimate_days": [5, 8],
+      "owner_role": "tooling/QA",
+      "exit_evidence": ["build_verified_execution.py --stage", "release_gate.py rc=4"]
+    },
+    {
+      "id": "P1-04",
+      "name": "供应链与许可证基线",
+      "track": "GOV_EVIDENCE",
+      "parent_wps": ["WP-1.04"],
+      "scope": "fixture_only",
+      "status": "not_started",
+      "blocking_decisions": ["DEC-03"],
+      "estimate_days": [3, 5],
+      "owner_role": "tooling/security",
+      "exit_evidence": ["cargo build --locked --workspace", "validate_traceability.py"]
+    },
+    {
+      "id": "P1-05",
+      "name": "稳定类型与 ports 边界",
+      "track": "FIXTURE_CORE",
+      "parent_wps": ["WP-2.01"],
+      "scope": "fixture_only",
+      "status": "not_started_fixture_scope",
+      "blocking_decisions": ["DEC-08"],
+      "estimate_days": [6, 10],
+      "owner_role": "kernel dev",
+      "exit_evidence": ["cargo test --workspace --all-targets", "cargo clippy -D warnings"]
+    },
+    {
+      "id": "P1-06",
+      "name": "Page/Realm/Agent-Loop 代际与事件顺序 Fixture",
+      "track": "FIXTURE_CORE",
+      "parent_wps": ["WP-3.02"],
+      "scope": "fixture_only",
+      "status": "not_started_fixture_scope",
+      "blocking_decisions": ["ADR-RED-001"],
+      "estimate_days": [8, 12],
+      "owner_role": "kernel dev",
+      "exit_evidence": ["cargo test --workspace --all-targets", "cargo clippy -D warnings"]
+    },
+    {
+      "id": "P1-07",
+      "name": "版本化语义快照与 Diff Fixture",
+      "track": "FIXTURE_CORE",
+      "parent_wps": ["WP-4.01"],
+      "scope": "fixture_only",
+      "status": "not_started_fixture_scope",
+      "blocking_decisions": ["ADR-RED-002", "ADR-DD-001"],
+      "estimate_days": [8, 12],
+      "owner_role": "kernel dev",
+      "exit_evidence": ["cargo test --workspace --all-targets", "cargo clippy -D warnings"]
+    },
+    {
+      "id": "P1-08",
+      "name": "动态 Locator 与严格 CAS 写入仲裁 Fixture",
+      "track": "FIXTURE_CORE",
+      "parent_wps": ["WP-4.02", "WP-4.03"],
+      "scope": "fixture_only",
+      "status": "not_started_fixture_scope",
+      "blocking_decisions": ["ADR-RED-002"],
+      "estimate_days": [10, 14],
+      "owner_role": "kernel dev",
+      "exit_evidence": ["cargo test --workspace --all-targets", "cargo clippy -D warnings"]
+    },
+    {
+      "id": "P1-09",
+      "name": "DEC-02/03 组件选型 POC 协议",
+      "track": "PREREQ_ASSESSMENT",
+      "parent_wps": ["WP-3.03", "WP-3.04"],
+      "scope": "planning_only",
+      "status": "planning_only_no_engine_adoption",
+      "blocking_decisions": ["DEC-02", "DEC-03"],
+      "estimate_days": [5, 8],
+      "owner_role": "architecture/kernel",
+      "exit_evidence": ["review record with candidate list and license matrix"]
+    },
+    {
+      "id": "P1-10",
+      "name": "平台与沙箱前置评估",
+      "track": "PREREQ_ASSESSMENT",
+      "parent_wps": ["WP-3.08", "WP-7.02", "WP-7.03"],
+      "scope": "planning_only",
+      "status": "planning_only_sandbox_not_available",
+      "blocking_decisions": ["DEC-04", "DEC-10"],
+      "estimate_days": [4, 6],
+      "owner_role": "security/platform",
+      "exit_evidence": ["environment probe output", "threat model outline"]
+    },
+    {
+      "id": "P1-11",
+      "name": "新模块红绿门禁扩展",
+      "track": "TEST_EVIDENCE",
+      "parent_wps": ["WP-7.01", "WP-8.01"],
+      "scope": "fixture_only",
+      "status": "not_started",
+      "blocking_decisions": [],
+      "estimate_days": [5, 8],
+      "owner_role": "QA/tooling",
+      "exit_evidence": ["run_red_green_gate.py", "red_green_matrix.json"]
+    },
+    {
+      "id": "P1-12",
+      "name": "Chromium Oracle 引导尝试",
+      "track": "TEST_EVIDENCE",
+      "parent_wps": ["WP-2.06", "WP-7.04"],
+      "scope": "environment_dependent",
+      "status": "environment_dependent_deps_not_installed",
+      "blocking_decisions": ["DEC-06", "DEC-11"],
+      "estimate_days": [2, 4],
+      "owner_role": "QA/tooling",
+      "exit_evidence": ["archived real npm/playwright command output"]
+    },
+    {
+      "id": "P1-13",
+      "name": "群组计划追踪刷新与 SEC 负例目录",
+      "track": "TEST_EVIDENCE",
+      "parent_wps": ["WP-7.03", "WP-8.03"],
+      "scope": "fixture_only",
+      "status": "not_started",
+      "blocking_decisions": [],
+      "estimate_days": [4, 6],
+      "owner_role": "QA/security",
+      "exit_evidence": ["validate_traceability.py", "56 group cases remain unexecuted"]
+    }
+  ],
+  "gates": [
+    {"id": "G-P1-1", "name": "决策包齐备（未签署）", "achieved": false, "evidence_file": null},
+    {"id": "G-P1-2", "name": "证据链诚实可用", "achieved": false, "evidence_file": null},
+    {"id": "G-P1-3", "name": "Fixture 语义核心可复现", "achieved": false, "evidence_file": null},
+    {"id": "G-P1-4", "name": "P1 出关评审", "achieved": false, "evidence_file": null}
+  ],
+  "not_in_scope": [
+    "real HTML5 DOM / JS engine / layout / rendering",
+    "network egress broker or public internet access",
+    "Linux OS sandbox or SEC/ST/WPT/PERF acceptance",
+    "signing any DEC/ADR by the agent",
+    "marking 56 planned group cases as passed"
+  ],
+  "notes": "P1 is a scoped iteration plan derived from AIPWE-WBS-001 v1.0. verified_execution.json remains absent; release gate stays BLOCKED. No status implies AC-01..AC-04 achievement."
+}

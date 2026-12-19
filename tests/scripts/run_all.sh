@@ -8,6 +8,7 @@ cargo test --workspace --all-targets -- --nocapture
 cargo clippy --workspace --all-targets -- -D warnings
 python3 tests/scripts/validate_traceability.py
 python3 tests/scripts/validate_wbs.py
+python3 tests/scripts/validate_wbs_phase1.py
 if [[ "${RUN_BROWSER_ORACLE:-0}" == "1" ]]; then
   (cd tests/playwright && npm install && npx playwright install chromium && npm test)
 else

@@ -2,6 +2,7 @@
 //! Trust assumptions are deliberately narrow: no internet, no untrusted JS, no cross-process IPC.
 pub mod action;
 pub mod action_status;
+pub mod audit_trail;
 pub mod capabilities;
 pub mod capability_manifest;
 pub mod context;

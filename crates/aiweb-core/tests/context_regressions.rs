@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 #[test]
 fn cross_tenant_context_handle_is_rejected() {
     let mut registry = ContextRegistry::new();
-    let handle = registry.create("tenant-A", "https://site.invalid");
+    let handle = registry.create("tenant-A", "https://site.invalid").unwrap();
 
     assert_eq!(
         registry.resolve("tenant-B", &handle).err(),
@@ -23,7 +23,7 @@ fn generation_increases_monotonically_per_tenant_site() {
     let mut registry = ContextRegistry::new();
     let mut last: Option<ContextGeneration> = None;
     for _ in 0..8 {
-        let handle = registry.create("tenant-A", "site-1");
+        let handle = registry.create("tenant-A", "site-1").unwrap();
         let expected = last.map_or(ContextGeneration::first(), |g| g.next());
         assert_eq!(handle.generation, expected);
         last = Some(handle.generation);
@@ -31,8 +31,8 @@ fn generation_increases_monotonically_per_tenant_site() {
     }
     let last = last.unwrap();
 
-    let other_site = registry.create("tenant-A", "site-2");
-    let other_tenant = registry.create("tenant-B", "site-1");
+    let other_site = registry.create("tenant-A", "site-2").unwrap();
+    let other_tenant = registry.create("tenant-B", "site-1").unwrap();
     assert_eq!(other_site.generation, ContextGeneration::first());
     assert_eq!(other_tenant.generation, ContextGeneration::first());
     assert_eq!(
@@ -44,7 +44,7 @@ fn generation_increases_monotonically_per_tenant_site() {
 #[test]
 fn destroyed_context_handle_is_invalid() {
     let mut registry = ContextRegistry::new();
-    let handle = registry.create("tenant-A", "site");
+    let handle = registry.create("tenant-A", "site").unwrap();
 
     registry.destroy(&handle).unwrap();
     assert_eq!(
@@ -58,7 +58,7 @@ fn destroyed_context_handle_is_invalid() {
 #[test]
 fn forged_generation_is_stale_snapshot() {
     let mut registry = ContextRegistry::new();
-    let mut handle = registry.create("tenant-A", "site");
+    let mut handle = registry.create("tenant-A", "site").unwrap();
     handle.generation = handle.generation.next();
 
     assert_eq!(
@@ -78,7 +78,7 @@ fn one_thousand_context_lifetimes_leave_no_residue() {
     for i in 0..1000 {
         let tenant = format!("tenant-{}", i % 4);
         let site = format!("https://site-{}.invalid", i % 7);
-        let handle = registry.create(&tenant, &site);
+        let handle = registry.create(&tenant, &site).unwrap();
 
         assert!(realm_tokens.insert(handle.isolation.realm_token));
         assert!(cookie_tokens.insert(handle.isolation.cookie_jar_token));
@@ -100,6 +100,8 @@ fn one_thousand_context_lifetimes_leave_no_residue() {
         .current_generation("tenant-0", "https://site-0.invalid")
         .unwrap();
     assert_eq!(key_generation.get(), 36);
-    let next = registry.create("tenant-0", "https://site-0.invalid");
+    let next = registry
+        .create("tenant-0", "https://site-0.invalid")
+        .unwrap();
     assert_eq!(next.generation, key_generation.next());
 }

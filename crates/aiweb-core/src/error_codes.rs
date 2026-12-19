@@ -150,7 +150,10 @@ pub fn from_engine_error(error: &EngineError) -> ApiErrorCode {
         EngineError::InvalidLocator | EngineError::ActionabilityFailed => {
             ApiErrorCode::InvalidRequest
         }
-        EngineError::Unauthorized => ApiErrorCode::Unauthenticated,
+        // EngineError::Unauthorized is emitted for cross-tenant dereference,
+        // forged identities and policy violations — an authorization denial
+        // (403), not a missing/invalid credential (401). See DD §8.6.
+        EngineError::Unauthorized => ApiErrorCode::PermissionDenied,
         EngineError::Conflict | EngineError::InvalidTransition => ApiErrorCode::Conflict,
         EngineError::StaleSnapshot => ApiErrorCode::StaleSnapshot,
         EngineError::InvalidPrecondition => ApiErrorCode::InvalidPrecondition,
@@ -258,7 +261,7 @@ mod tests {
                 EngineError::ActionabilityFailed,
                 ApiErrorCode::InvalidRequest,
             ),
-            (EngineError::Unauthorized, ApiErrorCode::Unauthenticated),
+            (EngineError::Unauthorized, ApiErrorCode::PermissionDenied),
             (EngineError::Conflict, ApiErrorCode::Conflict),
             (EngineError::InvalidTransition, ApiErrorCode::Conflict),
             (EngineError::StaleSnapshot, ApiErrorCode::StaleSnapshot),

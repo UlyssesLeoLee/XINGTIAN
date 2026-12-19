@@ -286,10 +286,21 @@ impl Subscription {
             if *watermark > stream.high() {
                 return Err(EngineError::InvalidPrecondition);
             }
+            // Replay is bounded by the per-stream barrier captured at issue time.
+            // Events emitted after B belong to the live tail, not the replay
+            // backlog; a cursor without a barrier for a subscribed stream is
+            // rejected rather than silently replaying everything (DD §8.5.1).
+            let barrier = *cursor
+                .barriers
+                .get(stream_id)
+                .ok_or(EngineError::InvalidPrecondition)?;
+            if barrier < *watermark {
+                return Err(EngineError::InvalidPrecondition);
+            }
             let events = stream
                 .retained
                 .iter()
-                .filter(|event| event.seq > *watermark)
+                .filter(|event| event.seq > *watermark && event.seq <= barrier)
                 .cloned()
                 .collect();
             replay.insert(stream_id.clone(), events);

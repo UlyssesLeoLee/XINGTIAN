@@ -137,15 +137,15 @@ impl StorageRegistry {
         Ok(())
     }
 
-    /// Drop every partition of a destroyed context generation.
-    /// Returns the number of partitions removed.
-    pub fn drop_partition(&mut self, context_generation: u64) -> usize {
-        let before = self.partitions.len();
-        self.partitions
-            .retain(|k, _| k.context_generation != context_generation);
-        self.active
-            .retain(|_, k| k.context_generation != context_generation);
-        before - self.partitions.len()
+    /// Drop one destroyed context's partition, scoped to (tenant, site, generation).
+    /// Generations are per-(tenant,site), so filtering by generation alone would
+    /// destroy other tenants' data at the same generation number. Fail closed on
+    /// a handle that does not match the active partition.
+    pub fn drop_partition(&mut self, handle: &PartitionHandle) -> EngineResult<usize> {
+        let key = self.resolve(handle)?;
+        self.partitions.remove(&key);
+        self.active.remove(&(key.tenant.clone(), key.site.clone()));
+        Ok(1)
     }
 
     /// Number of currently live partitions.
@@ -199,7 +199,7 @@ mod tests {
             .unwrap();
         reg.write(&handle("A", "s", 1, 1), "marker", vec![1, 2, 3])
             .unwrap();
-        assert_eq!(reg.drop_partition(1), 1);
+        assert_eq!(reg.drop_partition(&handle("A", "s", 1, 1)), Ok(1));
         assert_eq!(reg.live_partitions(), 0);
         reg.create_partition(PartitionKey::new("B", "s", 2, 1).unwrap())
             .unwrap();

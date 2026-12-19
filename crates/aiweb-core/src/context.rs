@@ -91,7 +91,10 @@ impl ContextRegistry {
 
     /// Create a context, issuing a fresh realm / cookie / storage token set and
     /// the next generation for this (tenant, site) pair.
-    pub fn create(&mut self, tenant: &str, site: &str) -> ContextHandle {
+    pub fn create(&mut self, tenant: &str, site: &str) -> EngineResult<ContextHandle> {
+        if tenant.trim().is_empty() || site.trim().is_empty() {
+            return Err(EngineError::InvalidPrecondition);
+        }
         self.next_id += 1;
         let id = ContextId(self.next_id);
 
@@ -119,7 +122,7 @@ impl ContextRegistry {
             },
         );
 
-        ContextHandle {
+        Ok(ContextHandle {
             id,
             tenant: tenant.to_string(),
             site: site.to_string(),
@@ -127,7 +130,7 @@ impl ContextRegistry {
             page_generation: 1,
             document_epoch: 1,
             isolation,
-        }
+        })
     }
 
     /// Dereference a handle as `tenant`. A different tenant is Unauthorized;
@@ -186,11 +189,11 @@ mod tests {
     #[test]
     fn generation_increases_per_tenant_site() {
         let mut r = ContextRegistry::new();
-        let a1 = r.create("t1", "s1");
-        let a2 = r.create("t1", "s1");
+        let a1 = r.create("t1", "s1").unwrap();
+        let a2 = r.create("t1", "s1").unwrap();
         assert_eq!(a2.generation, a1.generation.next());
-        let other_site = r.create("t1", "s2");
-        let other_tenant = r.create("t2", "s1");
+        let other_site = r.create("t1", "s2").unwrap();
+        let other_tenant = r.create("t2", "s1").unwrap();
         assert_eq!(other_site.generation, ContextGeneration::first());
         assert_eq!(other_tenant.generation, ContextGeneration::first());
     }
@@ -198,9 +201,9 @@ mod tests {
     #[test]
     fn generation_survives_destroy() {
         let mut r = ContextRegistry::new();
-        let first = r.create("t", "s");
+        let first = r.create("t", "s").unwrap();
         r.destroy(&first).unwrap();
-        let second = r.create("t", "s");
+        let second = r.create("t", "s").unwrap();
         assert_eq!(second.generation, first.generation.next());
         assert_eq!(r.current_generation("t", "s"), Some(second.generation));
     }
@@ -208,7 +211,7 @@ mod tests {
     #[test]
     fn cross_tenant_dereference_is_unauthorized() {
         let mut r = ContextRegistry::new();
-        let handle = r.create("tenant-A", "site");
+        let handle = r.create("tenant-A", "site").unwrap();
         assert_eq!(
             r.resolve("tenant-B", &handle).err(),
             Some(EngineError::Unauthorized)
@@ -219,7 +222,7 @@ mod tests {
     #[test]
     fn destroyed_handle_is_expired() {
         let mut r = ContextRegistry::new();
-        let handle = r.create("t", "s");
+        let handle = r.create("t", "s").unwrap();
         r.destroy(&handle).unwrap();
         assert_eq!(r.resolve("t", &handle).err(), Some(EngineError::Expired));
         assert_eq!(r.destroy(&handle), Err(EngineError::Expired));
@@ -229,7 +232,7 @@ mod tests {
     #[test]
     fn forged_generation_is_stale_snapshot() {
         let mut r = ContextRegistry::new();
-        let mut handle = r.create("t", "s");
+        let mut handle = r.create("t", "s").unwrap();
         handle.generation = handle.generation.next();
         assert_eq!(
             r.resolve("t", &handle).err(),
@@ -241,8 +244,8 @@ mod tests {
     #[test]
     fn isolation_tokens_are_never_shared() {
         let mut r = ContextRegistry::new();
-        let a = r.create("t", "s");
-        let b = r.create("t", "s");
+        let a = r.create("t", "s").unwrap();
+        let b = r.create("t", "s").unwrap();
         assert_ne!(a.isolation.realm_token, b.isolation.realm_token);
         assert_ne!(a.isolation.cookie_jar_token, b.isolation.cookie_jar_token);
         assert_ne!(a.isolation.storage_token, b.isolation.storage_token);
@@ -252,7 +255,7 @@ mod tests {
     fn lifecycle_loop_leaves_no_live_context() {
         let mut r = ContextRegistry::new();
         for i in 0..64 {
-            let h = r.create("t", "s");
+            let h = r.create("t", "s").unwrap();
             assert_eq!(h.generation.get(), i + 1);
             r.destroy(&h).unwrap();
             assert_eq!(r.live_count(), 0);

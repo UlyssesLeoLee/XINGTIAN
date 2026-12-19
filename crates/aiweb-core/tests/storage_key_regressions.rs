@@ -96,7 +96,10 @@ fn stale_context_generation_cannot_read() {
 #[test]
 fn destroyed_partition_leaves_zero_residual() {
     let mut reg = seeded();
-    assert_eq!(reg.drop_partition(1), 1);
+    assert_eq!(
+        reg.drop_partition(&handle("tenant-A", "https://a.invalid", 1, 1)),
+        Ok(1)
+    );
     assert_eq!(reg.live_partitions(), 0);
     // Fresh tenant-B context after destroy cannot observe tenant-A marker.
     reg.create_partition(PartitionKey::new("tenant-B", "https://a.invalid", 2, 1).unwrap())

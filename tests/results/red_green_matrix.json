@@ -19,7 +19,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },
@@ -38,8 +38,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -58,7 +58,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 2
+        "green_restored": 1
       }
     },
     {
@@ -76,8 +76,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -95,7 +95,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },
@@ -115,7 +115,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 2
+        "green_restored": 1
       }
     },
     {
@@ -133,8 +133,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -152,7 +152,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },
@@ -172,7 +172,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 2
+        "green_restored": 1
       }
     },
     {
@@ -189,9 +189,9 @@
       "green_baseline_classification": "ok",
       "green_restored_classification": "ok",
       "attempts": {
-        "green_baseline": 2,
-        "red": 2,
-        "green_restored": 2
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -209,7 +209,83 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P3-02 A2A terminal states can be escaped",
+      "guard_test": "red_p3_02_terminal_states_are_absorbing",
+      "test_target": "a2a_task_regressions",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P3-03 stale epoch accepted after handoff",
+      "guard_test": "red_p3_03_handoff_suspends_agent_with_stale_epoch",
+      "test_target": "handoff_regressions",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P3-04 compaction drops pinned items",
+      "guard_test": "red_p3_04_compaction_never_drops_pinned",
+      "test_target": "context_budget_regressions",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P3-05 stale snapshot reference accepted",
+      "guard_test": "red_p3_05_stale_snapshot_ref_rejected",
+      "test_target": "observation_ref_regressions",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
         "green_restored": 1
       }
     }

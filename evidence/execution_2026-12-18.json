@@ -1,0 +1,74 @@
+{
+  "document_id": "AIPWE-TEST-EVIDENCE-002",
+  "date": "2026-12-18",
+  "status": "fixture_level_executed_native_browser_absent",
+  "toolchain": {
+    "cargo": "1.99.1",
+    "rustc": "1.99.1",
+    "python3": "3.13.14",
+    "node": "v22.23.4"
+  },
+  "scope_statement": "Rust fixture-level unit/integration tests executed for real. This is NOT a browser engine, NOT an OS sandbox, NOT Playwright compatibility, and NOT a performance or security certification. ST/SEC/WPT/PERF remain unexecuted.",
+  "checks": {
+    "cargo_test_workspace_all_targets": {
+      "command": ["cargo", "test", "--workspace", "--all-targets"],
+      "returncode": 0,
+      "lib_unit_tests": {"passed": 33, "failed": 0, "ignored": 0},
+      "r0_r1_regressions": {"passed": 6, "failed": 0, "ignored": 0},
+      "red_regressions": {"passed": 14, "failed": 0, "ignored": 0},
+      "stress_fixture_default": {"passed": 0, "failed": 0, "ignored": 2},
+      "stress_fixture_explicit_ignored_run": {"command": ["cargo", "test", "-p", "aiweb-core", "--test", "stress_fixture", "--", "--ignored"], "passed": 2, "failed": 0, "note": "fixture-only loops; NOT OS sandbox ST evidence"},
+      "total_passed": 53,
+      "passed": true
+    },
+    "validate_traceability": {
+      "command": ["python3", "tests/scripts/validate_traceability.py"],
+      "returncode": 0,
+      "stdout_tail": "OK: 157 requirements, 81 controls, 34 inherited + 22 red cases, all unexecuted; paths resolved",
+      "passed": true
+    },
+    "validate_wbs": {
+      "command": ["python3", "tests/scripts/validate_wbs.py"],
+      "returncode": 0,
+      "stdout_tail": "OK: 43 work packages, 5 milestones, ids consistent with WBS md; no unsourced completion claims",
+      "passed": true
+    },
+    "test_inventory": {
+      "command": ["python3", "tests/scripts/test_inventory.py"],
+      "returncode": 0,
+      "passed": true
+    },
+    "bash_syntax": {
+      "command": ["bash", "-n", "tests/scripts/run_all.sh", "tests/scripts/run_fixture_stress.sh", "tests/scripts/run_native_security_gate.sh", "tests/scripts/run_native_perf_gate.sh"],
+      "returncode": 0,
+      "passed": true
+    },
+    "run_all_end_to_end": {
+      "command": ["bash", "tests/scripts/run_all.sh"],
+      "returncode": 0,
+      "covers": ["cargo fmt --all", "cargo test --workspace --all-targets", "cargo clippy --workspace --all-targets -- -D warnings", "validate_traceability", "validate_wbs"],
+      "passed": true,
+      "note": "Chromium oracle skipped by default (NOT native compatibility)"
+    },
+    "release_gate_still_blocked": {
+      "command": ["python3", "tests/scripts/release_gate.py"],
+      "returncode": 4,
+      "stdout_tail": "BLOCKED: no verified_execution.json from actual native Linux sandbox test run",
+      "passed": true,
+      "note": "Fail-closed behavior is the expected, correct result; no production release is authorized."
+    }
+  },
+  "new_work_packages_advanced": ["WP-2.04", "WP-3.06", "WP-3.07", "WP-7.01"],
+  "limitations": [
+    "No HTML5/DOM/JS/layout/renderer engine — capabilities remain unsupported",
+    "No OS sandbox or network broker — SEC/ST negative tests not run",
+    "Playwright/Chromium oracle dependencies not installed — oracle not run",
+    "No verified_execution.json — release gate remains BLOCKED",
+    "All DEC-* and ADR-* decisions remain unsigned/frozen-pending"
+  ],
+  "tests_total_written_rust": 55,
+  "rust_tests_executed": 53,
+  "rust_tests_ignored_by_design": 2,
+  "planned_group_cases_status": "56 cases in test_registry remain 未执行 (planned group/red cases are not the same as passing unit fixtures)",
+  "conclusion": "Fixture-level R0/R1 state machine, ActionStatus contract and capability discovery are implemented and verifiably passing. No claim of browser compatibility, security acceptance, or production readiness is made."
+}

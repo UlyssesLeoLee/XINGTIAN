@@ -3624,7 +3624,7 @@
     }
   ],
   "declared_live_native_browser_support": false,
-  "rust_test_execution": "未执行（当前运行环境无Rust工具链）",
-  "chromium_oracle_execution": "未执行（依赖未安装）",
-  "notes": "所有56项群组/对抗计划维持未执行。部分Fixture断言不等于整体测试通过。"
+  "rust_test_execution": "已执行（cargo 1.99.1，2026-12-18）：53 passed / 0 failed / 2 ignored；含 33 单测 + 6 R0/R1 集成红测 + 14 既有红测；仅 Fixture 级证据，不等于 56 项群组计划通过",
+  "chromium_oracle_execution": "未执行（Playwright/Chromium 依赖未安装）",
+  "notes": "56 项群组/对抗计划维持未执行（群组整体验收与单测通过不同）。WP-2.04/3.06/3.07 已实现并通过 Fixture 回归，见 evidence/execution_2026-12-18.json。发布门禁仍 BLOCKED。"
 }

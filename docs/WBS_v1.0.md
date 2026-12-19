@@ -1,0 +1,213 @@
+---
+document_id: AIPWE-WBS-001
+name: AI 原生并行 Web 内核 — 工作分解结构 (WBS)
+version: 1.0.0
+status: 受控研发基线（用于排期与追踪，非进度完成证明）
+date: 2026-12-18
+language: zh-CN
+upstream:
+  - AIPWE-RD-001 v1.1（要件定义）
+  - AIPWE-BD-001 v1.1（基本设计）
+  - AIPWE-DD-001 v1.1（详细设计）
+  - AIPWE-TD-001 v1.0（测试设计）
+---
+
+# AI 原生并行 Web 内核 — 工作分解结构 v1.0
+
+> **定位**：把 157 项需求、81 项设计控制、26 个逻辑 Crate、56 项计划测试与 5 道发布门槛，分解为可排期、可追踪、可出关的工作包（Work Package, WP）。
+>
+> **状态语义（不可违背）**：本 WBS 中的“完成”仅指**交付物存在且可执行**，不等于“浏览器兼容”“通过安全验收”或“可公网部署”。所有 ST/SEC/WPT/PERF 出关以 `tests/results/verified_execution.json` 的真实证据为前提，当前该文件不存在，发布门禁保持失败关闭。估算为人日区间，属排期假设，须在首个迭代后校准。
+
+## 0. 分解原则与编码
+
+| 项 | 定义 |
+|---|---|
+| 分解维度 | 按发布阶段（R0–R4）为主轴，横切治理/测试/运维为独立分支；工作包 → 任务 → 验证节点三层 |
+| WP 编码 | `WP-<阶段>.<序号>`，如 `WP-R1.03`；子任务 `WP-R1.03-T1` |
+| 追踪字段 | 每个 WP 必填：需求映射（FR/NFR/IF/BR）、设计控制（DD/BD）、阻断决策（DEC/ADR）、验收证据、责任角色、估算、状态 |
+| 依赖方向 | 遵循 BD §3：`api/bridge → application → ports/types ← engine adapters`；types/ports 不得反向依赖实现（RISK-06） |
+| 完成定义 | DoD = 代码合入 + 对应测试可复现 + 追踪矩阵更新 + 能力清单同步；缺一不得标记完成 |
+| 失败关闭 | 未冻结 ADR / 无真实证据 / 能力清单未声明的功能，禁止以“演示可用”晋升为 supported（P-06、NFR-014） |
+
+## 1. WBS 总览（层级树）
+
+```text
+1.0  项目治理与基线
+  1.1  需求/设计/测试文档基线与指纹冻结
+  1.2  追踪矩阵与 CI 门禁（静态 + 证据）
+  1.3  ADR/DEC 冻结流程与对抗审查
+  1.4  供应链与许可证（SBOM/锁文件）
+2.0  R0 实验性原理验证（AC-00）
+  2.1  稳定类型与标识层 (aiweb-types/ports)
+  2.2  Task Graph 与准入 (aiweb-task-graph)
+  2.3  调度与背压 (aiweb-scheduler/resource)
+  2.4  Task 生命周期与效果状态机  ★本次推进
+  2.5  API 身份绑定与最小策略 (aiweb-api/policy)
+  2.6  最小可观测 (aiweb-observe) + Chromium 对照基线
+3.0  R1 安全受限自研内核（AC-01）
+  3.1  Context 隔离生命周期 (aiweb-context)
+  3.2  Page/Realm/Agent-Loop 协调 (aiweb-page/agent-loop)
+  3.3  HTML→DOM (aiweb-dom + parser adapter)
+  3.4  JS Host Binding 与事件循环 (aiweb-js-host + engine adapter)
+  3.5  导航/网络出口 Broker (aiweb-net/egress)
+  3.6  效果账本与 ActionStatus 契约 (aiweb-effects)  ★本次推进
+  3.7  能力发现 manifest (aiweb-capability)  ★本次推进
+  3.8  OS 沙箱与保护域 (aiweb-sandbox, Linux x86_64)
+  3.9  分区存储 (aiweb-storage) + R1 安全门禁
+4.0  R2 Agent 可用与按需视觉（AC-02）
+  4.1  版本化语义快照与 Diff (aiweb-snapshot/state-vector)
+  4.2  语义树与动态 Locator/actionability (aiweb-semantics/locator)
+  4.3  写入仲裁 (aiweb-action)
+  4.4  Style/Layout/Geometry (aiweb-layout)
+  4.5  按需渲染/截图 (aiweb-render)
+  4.6  Playwright fixture + TS API 子集 (aiweb-bridge-ts)
+  4.7  SSE 事件流与多流恢复 (aiweb-observe)
+  4.8  R2 集成与安全出关（UC-01—UC-10）
+5.0  R3 规模化并行优势（AC-03）
+  5.1  公平调度与加权策略
+  5.2  分布式 Worker 租约 (aiweb-distributed)
+  5.3  A–E 基准、A/B 预注册与统计门禁
+  5.4  资源账本与 Agent Token 成本
+6.0  R4 扩展兼容（AC-04）
+  6.1  WPT 分域扩展与 holdout
+  6.2  真实网站能力矩阵扩展
+  6.3  BiDi / 协议演进跟踪
+7.0  测试与证据体系（横切）
+  7.1  UT/IT 自动化（Fixture）
+  7.2  ST 稳定性/资源（真实沙箱）
+  7.3  SEC 对抗（P0/P1）
+  7.4  WPT/DIFF 与 Chromium Oracle
+  7.5  PERF 配对 A/B
+  7.6  证据链（run_id/代码 SHA/环境 digest）
+8.0  发布与运维（横切）
+  8.1  CI/CD 与失败关闭门禁
+  8.2  部署/崩溃恢复与运行时开关
+  8.3  文档、版本协商与用户边界
+```
+
+## 2. 治理与基线分支（1.0）
+
+| WP | 名称 | 交付物 | 依赖 | 需求/设计映射 | 阻断决策 | 责任角色 | 估算(人日) | 状态 |
+|---|---|---|---|---|---|---|---|---|
+| WP-1.01 | 文档基线与指纹 | 四份 v1.1 文档、指纹校验、`MANIFEST.sha256` | — | NFR-014、§13 | — | 架构负责人 | 已完成 | 基线存在 |
+| WP-1.02 | 追踪矩阵与静态门禁 | `Test_Traceability_v1.0.xlsx`、`test_registry.json`、`validate_traceability.py` | WP-1.01 | NFR-014、RED-BD-032 | DEC-12 | QA/工具链 | 已完成 | 静态检查通过 |
+| WP-1.03 | ADR/DEC 冻结流程 | 对抗审查记录、红绿测试、签署模板 | WP-2.x 的 POC 结果 | §12/§13 全表 | DEC-01..13、ADR-RED/DD | 架构委员会 | 12–20 | 进行中（均未冻结） |
+| WP-1.04 | 供应链与许可证 | `Cargo.lock`、SBOM、许可证矩阵、构建指纹 | WP-1.01 | NFR-018、FR-063 | DEC-03 | 工具链/安全 | 5–8 | 未开始 |
+
+## 3. R0 — 实验性原理验证（WP-2.x，门槛 AC-00）
+
+**出关条件**：能复现基线、DAG/背压/取消可验证、安全策略已定义；不宣称原生内核完成。
+
+| WP | 名称 | 交付物 | 依赖 | 需求/设计映射 | 阻断决策 | 责任角色 | 估算(人日) | 状态 |
+|---|---|---|---|---|---|---|---|---|
+| WP-2.01 | 稳定类型与标识层 | `TaskId/ContextId/Generation/VersionVector` 类型、ports trait 草案 | WP-1.01 | FR-001、DD-001 | DEC-05 | 内核开发 | 3–5 | 部分完成（fixture 内） |
+| WP-2.02 | Task Graph 与准入 | DAG Kahn 排序、环/重复/超界拒绝 | WP-2.01 | FR-003、DD-003 | — | 内核开发 | 2–4 | 已完成（fixture，单测通过） |
+| WP-2.03 | 调度与背压 | 有界租户轮询、预算扣减/释放、拒绝语义 | WP-2.02 | FR-004/005、DD-004 | DEC-05 | 内核开发 | 4–6 | 已完成（fixture，单测通过） |
+| WP-2.04 | Task 生命周期与效果状态机 | 状态机、`TaskTree` 取消传播、正交 effects_state | WP-2.01 | FR-002/005/054/065、DD-031 | DEC-13、ADR-DD-001 | 内核开发 | 4–6 | **本次推进：已实现 + 回归通过** |
+| WP-2.05 | API 身份绑定与最小策略 | `TrustedHarness`/`Broker` 授权仿真、成功/拒绝矩阵 | WP-2.01 | FR-036/055、DD-010 | DEC-09 | 安全/内核 | 3–5 | 部分完成（仿真，非 OS 边界） |
+| WP-2.06 | 最小可观测 + Chromium 基线 | fixture metrics/trace、Playwright Oracle 套件 | WP-2.03 | FR-040/048、DD-006 | DEC-07 | QA/工具链 | 4–6 | 部分完成（Oracle 未安装） |
+
+## 4. R1 — 安全受限自研内核（WP-3.x，门槛 AC-01）
+
+**出关条件**：HTML/DOM/JS 绑定/事件闭环、能力矩阵、受控 fixture；安全边界通过；公网仅在沙箱验收后开放。
+**关键阻断**：DEC-02/03/04/09/10、ADR-RED-001/002/003/004、ADR-DD-001..004。
+
+| WP | 名称 | 交付物 | 依赖 | 需求/设计映射 | 阻断决策 | 责任角色 | 估算(人日) | 状态 |
+|---|---|---|---|---|---|---|---|---|
+| WP-3.01 | Context 隔离生命周期 | 创建/销毁/租用/释放、1000 次回收无残留 | WP-2.04 | FR-011/012/018、DD-011 | ADR-RED-004 | 内核开发 | 6–10 | 未开始（仅 fixture 循环脚本） |
+| WP-3.02 | Page/Realm/Agent-Loop | 代际规则、事件循环所有权、任务/微任务次序 | WP-3.01、WP-3.04 | FR-023/067、DD-012/013 | ADR-RED-001 | 内核开发 | 10–16 | 未开始 |
+| WP-3.03 | HTML→DOM | parser adapter、NodeKey、元素查询 | WP-3.02 | FR-020/021、DD-005 | DEC-03 | 内核开发 | 12–20 | 未开始（能力清单 unsupported） |
+| WP-3.04 | JS Host Binding 与事件循环 | JS 引擎 adapter、DOM 绑定、定时器/微任务 | WP-3.03 | FR-022/023、DD-007 | DEC-02 | 内核开发 | 20–35 | 未开始 |
+| WP-3.05 | 导航/网络出口 Broker | HTTP(S)/重定向/TLS、SSRF 拒绝、响应隔离 | WP-3.01 | FR-020/029/057/060、DD-015 | DEC-09、ADR-DD-003 | 网络/安全 | 12–18 | 未开始（仅授权仿真） |
+| WP-3.06 | 效果账本与 ActionStatus 契约 | EffectLedger 持久化设计、结构化 ActionStatus schema | WP-2.04 | FR-010/054、DD-031/033、ADR-DD-006 | DEC-13 | 内核开发 | 5–8 | **本次推进：内存账本 + 契约已实现，持久化未开始** |
+| WP-3.07 | 能力发现 manifest | 结构化 feature_id/version/behavior_level/限制/oracle | WP-2.01 | FR-024/073、IF-009、DD-008 | — | 内核开发 | 2–3 | **本次推进：已实现 + 回归通过** |
+| WP-3.08 | OS 沙箱与保护域 | Linux namespace/cgroup、fail-closed、Site 隔离 | WP-3.05 | FR-031/055、DD-016 | DEC-04、DEC-10 | 安全/平台 | 20–30 | 未开始（公网开放前必过） |
+| WP-3.09 | 分区存储 + R1 安全门禁 | Cookie/Storage/Cache 分区、安全负例矩阵 | WP-3.01、WP-3.08 | FR-011/019/056、DD-017 | ADR-RED-004 | 内核/安全 | 8–12 | 未开始 |
+
+## 5. R2 — Agent 可用与按需视觉（WP-4.x，门槛 AC-02）
+
+| WP | 名称 | 交付物 | 依赖 | 需求/设计映射 | 阻断决策 | 估算(人日) | 状态 |
+|---|---|---|---|---|---|---|---|
+| WP-4.01 | 版本化语义快照与 Diff | 一致性边界、Diff、代际失效 | WP-3.02/3.03 | FR-013/017/032/039、DD-013/025 | ADR-RED-002 | 10–15 | 未开始（fixture 快照已具雏形） |
+| WP-4.02 | 语义树与动态 Locator | 稳定定位、actionability、等待、副作用边界 | WP-4.01、WP-3.03 | FR-033/034、DD-020/026 | ADR-RED-002/005 | 10–15 | 未开始（无重试重定位已有 fixture） |
+| WP-4.03 | 写入仲裁 | 冲突拒绝/重验证、公平排队、写锁超时 | WP-4.01 | FR-014/015/016/066、DD-017 | ADR-RED-002 | 8–12 | 未开始（CAS 有 fixture） |
+| WP-4.04 | Style/Layout/Geometry | 布局快照、可见性几何 | WP-3.03 | FR-026/028、DD-027 | DEC-03 | 15–25 | 未开始 |
+| WP-4.05 | 按需渲染/截图 | paint 分层、截图基准与容差 | WP-4.04 | FR-027/028、DD-028 | RISK-05 | 10–16 | 未开始 |
+| WP-4.06 | Playwright fixture + TS API 子集 | 自定义 fixture、支持矩阵、显式 UNSUPPORTED | WP-2.06、WP-4.02 | FR-041/042/043/046、DD-019 | DEC-06/11、ADR-RED-005 | 12–18 | 未开始（仅 Chromium Oracle） |
+| WP-4.07 | SSE 事件流与多流恢复 | watermark/barrier、CursorEnvelope 或全局单流 | WP-2.06 | FR-037、IF-002、DD-024 | ADR-DD-007 | 6–10 | 部分完成（单流 fixture） |
+| WP-4.08 | R2 集成与安全出关 | UC-01—UC-10、NFR-002/005/007/008/009/010/013 | 上述全部 | AC-02 | — | QA/架构 | — | 未开始 |
+
+## 6. R3 — 规模化并行优势（WP-5.x，门槛 AC-03）
+
+| WP | 名称 | 交付物 | 依赖 | 需求/设计映射 | 阻断决策 | 估算(人日) | 状态 |
+|---|---|---|---|---|---|---|---|
+| WP-5.01 | 公平调度与加权策略 | 权重公平、优先级、工作负载分流 | WP-2.03 | FR-006/007/074、NFR-022 | — | 8–12 | 未开始 |
+| WP-5.02 | 分布式 Worker 租约 | 注册/健康检查/租约/失联回收 | WP-3.08 | FR-009/053 | — | 12–18 | 未开始 |
+| WP-5.03 | A–E 基准与 A/B 预注册 | 冻结任务集、随机化、5 轮、置信区间 | WP-4.08 | NFR-003/004/020/023、AC-03 | DEC-07、ADR-RED-006 | 10–15 | 未开始（门禁禁止提前宣称） |
+| WP-5.04 | 资源账本与 Token 成本 | 进程树 RSS/CPU、Agent token 账单 | WP-5.03 | NFR-016/024、FR-069 | — | 6–10 | 未开始 |
+
+## 7. R4 — 扩展兼容（WP-6.x，门槛 AC-04）
+
+| WP | 名称 | 交付物 | 依赖 | 需求/设计映射 | 估算(人日) | 状态 |
+|---|---|---|---|---|---|---|
+| WP-6.01 | WPT 分域扩展与 holdout | manifest 冻结、通过率/覆盖率分列、留出集 | WP-4.08 | NFR-001/021、FR-030 | 持续 | 未开始 |
+| WP-6.02 | 真实网站能力矩阵扩展 | 授权站点差分报告、能力 ID | WP-6.01 | AC-04 | 持续 | 未开始 |
+| WP-6.03 | BiDi / 协议演进跟踪 | 版本化协议适配、conformance 报告 | WP-4.06 | FR-045、IF-005 | 10–16 | 未开始 |
+
+## 8. 测试与证据体系（WP-7.x，横切）
+
+| WP | 名称 | 交付物 | 依赖 | 覆盖范围 | 状态 |
+|---|---|---|---|---|---|
+| WP-7.01 | UT/IT 自动化 | Rust fixture 单测 + 集成红测 | WP-2.x/3.6 | 18 单测 + 14 红测当前通过 | **本次推进：真实执行 32 passed** |
+| WP-7.02 | ST 稳定性/资源 | 8/16/32×60min、1000 次回收、杀进程 | WP-3.08 | ST-BD-013/014、NFR-007/009 | 未具备条件（无沙箱） |
+| WP-7.03 | SEC 对抗 | P0/P1 负例、独立复核 | WP-3.08/3.09 | RED-DD 全表、NFR-006/012 | 未具备条件 |
+| WP-7.04 | WPT/DIFF 与 Oracle | 预注册 manifest、Chromium 差分 | WP-3.03/4.04 | WPT-BD-018、NFR-001/021 | 未具备条件（依赖未安装） |
+| WP-7.05 | PERF 配对 A/B | 非劣性 Gate、A–E、≥5 轮 | WP-5.03 | NFR-003/004/023 | 未具备条件 |
+| WP-7.06 | 证据链 | `verified_execution.json`、run_id/代码 SHA/环境 digest | WP-1.02 | §13、release_gate.py | 未建立（门禁保持 BLOCKED） |
+
+## 9. 发布与运维（WP-8.x，横切）
+
+| WP | 名称 | 交付物 | 依赖 | 需求映射 | 状态 |
+|---|---|---|---|---|---|
+| WP-8.01 | CI/CD 与失败关闭门禁 | `.github/workflows/ci.yml`、release_gate 逻辑 | WP-1.02/7.06 | NFR-014、RED-BD-032 | 部分完成（门禁已失败关闭） |
+| WP-8.02 | 部署/崩溃恢复/运行时开关 | 进程模型、cgroup 回收、capability 禁用开关 | WP-3.08 | DD §12、FR-061 | 未开始 |
+| WP-8.03 | 文档/版本协商/用户边界 | README、能力支持级别、不支持清单 | WP-3.07 | FR-073、IF-009 | 部分完成 |
+
+## 10. 关键路径与里程碑
+
+```text
+关键路径（决定最早的公网开放与性能结论）：
+WP-1.01 → WP-2.01 → WP-2.04 → WP-3.01 → WP-3.02 → WP-3.03 → WP-3.04
+        → WP-4.01 → WP-4.02 → WP-4.08 → WP-5.03 → (AC-03 性能结论)
+
+安全前置（公网开放不可绕过）：
+WP-3.05 → WP-3.08 → WP-3.09 → WP-7.03 → WP-7.06 → (release_gate 放行)
+```
+
+| 里程碑 | 门槛 | 必备出关证据 | 当前判定 |
+|---|---|---|---|
+| M0 | AC-00 | DAG/背压/取消 + 基线复现 | Fixture 层达成；Oracle 未安装 |
+| M1 | AC-01 | DOM/JS/事件闭环 + 安全边界 + 能力矩阵 | 未达成（3.03/3.04/3.08 未开始） |
+| M2 | AC-02 | UC-01—UC-10 + NFR 门槛 + 安全 Gate | 未达成 |
+| M3 | AC-03 | 16/32 一档 ≥1.20× + 资源门槛 | 未达成（禁止提前宣称） |
+| M4 | AC-04 | 新增能力均有差分与回归 | 未达成 |
+
+## 11. 本次推进记录（2026-12-18）
+
+> 本次工作严格限定在 R0/R1 中**可在受控 Fixture 内实现且不越界**的缺口，不触碰 DOM/JS/网络/沙箱等尚未具备条件的部分。
+
+| WP | 新增交付 | 验证 | 边界说明 |
+|---|---|---|---|
+| WP-2.04 | `task.rs`：生命周期状态机、正交 effects_state、`TaskTree` 取消传播、deadline boot 校验 | 6 单测 + 3 集成红测通过 | 进程内状态模型，非 OS 调度器 |
+| WP-3.06 | `action_status.rs`：结构化 ActionStatus（dispatch/transport/business 分离）、JSON 契约 | 5 单测 + 1 集成红测通过 | 无 HTTP 服务，仅 wire 契约 |
+| WP-3.07 | `capability_manifest.rs`：feature_id/version/behavior_level/limitations/oracle_test_id，`require()` 显式拒绝 | 4 单测 + 1 集成红测通过 | 清单源自真实能力，无静默 fallback |
+| WP-7.01 | 真实执行基线：修复“无工具链”的过时结论 | `cargo test` 32 passed；静态检查 4 项通过；release_gate 保持 BLOCKED | Fixture 级证据，不等于 ST/SEC/PERF |
+
+**仍为阻断项**：DEC-01..13 与 ADR-RED/DD 均未签署；`verified_execution.json` 不存在；公网浏览保持关闭；本 WBS 不构成生产放行依据。
+
+## 12. 维护规则
+
+- 任何 WP 状态从“未开始/部分完成”改为“完成”，必须同时提交：可复现测试命令、真实退出码、代码 SHA、环境 digest，并更新 `test_registry.json` 与追踪矩阵。
+- 需求 ID（FR/NFR/BR/IF）、设计控制 ID（DD/BD）、测试 ID 保持稳定；废弃不复用。
+- 每次变更执行六维影响评估：兼容性、安全性、资源效率、Playwright Bridge、测试覆盖、Agent 信任边界（§13）。
+- 估算仅为排期假设，不得作为性能或成本承诺（见 NFR-020 统计口径）。

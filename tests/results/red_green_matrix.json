@@ -2,6 +2,7 @@
   "document_id": "AIPWE-REDGREEN-001",
   "date": "2026-12-19",
   "method": "mutation testing in isolated worktree; revert fix => red, restore fix => green",
+  "classification": "red requires test_failed assertion failure; build/link/infra errors are retried and never counted as red or green",
   "mutations": [
     {
       "defect": "A-1 cross-tenant drop",
@@ -12,7 +13,15 @@
       "green_restored_rc": 0,
       "red": true,
       "green": true,
-      "passed": true
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 2
+      }
     },
     {
       "defect": "A-2 empty context identity",
@@ -23,7 +32,15 @@
       "green_restored_rc": 0,
       "red": true,
       "green": true,
-      "passed": true
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 2,
+        "green_restored": 2
+      }
     },
     {
       "defect": "A-3 Unauthorized -> 401",
@@ -34,7 +51,15 @@
       "green_restored_rc": 0,
       "red": true,
       "green": true,
-      "passed": true
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 2,
+        "green_restored": 1
+      }
     },
     {
       "defect": "B-1 uncertain effect retry_safe when reconciled",
@@ -45,7 +70,15 @@
       "green_restored_rc": 0,
       "red": true,
       "green": true,
-      "passed": true
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 2,
+        "green_restored": 2
+      }
     },
     {
       "defect": "A-4 resume past barrier",
@@ -56,7 +89,15 @@
       "green_restored_rc": 0,
       "red": true,
       "green": true,
-      "passed": true
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 2,
+        "green_restored": 1
+      }
     },
     {
       "defect": "C-1 cross-page event order fabricated",
@@ -67,7 +108,15 @@
       "green_restored_rc": 0,
       "red": true,
       "green": true,
-      "passed": true
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 2,
+        "green_restored": 2
+      }
     },
     {
       "defect": "C-2 concurrent snapshot diff silently ordered",
@@ -78,7 +127,15 @@
       "green_restored_rc": 0,
       "red": true,
       "green": true,
-      "passed": true
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 2,
+        "green_restored": 2
+      }
     },
     {
       "defect": "C-3 stale locator reused after mutation",
@@ -89,7 +146,15 @@
       "green_restored_rc": 0,
       "red": true,
       "green": true,
-      "passed": true
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 2,
+        "green_restored": 3
+      }
     },
     {
       "defect": "P2-03 clock lease expiry boundary relaxed",
@@ -100,29 +165,53 @@
       "green_restored_rc": 0,
       "red": true,
       "green": true,
-      "passed": true
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 2
+      }
     },
     {
       "defect": "P2-04 uncertain effect marked retry_safe",
       "guard_test": "red_p2_04_crash_after_dispatch_is_uncertain_not_retry_safe",
       "test_target": "effect_journal_regressions",
       "green_baseline_rc": 0,
-      "red_mutant_rc": 1,
+      "red_mutant_rc": 101,
       "green_restored_rc": 0,
       "red": true,
       "green": true,
-      "passed": true
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
     },
     {
       "defect": "P2-08 sensitive key not redacted",
       "guard_test": "red_p2_08_sensitive_headers_never_stored_raw",
       "test_target": "audit_trail_regressions",
       "green_baseline_rc": 0,
-      "red_mutant_rc": 1,
+      "red_mutant_rc": 101,
       "green_restored_rc": 0,
       "red": true,
       "green": true,
-      "passed": true
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
     }
   ],
   "all_passed": true,

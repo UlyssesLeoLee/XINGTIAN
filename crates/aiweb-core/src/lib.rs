@@ -1,5 +1,6 @@
 //! AIWEB controlled-fixture POC, NOT a browser engine and NOT a security sandbox.
 //! Trust assumptions are deliberately narrow: no internet, no untrusted JS, no cross-process IPC.
+pub mod a2a_task;
 pub mod action;
 pub mod action_status;
 pub mod agent_card;

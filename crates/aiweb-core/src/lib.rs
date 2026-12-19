@@ -20,6 +20,7 @@ pub mod graph;
 pub mod handoff;
 pub mod locator;
 pub mod negotiation;
+pub mod observation_ref;
 pub mod page;
 pub mod ports;
 pub mod scheduler;

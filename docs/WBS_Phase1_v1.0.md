@@ -49,13 +49,13 @@ upstream:
 | P1-01 | ADR 可签署证据包 A | `docs/adr/` 下 ADR-DD-006（ActionStatus）、ADR-DD-007（多流游标）、ADR-DD-008（时钟/租约）、ADR-RED-004（隔离）四份**草案**：POC commit 链接、红绿矩阵行、风险影响评估、签署栏留空 | 已完成的 task/action_status/event_cursor/context/storage_key + 对抗回归 + 红绿矩阵 | WP-1.03、WP-3.06、WP-4.07、WP-3.01、WP-3.09 | FR-010/037/011/019、DD-024/031/033、DD §8.5.1 | ADR-DD-006、ADR-DD-007、ADR-DD-008、ADR-RED-004 | 内核开发整理 → 架构委员会签署 | 6–10 | `dossier_ready_unsigned` |
 | P1-02 | DEC-13 冻结包 + DEC-05 评估备忘录 | DEC-13 副作用/授权证据包（effects_state 正交、高风险审批 token、POC 链接）；DEC-05 传输评估：建议**维持暂定**，说明无 HTTP 服务/无负载实测 | P1-01 的效应证据 | WP-1.03、WP-2.05、WP-2.07 | FR-036/049/055、DD-010、DD §8.6 | DEC-13、DEC-05 | 安全/内核 → 架构委员会 | 4–6 | `dossier_ready_unsigned` |
 | P1-03 | 证据链生成器与不可伪造门禁 | `schemas/verified_execution.schema.json`、`tests/scripts/build_verified_execution.py`：读取真实运行产物，`--stage` 只写 `verified_execution.staging.json` 且 P0 状态为 `not_available`；无 Linux sandbox digest / code_sha / signed_adr_approvals 时`--promote` 拒绝生成正式文件 | 现有 `release_gate.py`、`evidence/*.json` | WP-7.06、WP-8.01 | §13、DD-081、NFR-014 | — | 工具链/QA | 5–8 | `fixture_tooling_only_release_gate_blocked` |
-| P1-04 | 供应链与许可证基线 | `Cargo.lock`、`docs/supply_chain/SBOM.json`、`LICENSE_MATRIX.md`、`MANIFEST.sha256` 更新；明确当前无第三方 Crate | WP-1.01 | WP-1.04 | NFR-018、FR-063 | DEC-03 | 工具链/安全 | 3–5 | `not_started` |
+| P1-04 | 供应链与许可证基线 | `docs/supply_chain/SBOM.json`、`LICENSE_MATRIX.md`（Cargo.lock 已跟踪无需新增）；明确无第三方 Crate，如实记录 LICENSE 与清单差异 | WP-1.01 | WP-1.04 | NFR-018、FR-063 | DEC-03 | 工具链/安全 | 3–5 | `supply_chain_baseline_done`（许可证差异待权利人决策） |
 
 ### 轨道 B — Fixture 语义核心（进程内模型，可在本机真实跑）
 
 | ID | 名称 | 交付物 | 依赖 | 父WP | 需求/设计映射 | 阻断决策 | 责任角色 | 估算(人日) | 状态 |
 |---|---|---|---|---|---|---|---|---|---|
-| P1-05 | 稳定类型与 ports 边界 | `types.rs`：TaskId/ContextId/PageId/Generation/VersionVector/BootId 新类型与校验；`ports.rs`：Clock/EffectStore/PolicyEvaluator/EvidenceWriter/PagePort/NetworkBroker/SandboxExecutor trait 草案（由 capability manifest 注入） | WP-2.01 既有标识 | WP-2.01 | FR-001、DD-001、BD §3 | DEC-08 | 内核开发 | 6–10 | `not_started_fixture_scope` |
+| P1-05 | 稳定类型与 ports 边界 | `types.rs`：ID newtype/Generation 单调/VersionVector 严格偏序与并发不可比/merge/BootStamp 跨 boot 拒绝；`ports.rs`：9 个 port trait（无 adapter 反向依赖） | WP-2.01 既有标识 | WP-2.01 | FR-001、DD-001、BD §3 | DEC-08 | 内核开发 | 6–10 | `fixture_tests_passed`（6 新红测） |
 | P1-06 | Page/Realm/Agent-Loop 代际与事件顺序 Fixture | `page.rs`：page_generation/document_epoch、事件循环所有权 token、task 与 microtask 顺序模型、与 ContextHandle 的代际联动；明确注释非真实 JS 事件循环 | P1-05、`context.rs` | WP-3.02 | FR-023/067、DD-012/013 | ADR-RED-001 | 内核开发 | 8–12 | `not_started_fixture_scope` |
 | P1-07 | 版本化语义快照与 Diff Fixture | `snapshot.rs`：read-footprint 界限、版本向量快照、Diff、代际失效检测；不承诺跨页全局一致 | P1-06、`state.rs` | WP-4.01 | FR-013/017/032/039、DD-013/025 | ADR-RED-002、ADR-DD-001 | 内核开发 | 8–12 | `not_started_fixture_scope` |
 | P1-08 | 动态 Locator 与严格 CAS 写入仲裁 Fixture | `locator.rs`：稳定定位 + 版本前置条件 + 无静默重取；`write_arbiter.rs`：严格 CAS、写锁超时、冲突码复用 `error_codes.rs` | P1-07 | WP-4.02、WP-4.03 | FR-014/015/033/034/066、DD-020/026 | ADR-RED-002 | 内核开发 | 10–14 | `not_started_fixture_scope` |
@@ -64,8 +64,8 @@ upstream:
 
 | ID | 名称 | 交付物 | 依赖 | 父WP | 需求/设计映射 | 阻断决策 | 责任角色 | 估算(人日) | 状态 |
 |---|---|---|---|---|---|---|---|---|---|
-| P1-09 | DEC-02/03 组件选型 POC 协议 | 候选清单（Boa 等 JS 引擎、HTML parser、可替换 CSS/Layout trait）、许可证矩阵、微任务/DOM 绑定事件顺序测试规格、Layout/geometry 差分 oracle 规格；**不引入第三方依赖、不改 crate 为“已选型”** | — | WP-3.03、WP-3.04 | FR-020/021/022/023、DD-005/007/018 | DEC-02、DEC-03 | 架构/内核 | 5–8 | `planning_only_no_engine_adoption` |
-| P1-10 | 平台与沙箱前置评估 | 平台矩阵（Linux x86_64 为沙箱生产目标、Windows 仅开发/测试）、威胁模型大纲、所需权限/命名空间清单、只读环境探针脚本（当前 Windows 主机报告“沙箱不可用”）；公网保持关闭 | — | WP-3.08、WP-7.02、WP-7.03 | FR-031/055、DD-016、DD §12 | DEC-04、DEC-10 | 安全/平台 | 4–6 | `planning_only_sandbox_not_available` |
+| P1-09 | DEC-02/03 组件选型 POC 协议 | 候选清单、许可证矩阵、微任务/DOM 绑定事件顺序测试规格、Layout/geometry 差分 oracle 规格；**不引入第三方依赖、不改 crate 为“已选型”** | — | WP-3.03、WP-3.04 | FR-020/021/022/023、DD-005/007/018 | DEC-02、DEC-03 | 架构/内核 | 5–8 | `planning_only_protocol_done` |
+| P1-10 | 平台与沙箱前置评估 | 平台矩阵、威胁模型大纲、权限/命名空间清单、只读探针 `probe_platform.py`（实测 Windows 报 `sandbox_available: false`）；公网保持关闭 | — | WP-3.08、WP-7.02、WP-7.03 | FR-031/055、DD-016、DD §12 | DEC-04、DEC-10 | 安全/平台 | 4–6 | `planning_only_probe_executed` |
 
 ### 轨道 D — 测试、证据与边界声明
 
@@ -112,6 +112,23 @@ P1-05 → P1-06 → P1-07 → P1-08 → P1-11 → P1-13 → P2 出关评审
 | G-P1-4 | P1 出关评审 | 上述三项 + P1-09/10/12/13 真实记录；P2 计划草案产出 | 未开始 |
 
 **P1 出关不等于 AC-01 达成**：AC-01 仍需 DOM/JS/事件闭环、OS 沙箱安全边界与能力矩阵出关证据。M1（AC-01）、M2（AC-02）、M3（AC-03）、M4（AC-04）在 P1 中保持未达成。
+
+## 6.1 本轮并行集成记录（2026-12-19）
+
+> 6 个可在当前环境真实推进的工作包用独立 worktree + 子代理并行实现，逐个 rebase 到 `dev` 并 `--no-ff` merge，全部无冲突。证据见 `evidence/execution_2026-12-19_p1_parallel.md`。
+
+| WP | 分支 | 交付 | 验证 |
+|---|---|---|---|
+| P1-01 | `wp-p1-01-adr` | 4 份 ADR 草案（DD-006/007/008、RED-004），证据链接核实、签署栏留空 | 校验器 rc=0；DD-008 如实标注证据缺口 |
+| P1-03 | `wp-p1-03-evidence` | JSON Schema + 证据链生成器（stage/fail-closed promote） | 18 个 P0 全 `not_available`；promote 缺证据 rc=2 拒写；release_gate 未改 |
+| P1-04 | `wp-p1-04-supply` | SBOM + 许可证矩阵 | `cargo build --locked` 通过；许可证差异留给权利人决策 |
+| P1-05 | `wp-p1-05-types` | `types.rs` + `ports.rs` + 6 红测 | 新增 6 项全过；clippy/fmt rc=0 |
+| P1-09 | `wp-p1-09-poc` | DEC-02/03 选型 POC 协议 | 未引入依赖；纯计划 |
+| P1-10 | `wp-p1-10-sandbox` | 平台/沙箱评估 + 只读探针 | 探针实测 `sandbox_available: false`；未联网/未改系统 |
+
+统一验证：**106 passed / 0 failed**（含新增 6 项 types/ports 回归），2 项 stress fixture 按设计 ignored；fmt/clippy/三套校验器全绿；`release_gate.py` 仍 rc=4（正确失败关闭）。
+
+**未在本轮范围**：P1-02、P1-06、P1-07、P1-08、P1-11、P1-12、P1-13 保持原状态。关键路径下一批应为 P1-06（依赖已完成的 P1-05）→ P1-07 → P1-08 → P1-11 → P1-13。
 
 ## 7. 维护规则
 

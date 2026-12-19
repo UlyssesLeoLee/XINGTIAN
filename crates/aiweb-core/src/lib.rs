@@ -10,6 +10,7 @@ pub mod error_codes;
 pub mod event_cursor;
 pub mod events;
 pub mod graph;
+pub mod locator;
 pub mod ports;
 pub mod scheduler;
 pub mod security;

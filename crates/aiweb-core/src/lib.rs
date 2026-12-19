@@ -8,6 +8,7 @@ pub mod capabilities;
 pub mod capability_manifest;
 pub mod clock_lease;
 pub mod context;
+pub mod context_budget;
 pub mod effect_journal;
 pub mod effects;
 pub mod error_codes;

@@ -2,7 +2,7 @@
 
 **This is a source-code and test-design starter, NOT a production browser engine.**
 
-> **2026-12-18 progress**: Added `docs/WBS_v1.0.md` (44 work packages across R0–R4, governance, test and ops). Four subagents worked in parallel git worktrees; each branch was rebased onto `dev` and merged. Seven work packages advanced with real regressions: `task.rs` (lifecycle + orthogonal effects_state), `action_status.rs` (structured wire contract), `capability_manifest.rs` (capability discovery), `context.rs` (context isolation lifecycle), `error_codes.rs` (API error → HTTP semantics), `event_cursor.rs` (multi-stream cursor barrier), `storage_key.rs` (partitioned storage isolation). Full verification: **99 passed / 0 failed** (2 fixture stress tests ignored by design, not ST evidence). See `evidence/execution_2026-12-18.json` and `evidence/execution_2026-12-18_parallel.md`. **Still no browser engine / sandbox / public-internet capability; release gate remains BLOCKED.**
+> **2026-12-18 progress**: Added `docs/WBS_v1.0.md` (44 work packages across R0–R4, governance, test and ops). Four subagents worked in parallel git worktrees; each branch was rebased onto `dev` and merged. Seven work packages advanced with real regressions: `task.rs` (lifecycle + orthogonal effects_state), `action_status.rs` (structured wire contract), `capability_manifest.rs` (capability discovery), `context.rs` (context isolation lifecycle), `error_codes.rs` (API error → HTTP semantics), `event_cursor.rs` (multi-stream cursor barrier), `storage_key.rs` (partitioned storage isolation). Full verification: **100 passed / 0 failed** (2 fixture stress tests ignored by design, not ST evidence). See `evidence/execution_2026-12-18.json` and `evidence/execution_2026-12-18_parallel.md`. **Still no browser engine / sandbox / public-internet capability; release gate remains BLOCKED.**
 
 Chinese guide: [README.zh-CN.md](README.zh-CN.md). WBS: `docs/WBS_v1.0.md`. Full test design: `docs/design/Test_Design_UT_IT_ST_v1.0.md` and `docs/design/Test_Traceability_v1.0.xlsx`.
 
@@ -47,7 +47,7 @@ The source is explicitly limited to fixture semantics; neither `cargo test` succ
 
 ## Verification & status
 
-- Rust fixture tests really executed (cargo 1.99.1, isolated target dir): **99 passed / 0 failed** — 51 unit + 4 work-package integration suites (context 5 / error_codes 6 / event_cursor 5 / storage_key 5) + 6 R0/R1 integration + 14 existing red regressions + 7 adversarial-review regressions; 2 fixture stress tests ignored by design, NOT ST evidence.
+- Rust fixture tests really executed (cargo 1.99.1, isolated target dir): **100 passed / 0 failed** — 51 unit + 4 work-package integration suites (context 5 / error_codes 6 / event_cursor 5 / storage_key 5) + 6 R0/R1 integration + 14 existing red regressions + 8 adversarial-review regressions (mutation-verified: 5/5 revert-to-red, restore-to-green); 2 fixture stress tests ignored by design, NOT ST evidence. See `evidence/red_green_report_2026-12-18.md`.
 - The 34+22 planned group/red cases remain `未执行`: passing unit fixtures is not group-level acceptance.
 - Static gates pass (traceability, WBS, inventory, bash syntax). `release_gate.py` still returns 4 (BLOCKED) because `verified_execution.json` is absent; docs and scripts cannot replace real sandbox evidence.
 - ST/SEC/WPT/PERF and public-internet browsing are not executed/open; DEC-* and ADR-* are unsigned, so tentative interfaces are not stable public APIs.

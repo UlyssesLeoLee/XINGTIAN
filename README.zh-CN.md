@@ -2,7 +2,7 @@
 
 本项目遵循详细设计 `AIPWE-DD-001 v1.1` 的原则：**AI 专用、任务原生并行、状态一致性、按需视觉计算、安全边界与失败关闭**。
 
-> **2026-12-18 进展**：已产出 `docs/WBS_v1.0.md`（44 个工作包，覆盖 R0–R4、治理、测试与运维）。通过 4 个子代理在独立 worktree 并行实现、逐个 rebase 到 `dev` 并 merge，共推进 7 个工作包：`task.rs`（生命周期 + 正交 effects_state + 取消传播）、`action_status.rs`（结构化 ActionStatus wire 契约）、`capability_manifest.rs`（能力发现 manifest）、`context.rs`（Context 隔离生命周期）、`error_codes.rs`（API 错误码/HTTP 语义映射）、`event_cursor.rs`（多流事件游标 watermark/barrier 恢复）、`storage_key.rs`（分区存储隔离键）。全量验证：**99 passed / 0 failed**（2 项 fixture 压力测试按设计 ignored，不计入 ST）。详情见 `evidence/execution_2026-12-18.json` 与 `evidence/execution_2026-12-18_parallel.md`。**仍未实现浏览器内核/沙箱/公网能力，发布门禁保持 BLOCKED。**
+> **2026-12-18 进展**：已产出 `docs/WBS_v1.0.md`（44 个工作包，覆盖 R0–R4、治理、测试与运维）。通过 4 个子代理在独立 worktree 并行实现、逐个 rebase 到 `dev` 并 merge，共推进 7 个工作包：`task.rs`（生命周期 + 正交 effects_state + 取消传播）、`action_status.rs`（结构化 ActionStatus wire 契约）、`capability_manifest.rs`（能力发现 manifest）、`context.rs`（Context 隔离生命周期）、`error_codes.rs`（API 错误码/HTTP 语义映射）、`event_cursor.rs`（多流事件游标 watermark/barrier 恢复）、`storage_key.rs`（分区存储隔离键）。全量验证：**100 passed / 0 failed**（2 项 fixture 压力测试按设计 ignored，不计入 ST）。详情见 `evidence/execution_2026-12-18.json` 与 `evidence/execution_2026-12-18_parallel.md`。**仍未实现浏览器内核/沙箱/公网能力，发布门禁保持 BLOCKED。**
 
 ## 交付内容
 
@@ -44,7 +44,7 @@ Playwright 套件运行的浏览器是 Chromium，作用只是建立 Oracle。�
 
 ## 验收与状态
 
-- **Rust Fixture 测试已真实执行**（cargo 1.99.1，独立 target 消除缓存串扰）：**99 passed / 0 failed**；含 51 单测、4 组工作包集成红测（context 5 / error_codes 6 / event_cursor 5 / storage_key 5）、6 项 R0/R1 集成红测、14 项既有红测、7 项对抗审核回归；2 项 fixture 压力测试按设计 ignored，不计入 ST。
+- **Rust Fixture 测试已真实执行**（cargo 1.99.1，独立 target 消除缓存串扰）：**100 passed / 0 failed**；含 51 单测、4 组工作包集成红测（context 5 / error_codes 6 / event_cursor 5 / storage_key 5）、6 项 R0/R1 集成红测、14 项既有红测、8 项对抗审核回归；2 项 fixture 压力测试按设计 ignored，不计入 ST。对抗回归经变异测试验证（5/5 撤销修复变红、恢复变绿），见 `evidence/red_green_report_2026-12-18.md`。
 - 34 项继承群组测试与 22 项新增对抗红测（56 项计划）仍为 **未执行**：单测通过不等于群组整体验收通过。
 - 静态检查（追踪矩阵、WBS、inventory、bash 语法）全部通过；`release_gate.py` 仍返回 4（BLOCKED），因无 `verified_execution.json`，不允许用测试脚本或文档代替真实沙箱运行证据。
 - ST/SEC/WPT/PERF 与公网浏览未执行/未开放；`DEC-*`、`ADR-*` 均未签署冻结，暂定接口不是稳定公开 API。

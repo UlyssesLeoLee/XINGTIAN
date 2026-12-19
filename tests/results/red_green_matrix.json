@@ -32,8 +32,28 @@
       "red": true,
       "green": true,
       "passed": true
+    },
+    {
+      "defect": "B-1 uncertain effect retry_safe when reconciled",
+      "guard_test": "adversarial_uncertain_effect_never_retry_safe",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true
+    },
+    {
+      "defect": "A-4 resume past barrier",
+      "guard_test": "adversarial_resume_never_replays_post_barrier_events",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true
     }
   ],
-  "all_passed": false,
+  "all_passed": true,
   "note": "fixture-level only; not browser/sandbox/security evidence"
 }

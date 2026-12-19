@@ -6,6 +6,17 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
+The gate covers 11 mutations. Unlike the original 8 (all guarding
+`adversarial_regressions`), each entry may name its own regression test binary
+via the optional `"target"` key (e.g. the P2 fixture regressions
+`clock_lease_regressions`, `effect_journal_regressions`,
+`audit_trail_regressions`); when omitted the target defaults to
+`adversarial_regressions`. A `"target"` is the `--test <name>` cargo target,
+not a file path.
+
+Scope honesty: these are fixture-level mutation checks only; they are NOT
+browser, sandbox or security evidence.
+
 Never mutates the caller's working tree. Output: tests/results/red_green_matrix.json
 """
 import json, pathlib, shutil, subprocess, sys
@@ -18,10 +29,11 @@ if ROOT.parent.name == "XINGTIAN_wt":
     WT = ROOT.parent / "mutation"
 else:
     WT = ROOT.parent / "XINGTIAN_wt" / "mutation"
+# Default cargo `--test` target for entries without an explicit "target".
 TEST = "adversarial_regressions"
 ENV = {"CARGO_TARGET_DIR": str(ROOT / ".mutation_target")}
 
-# (defect, file, guard test, old[fixed], new[mutant])
+# (defect, file, guard test, old[fixed], new[mutant], optional "target")
 MUTATIONS = [
     {
         "defect": "A-1 cross-tenant drop",
@@ -133,14 +145,49 @@ MUTATIONS = [
 """,
         "mutant": "",
     },
+    {
+        "defect": "P2-03 clock lease expiry boundary relaxed",
+        "file": "crates/aiweb-core/src/clock_lease.rs",
+        "test": "red_p2_03_expired_lease_rejected_at_boundary",
+        "target": "clock_lease_regressions",
+        "fixed": """        if clock.now_ms() >= lease.expires_ms {
+            return Err(EngineError::Expired);
+        }
+        if self.revoked.contains(lease_id) {""",
+        "mutant": """        if clock.now_ms() > lease.expires_ms {
+            return Err(EngineError::Expired);
+        }
+        if self.revoked.contains(lease_id) {""",
+    },
+    {
+        "defect": "P2-04 uncertain effect marked retry_safe",
+        "file": "crates/aiweb-core/src/effect_journal.rs",
+        "test": "red_p2_04_crash_after_dispatch_is_uncertain_not_retry_safe",
+        "target": "effect_journal_regressions",
+        "fixed": """            } else if p.dispatched {
+                (RecoveredState::Uncertain, false, true)""",
+        "mutant": """            } else if p.dispatched {
+                (RecoveredState::Uncertain, true, true)""",
+    },
+    {
+        "defect": "P2-08 sensitive key not redacted",
+        "file": "crates/aiweb-core/src/audit_trail.rs",
+        "test": "red_p2_08_sensitive_headers_never_stored_raw",
+        "target": "audit_trail_regressions",
+        "fixed": """        if Self::is_sensitive_key(key) {
+            return REDACTED.into();
+        }
+        if value.is_empty() {""",
+        "mutant": """        if value.is_empty() {""",
+    },
 ]
 
 
-def run_test(test):
+def run_test(test, target=TEST):
     import os
     env = dict(os.environ)
     env.update(ENV)
-    cmd = ["cargo", "test", "-p", "aiweb-core", "--test", TEST, "--", "--exact", test]
+    cmd = ["cargo", "test", "-p", "aiweb-core", "--test", target, "--", "--exact", test]
     p = subprocess.run(cmd, cwd=WT, env=env, capture_output=True, text=True)
     return p.returncode, (p.stdout + p.stderr)
 
@@ -157,6 +204,7 @@ def main():
     results = []
     all_ok = True
     for m in MUTATIONS:
+        test_target = m.get("target", TEST)
         path = WT / m["file"]
         original = path.read_text(encoding="utf8")
         if m["fixed"] not in original:
@@ -166,13 +214,13 @@ def main():
         mutated = original.replace(m["fixed"], m["mutant"], 1)
 
         # GREEN baseline (fix present)
-        green_rc, green_out = run_test(m["test"])
+        green_rc, green_out = run_test(m["test"], test_target)
         # RED (fix reverted)
         path.write_text(mutated, encoding="utf8")
-        red_rc, red_out = run_test(m["test"])
+        red_rc, red_out = run_test(m["test"], test_target)
         # Restore
         path.write_text(original, encoding="utf8")
-        restored_rc, restored_out = run_test(m["test"])
+        restored_rc, restored_out = run_test(m["test"], test_target)
 
         red_ok = red_rc != 0
         green_ok = green_rc == 0 and restored_rc == 0
@@ -181,6 +229,7 @@ def main():
         results.append({
             "defect": m["defect"],
             "guard_test": m["test"],
+            "test_target": test_target,
             "green_baseline_rc": green_rc,
             "red_mutant_rc": red_rc,
             "green_restored_rc": restored_rc,
@@ -188,7 +237,7 @@ def main():
             "green": green_ok,
             "passed": ok,
         })
-        print(f"[{'PASS' if ok else 'FAIL'}] {m['defect']}: red={red_ok} (rc={red_rc}) green={green_ok} (rc={green_rc}/{restored_rc})")
+        print(f"[{'PASS' if ok else 'FAIL'}] {m['defect']}: target={test_target} red={red_ok} (rc={red_rc}) green={green_ok} (rc={green_rc}/{restored_rc})")
         if not red_ok:
             print("  WARNING: mutation did NOT turn test red — guard may be vacuous")
 

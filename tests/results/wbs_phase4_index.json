@@ -1,0 +1,124 @@
+{
+  "project": "AIPWE",
+  "document_id": "AIPWE-WBS-P4-001",
+  "version": "1.0.0",
+  "date": "2026-12-19",
+  "parent_document": "AIPWE-WBS-001 v1.0",
+  "predecessor_document": "AIPWE-WBS-P3-001 v1.0",
+  "status_semantics": "completion means deliverable exists and is reproducibly executable; NOT security acceptance, Linux sandbox readiness, ADR/DEC signature, browser compatibility, protocol conformance, competitor parity, or public-internet deployability",
+  "mapping_note": "Upstream Detailed Design 6.2/6.3, DEC-04 and DEC-10 define the security-boundary semantics at principle level. P4 is reference mapping only through in-process deterministic fixtures; parent_wps and design IDs claim no new or covered FR/NFR. Any formal requirement addition needs the committee change process.",
+  "not_in_scope": [
+    "real Linux OS sandbox, namespace/cgroup/seccomp/capability creation or process reaping",
+    "real DNS resolution, socket/HTTP/WebSocket traffic or browser page loading",
+    "real credential storage, secret material or cross-process IPC",
+    "signing any DEC/ADR or license decision by the agent",
+    "modifying LICENSE or Cargo.toml license declaration",
+    "marking 56 planned group cases as passed or claiming AC-01..AC-04 achievement"
+  ],
+  "work_packages": [
+    {
+      "id": "P4-01",
+      "name": "Site Lock / Origin 绑定与响应分区夹具",
+      "track": "SEC_FIXTURE",
+      "parent_wps": ["WP-3.03", "WP-3.04"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-04", "ADR-RED-004"],
+      "estimate_days": [3, 5],
+      "owner_role": "kernel-dev",
+      "exit_evidence": ["cargo test -p aiweb-core --test origin_isolation_regressions"]
+    },
+    {
+      "id": "P4-02",
+      "name": "SSRF deny-by-default URL 判定夹具",
+      "track": "SEC_FIXTURE",
+      "parent_wps": ["WP-3.05", "WP-3.08"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-10", "ADR-DD-016"],
+      "estimate_days": [3, 5],
+      "owner_role": "kernel-dev",
+      "exit_evidence": ["cargo test -p aiweb-core --test ssrf_guard_regressions"]
+    },
+    {
+      "id": "P4-03",
+      "name": "短期绑定凭据代理夹具",
+      "track": "SEC_FIXTURE",
+      "parent_wps": ["WP-3.04", "WP-3.08"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-04", "ADR-RED-004"],
+      "estimate_days": [3, 5],
+      "owner_role": "kernel-dev",
+      "exit_evidence": ["cargo test -p aiweb-core --test credential_broker_regressions"]
+    },
+    {
+      "id": "P4-04",
+      "name": "进程树资源硬限额判定夹具",
+      "track": "SEC_FIXTURE",
+      "parent_wps": ["WP-3.08", "WP-5.01"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-04"],
+      "estimate_days": [3, 5],
+      "owner_role": "kernel-dev",
+      "exit_evidence": ["cargo test -p aiweb-core --test resource_limits_regressions"]
+    },
+    {
+      "id": "P4-05",
+      "name": "出站双重权限门与效果意图夹具",
+      "track": "SEC_FIXTURE",
+      "parent_wps": ["WP-3.05", "WP-2.05"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-10", "ADR-DD-016"],
+      "estimate_days": [3, 5],
+      "owner_role": "kernel-dev",
+      "exit_evidence": ["cargo test -p aiweb-core --test network_broker_regressions"]
+    },
+    {
+      "id": "P4-06",
+      "name": "沙箱准入 fail-closed 判定夹具",
+      "track": "SEC_FIXTURE",
+      "parent_wps": ["WP-3.08", "WP-8.03"],
+      "scope": "environment_dependent",
+      "status": "planned",
+      "blocking_decisions": ["DEC-04", "DEC-10"],
+      "estimate_days": [3, 5],
+      "owner_role": "kernel-dev",
+      "exit_evidence": ["cargo test -p aiweb-core --test sandbox_admission_regressions"]
+    },
+    {
+      "id": "P4-07",
+      "name": "SEC 负例目录 v1.3 与离线校验器",
+      "track": "NEGATIVE_CATALOG",
+      "parent_wps": ["WP-1.02", "WP-3.08"],
+      "scope": "dossier_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-10"],
+      "estimate_days": [2, 4],
+      "owner_role": "security-reviewer",
+      "exit_evidence": ["python3 tests/scripts/validate_sec_catalog_v13.py"]
+    },
+    {
+      "id": "P4-08",
+      "name": "红绿门禁 15→19 与交付同步",
+      "track": "GOVERNANCE",
+      "parent_wps": ["WP-7.01", "WP-7.06"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-12"],
+      "estimate_days": [2, 4],
+      "owner_role": "qa-lead",
+      "exit_evidence": ["python3 tests/scripts/run_red_green_gate.py"]
+    }
+  ],
+  "gates": [
+    {"id": "G-P4-1", "name": "安全边界夹具可复现", "achieved": false, "evidence_file": null},
+    {"id": "G-P4-2", "name": "负例目录与校验器齐备", "achieved": false, "evidence_file": null},
+    {"id": "G-P4-3", "name": "红绿门禁齐备", "achieved": false, "evidence_file": null},
+    {"id": "G-P4-4", "name": "P4 出关评审", "achieved": false, "evidence_file": null}
+  ],
+  "notes": "P4 is a scoped iteration plan derived from AIPWE-WBS-001 v1.0 and P1-10 platform assessment. verified_execution.json remains absent; release gate stays BLOCKED; no status implies AC-01..AC-04 achievement, security acceptance or Linux sandbox readiness; real DOM/JS/network/sandbox implementation remains prohibited until P1 gates pass.",
+  "integration_note": "计划基线提交；8 个工作包待并行实现与逐个 rebase/merge 后更新状态。"
+}

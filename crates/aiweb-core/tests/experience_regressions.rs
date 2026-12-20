@@ -167,6 +167,7 @@ fn red_p3_07_wildcard_and_malformed_domain_rejected() {
         "https://example.com",
         "http://example.com",
         "example.com/path",
+        "example.com?x=1",
         "example.com/login?x=1",
         "example.com:443",
         "user@example.com",
@@ -235,8 +236,9 @@ fn red_p3_07_missing_extra_or_blank_args_rejected() {
 }
 
 #[test]
-fn red_p3_07_duplicate_params_or_steps_rejected() {
+fn red_p3_07_duplicate_params_and_blank_steps_rejected() {
     let mut book = RecipeBook::new();
+    // Duplicate parameter names in a single save are rejected.
     assert_eq!(
         book.save(
             "example.com",
@@ -248,6 +250,8 @@ fn red_p3_07_duplicate_params_or_steps_rejected() {
         ),
         Err(EngineError::InvalidPrecondition)
     );
+    // A whitespace-padded duplicate (which would collide after trimming) is
+    // rejected as well.
     assert_eq!(
         book.save(
             "example.com",

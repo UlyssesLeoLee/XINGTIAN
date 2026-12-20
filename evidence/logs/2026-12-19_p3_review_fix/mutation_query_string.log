@@ -1,0 +1,37 @@
+=== mutated: removed ? rejection; expect test failure rc=101 ===
+   Compiling aiweb-core v0.1.0 (F:\XINGTIAN\crates\aiweb-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.16s
+     Running tests\experience_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/b70e4fa32703c047\out\experience_regressions-b70e4fa32703c047.exe)
+
+running 1 test
+test red_p3_07_wildcard_and_malformed_domain_rejected ... FAILED
+
+failures:
+
+---- red_p3_07_wildcard_and_malformed_domain_rejected stdout ----
+
+thread 'red_p3_07_wildcard_and_malformed_domain_rejected' (52812) panicked at crates\aiweb-core\tests\experience_regressions.rs:179:9:
+assertion `left == right` failed: "example.com?x=1" must fail normalization
+  left: Ok("example.com?x=1")
+ right: Err(InvalidPrecondition)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    red_p3_07_wildcard_and_malformed_domain_rejected
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p aiweb-core --test experience_regressions`
+red_rc=101
+=== restored: expect test pass rc=0 ===
+   Compiling aiweb-core v0.1.0 (F:\XINGTIAN\crates\aiweb-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.84s
+     Running tests\experience_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/b70e4fa32703c047\out\experience_regressions-b70e4fa32703c047.exe)
+
+running 1 test
+test red_p3_07_wildcard_and_malformed_domain_rejected ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+green_rc=0

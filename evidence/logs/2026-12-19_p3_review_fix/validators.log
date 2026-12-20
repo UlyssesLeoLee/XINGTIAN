@@ -1,0 +1,31 @@
+=== validate_traceability.py ===
+OK: 157 requirements, 81 controls, 34 inherited + 22 red cases, all unexecuted; paths resolved
+rc=0
+=== validate_wbs.py ===
+OK: 44 work packages, 5 milestones, ids consistent with WBS md; no unsourced completion claims
+rc=0
+=== validate_wbs_phase1.py ===
+OK: 13 P1 work packages, 4 gates; ids/parents/decisions consistent; no unsourced completion claims
+rc=0
+=== validate_wbs_phase2.py ===
+OK: 8 P2 work packages, 4 gates; ids/parents/decisions consistent; no unsourced completion claims
+rc=0
+=== validate_wbs_phase3.py ===
+OK: 10 P3 work packages, 4 gates; ids/parents/decisions consistent; no unsourced completion claims
+rc=0
+=== validate_supply_chain.py ===
+OK: Cargo.lock has exactly aiweb-core 0.1.0 and aiwebctl 0.1.0; no source entries; 0 third-party crates
+OK: SBOM.json third_party_crates = []; components match Cargo.lock; workspace declaration matches Cargo.toml ('MIT OR Apache-2.0')
+OK: 2 member crates inherit/declare license consistent with workspace ('MIT OR Apache-2.0')
+license_consistency: LICENSE text is MIT but declared license is 'MIT OR Apache-2.0'; mismatch detected
+OK: license mismatch documented in LICENSE_DECISION_MEMO.md (status DRAFT_PENDING_OWNER_SIGNATURE, signature blank) and LICENSE_MATRIX.md
+license_consistency: mismatch_documented_pending_owner_decision
+OK: supply chain consistent; 2 workspace packages, 0 third-party crates; license_consistency=mismatch_documented_pending_owner_decision
+rc=0
+=== validate_sec_catalog.py ===
+v1.0 document_id=AIPWE-SEC-CAT-001 present (read-only check; not modified by this script)
+OK: SEC negative catalog v1.1 covers 5 P2 fixtures, 50 scenarios, 50 distinct guard tests, all resolved
+rc=0
+=== validate_sec_catalog_v12.py ===
+OK: SEC negative catalog v1.2 covers 7 P3 fixtures, 50 scenarios, 66 distinct guard tests, all resolved
+rc=0

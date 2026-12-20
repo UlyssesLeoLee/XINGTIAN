@@ -2,7 +2,7 @@
 document_id: AIPWE-WBS-P4-001
 title: Phase 4 — R1 安全边界语义夹具与负例门禁计划
 version: 1.0.0
-status: DRAFT_PENDING_SIGNATURE
+status: DELIVERED_FIXTURES_PENDING_GATE_REVIEW
 date: 2026-12-19
 predecessor: AIPWE-WBS-P3-001 v1.0（docs/WBS_Phase3_v1.0.md，10/10 交付、4 道门槛未达成）
 ---
@@ -19,14 +19,14 @@ predecessor: AIPWE-WBS-P3-001 v1.0（docs/WBS_Phase3_v1.0.md，10/10 交付、4 
 
 | 编号 | 工作包 | 轨道 | 交付物 | 状态 |
 | --- | --- | --- | --- | --- |
-| P4-01 | Site Lock / Origin 绑定与响应分区夹具 | SEC_FIXTURE | `src/origin_isolation.rs` + `tests/origin_isolation_regressions.rs` | 计划中 |
-| P4-02 | SSRF deny-by-default URL 判定夹具 | SEC_FIXTURE | `src/ssrf_guard.rs` + `tests/ssrf_guard_regressions.rs` | 计划中 |
-| P4-03 | 短期绑定凭据代理夹具 | SEC_FIXTURE | `src/credential_broker.rs` + `tests/credential_broker_regressions.rs` | 计划中 |
-| P4-04 | 进程树资源硬限额判定夹具 | SEC_FIXTURE | `src/resource_limits.rs` + `tests/resource_limits_regressions.rs` | 计划中 |
-| P4-05 | 出站双重权限门与效果意图夹具 | SEC_FIXTURE | `src/network_broker.rs` + `tests/network_broker_regressions.rs` | 计划中 |
-| P4-06 | 沙箱准入 fail-closed 判定夹具 | SEC_FIXTURE | `src/sandbox_admission.rs` + `tests/sandbox_admission_regressions.rs` | 计划中 |
-| P4-07 | SEC 负例目录 v1.3 与离线校验器 | NEGATIVE_CATALOG | `docs/assessment/SEC_Negative_Catalog_v1.3.md`、`tests/scripts/validate_sec_catalog_v13.py` | 计划中 |
-| P4-08 | 红绿门禁 15→19 与交付同步 | GOVERNANCE | `run_red_green_gate.py`、`red_green_matrix.json`、WBS/索引/注册表/双语 README/证据 | 计划中 |
+| P4-01 | Site Lock / Origin 绑定与响应分区夹具 | SEC_FIXTURE | `src/origin_isolation.rs` + `tests/origin_isolation_regressions.rs` | 已交付（fixture 测试通过） |
+| P4-02 | SSRF deny-by-default URL 判定夹具 | SEC_FIXTURE | `src/ssrf_guard.rs` + `tests/ssrf_guard_regressions.rs` | 已交付（fixture 测试通过） |
+| P4-03 | 短期绑定凭据代理夹具 | SEC_FIXTURE | `src/credential_broker.rs` + `tests/credential_broker_regressions.rs` | 已交付（fixture 测试通过） |
+| P4-04 | 进程树资源硬限额判定夹具 | SEC_FIXTURE | `src/resource_limits.rs` + `tests/resource_limits_regressions.rs` | 已交付（fixture 测试通过） |
+| P4-05 | 出站双重权限门与效果意图夹具 | SEC_FIXTURE | `src/network_broker.rs` + `tests/network_broker_regressions.rs` | 已交付（fixture 测试通过） |
+| P4-06 | 沙箱准入 fail-closed 判定夹具 | SEC_FIXTURE | `src/sandbox_admission.rs` + `tests/sandbox_admission_regressions.rs` | 已交付（fixture 测试通过） |
+| P4-07 | SEC 负例目录 v1.3 与离线校验器 | NEGATIVE_CATALOG | `docs/assessment/SEC_Negative_Catalog_v1.3.md`、`tests/scripts/validate_sec_catalog_v13.py` | 已交付（目录 v1.3 + 校验器，仅 fixture 级；另一并行分支负责） |
+| P4-08 | 红绿门禁 15→19 与交付同步 | GOVERNANCE | `run_red_green_gate.py`、`red_green_matrix.json`、WBS/索引/注册表/双语 README/证据 | 已交付（19/19 变异红→绿） |
 
 **明确不做**：
 
@@ -118,3 +118,20 @@ predecessor: AIPWE-WBS-P3-001 v1.0（docs/WBS_Phase3_v1.0.md，10/10 交付、4 
 交付前必须：`cargo fmt --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --all-targets`、9 个离线校验器（traceability/WBS 主/P1/P2/P3/P4/supply-chain/SEC v1.1/v1.2/v1.3 中实际注册者）、红绿门禁 19 项、`run_all.sh`、`release_gate.py`（预期 rc=4）。证据写入 `evidence/execution_2026-12-19_p4_parallel.md` 及原始日志目录。
 
 记录纪律：所有测试计数以主工作区独立复跑为准，不采信子代理自报；任何 `rc!=0` 必须先区分断言失败与构建/链接基础设施错误（`LNK1104` 等）。
+
+## 6. 集成记录（2026-12-19，run_id AIPWE-P4-20261219-001）
+
+**源 SHA**：`08cb6ad7801f3c985b9358710f61e30130031432`（本 worktree 基线，已含 P4-01..06 六个夹具合并）。
+
+**并行 worktree 与合并顺序**：
+
+- 第一波 6 个 worktree 并行：分支 `wp-p4-01`..`wp-p4-06`，提交 `60148c7`/`20e54e3`/`909c20f`/`f94432f`/`6260c76`/`0aa2ecc`；逐个 rebase 到 `dev` 后按 P4-01→02→03→04→05→06 顺序 `--no-ff` merge，合并提交 `172ab05`/`d2a5705`/`f6eaf0e`/`5e3b002`/`b6cf722`/`08cb6ad`。
+- 第二波 2 个 worktree 并行：`wp-p4-07`（提交 `f3d6a21`，SEC 负例目录 v1.3 + `validate_sec_catalog_v13.py`，由另一并行分支负责，本 worktree 基线未并入）与 `wp-p4-08`（本工作包，红绿门禁 15→19 与交付同步）。
+
+**测试计数（独立 `CARGO_TARGET_DIR` 复跑）**：`cargo test --workspace --all-targets --quiet` → **515 passed / 0 failed / 2 ignored**（265 单测 + 250 集成/红测；P4 新增 139 项 = 85 单测 + 54 集成红测；2 项 stress 按设计 ignored）。`cargo fmt --all -- --check` 与 `cargo clippy --workspace --all-targets -- -D warnings` 全绿。
+
+**红绿门禁**：`run_red_green_gate.py` 由 15 项扩至 19 项（新增 P4-01/03/04/06 四项针对夹具守卫红测的变异）。19/19 全部 `red=test_failed`（rc=101，断言失败）→ `green=ok`（rc=0），无 infra 错误计入红/绿；脚本 rc=0；`tests/results/red_green_matrix.json` 更新为 19 条且 `all_passed=true`。
+
+**校验器**：本 worktree 已注册的 9 个离线校验器（traceability / WBS 主 / P1 / P2 / P3 / P4 / supply-chain / SEC v1.1 / SEC v1.2）全部 rc=0；P4-07 的 `validate_sec_catalog_v13.py` 属并行分支 `f3d6a21`，本轮未纳入本 worktree 复跑（即 8/9 既有校验器 + v13 由另一分支单独验证）。`release_gate.py` 保持 rc=4（BLOCKED）。
+
+**红线保持**：G-P4-1..4 四道门槛全部保持 `achieved: false`；`verified_execution.json` 仍缺失；ADR/DEC 与 LICENSE 决策全部未签署；56 项群组计划测试保持未执行；未修改 `crates/` 源码与测试、未改 `LICENSE`/`Cargo.toml`、未代签 ADR/DEC、未改 SEC v1.0..v1.3 目录或 `validate_sec_catalog_v13.py`、未改 `run_all.sh`。所有夹具仅进程内确定性判定，不是浏览器 / 沙箱 / 网络 / 安全验收证据，也不解除 `WBS_Phase1_v1.0.md` §8 的实现禁令。证据见 `evidence/execution_2026-12-19_p4_parallel.md`。

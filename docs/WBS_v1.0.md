@@ -223,6 +223,12 @@ WP-3.05 → WP-3.08 → WP-3.09 → WP-7.03 → WP-7.06 → (release_gate 放行
 
 ---
 
+## 11.3 阶段状态追加（2026-12-19，P4 安全边界夹具交付）
+
+> 本段仅追加 P4 阶段状态说明，不改写上文任何历史事实。`docs/WBS_Phase4_v1.0.md`（AIPWE-WBS-P4-001，8 个工作包 / 4 道门槛）的 P4-01..06 六个安全边界夹具已由 6 个 worktree 并行实现并逐个 rebase/merge；P4-07（SEC 负例目录 v1.3 + 校验器，另一并行分支）与 P4-08（红绿门禁 15→19 与交付同步）为第二波。独立复跑：`cargo test --workspace --all-targets` 为 **515 passed / 0 failed / 2 ignored**（265 单测 + 250 集成/红测；2 stress ignored），红绿门禁 **19/19** 全部 red→green，9 个已注册校验器 rc=0，`release_gate.py` 保持 rc=4（BLOCKED）。G-P4-1..4 全部保持未达成；`verified_execution.json` 仍缺失；ADR/DEC 与 LICENSE 决策未签署；56 项群组计划测试保持未执行。所有 P4 交付物均为进程内确定性夹具，不是协议 / 浏览器 / 沙箱 / 安全验收证据，也不解除 §8 的实现禁令。详见 `docs/WBS_Phase4_v1.0.md` §6 与 `evidence/execution_2026-12-19_p4_parallel.md`。
+
+---
+
 ## 12. 维护规则
 
 - 任何 WP 状态从“未开始/部分完成”改为“完成”，必须同时提交：可复现测试命令、真实退出码、代码 SHA、环境 digest，并更新 `test_registry.json` 与追踪矩阵。

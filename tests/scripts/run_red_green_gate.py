@@ -6,7 +6,7 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
-The gate covers 19 mutations. Unlike the original 8 (all guarding
+The gate covers 23 mutations. Unlike the original 8 (all guarding
 `adversarial_regressions`), each entry may name its own regression test binary
 via the optional `"target"` key (e.g. the P2 fixture regressions
 `clock_lease_regressions`, `effect_journal_regressions`,
@@ -15,6 +15,11 @@ via the optional `"target"` key (e.g. the P2 fixture regressions
 `context_budget_regressions`, `observation_ref_regressions`); when omitted the
 target defaults to `adversarial_regressions`. A `"target"` is the `--test
 <name>` cargo target, not a file path.
+
+Each entry may also name its cargo package via the optional `"package"` key;
+when omitted the package defaults to `aiweb-core`. The P6 additions (from
+mutation 20 onward) guard the console crate and use `"package":
+"aiweb-console"` together with `--test <name>` integration targets.
 
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
@@ -51,7 +56,8 @@ else:
 TEST = "adversarial_regressions"
 ENV = {"CARGO_TARGET_DIR": str(ROOT / ".mutation_target")}
 
-# (defect, file, guard test, old[fixed], new[mutant], optional "target")
+# (defect, file, guard test, old[fixed], new[mutant], optional "target",
+#  optional "package" defaulting to "aiweb-core")
 MUTATIONS = [
     {
         "defect": "A-1 cross-tenant drop",
@@ -331,14 +337,70 @@ MUTATIONS = [
 }
 """,
     },
+    {
+        "defect": "P6-01 unknown scenario accepted by /api/run",
+        "file": "apps/aiweb-console/src/api.rs",
+        "test": "red_p6_01_api_run_unknown_scenario_400",
+        "target": "console_scenarios_regressions",
+        "package": "aiweb-console",
+        "fixed": """    let Some(result) = scenarios::run_scenario(&scenario) else {
+        return error_response(400, "Bad Request", "unknown_scenario");
+    };""",
+        "mutant": r"""    let result = match scenarios::run_scenario(&scenario) {
+        Some(result) => result,
+        None => {
+            return json_response(
+                200,
+                "OK",
+                format!(
+                    "{{\"scenario\":\"{}\",\"ok\":true,\"steps\":[]}}",
+                    json_escape(&scenario)
+                ),
+            )
+        }
+    };""",
+    },
+    {
+        "defect": "P5-01 unknown invoke command accepted",
+        "file": "apps/aiweb-console/src/api.rs",
+        "test": "red_p5_01_unknown_command_400",
+        "target": "console_api_regressions",
+        "package": "aiweb-console",
+        "fixed": """        "status-demo" => status_demo_lines(),
+        _ => return error_response(400, "Bad Request", "unknown_command"),""",
+        "mutant": """        "status-demo" => status_demo_lines(),
+        _ => Vec::new(),""",
+    },
+    {
+        "defect": "console response security header dropped (nosniff)",
+        "file": "apps/aiweb-console/src/http.rs",
+        "test": "red_p6_01_api_run_response_headers",
+        "target": "console_scenarios_regressions",
+        "package": "aiweb-console",
+        "fixed": r"""        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n{}",""",
+        "mutant": r"""        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n{}",""",
+    },
+    {
+        "defect": "console request-size cap removed",
+        "file": "apps/aiweb-console/src/http.rs",
+        "test": "red_p6_01_api_oversized_request_rejected",
+        "target": "console_scenarios_regressions",
+        "package": "aiweb-console",
+        "fixed": """    if raw.len() > MAX_RAW_LEN {
+        return None;
+    }""",
+        "mutant": """    if false {
+        return None;
+    }""",
+    },
 ]
 
 
-def run_test(test, target=TEST):
+def run_test(test, target=TEST, package="aiweb-core"):
     import os
     env = dict(os.environ)
     env.update(ENV)
-    cmd = ["cargo", "test", "-p", "aiweb-core", "--test", target, "--", "--exact", test]
+    cmd = ["cargo", "test", "-p", package, "--test", target, "--", "--exact", test]
     p = subprocess.run(cmd, cwd=WT, env=env, capture_output=True, text=True)
     return p.returncode, (p.stdout + p.stderr)
 
@@ -353,7 +415,7 @@ def classify(rc, output):
     return "infra_error"
 
 
-def run_test_classified(test, target=TEST, attempts=4, delay_s=1.5):
+def run_test_classified(test, target=TEST, package="aiweb-core", attempts=4, delay_s=1.5):
     """Run a test, retrying transient infrastructure errors.
 
     Returns (rc, kind, output, attempts_used). Any non-infra_error outcome is
@@ -361,7 +423,7 @@ def run_test_classified(test, target=TEST, attempts=4, delay_s=1.5):
     """
     rc, kind, output = None, "infra_error", ""
     for attempt in range(1, attempts + 1):
-        rc, output = run_test(test, target)
+        rc, output = run_test(test, target, package)
         kind = classify(rc, output)
         if kind != "infra_error":
             return rc, kind, output, attempt
@@ -383,6 +445,7 @@ def main():
     all_ok = True
     for m in MUTATIONS:
         test_target = m.get("target", TEST)
+        package = m.get("package", "aiweb-core")
         path = WT / m["file"]
         original = path.read_text(encoding="utf8")
         if m["fixed"] not in original:
@@ -393,15 +456,15 @@ def main():
 
         # GREEN baseline (fix present)
         green_rc, green_kind, green_out, green_n = run_test_classified(
-            m["test"], test_target)
+            m["test"], test_target, package)
         # RED (fix reverted)
         path.write_text(mutated, encoding="utf8")
         red_rc, red_kind, red_out, red_n = run_test_classified(
-            m["test"], test_target)
+            m["test"], test_target, package)
         # Restore
         path.write_text(original, encoding="utf8")
         restored_rc, restored_kind, restored_out, restored_n = run_test_classified(
-            m["test"], test_target)
+            m["test"], test_target, package)
 
         # Red must be a real test assertion failure; infra errors never count.
         red_ok = red_kind == "test_failed"
@@ -412,6 +475,7 @@ def main():
             "defect": m["defect"],
             "guard_test": m["test"],
             "test_target": test_target,
+            "package": package,
             "green_baseline_rc": green_rc,
             "red_mutant_rc": red_rc,
             "green_restored_rc": restored_rc,
@@ -427,7 +491,7 @@ def main():
                 "green_restored": restored_n,
             },
         })
-        print(f"[{'PASS' if ok else 'FAIL'}] {m['defect']}: target={test_target} "
+        print(f"[{'PASS' if ok else 'FAIL'}] {m['defect']}: package={package} target={test_target} "
               f"red={red_ok} (rc={red_rc}, {red_kind}, attempts={red_n}) "
               f"green={green_ok} (rc={green_rc}/{restored_rc}, "
               f"{green_kind}/{restored_kind}, "

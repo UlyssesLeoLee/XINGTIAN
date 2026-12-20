@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/aiweb-core", "apps/aiwebctl"]
+members = ["crates/aiweb-core", "apps/aiwebctl", "apps/aiweb-console"]
 resolver = "2"
 
 [workspace.package]

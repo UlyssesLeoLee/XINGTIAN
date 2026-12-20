@@ -40,6 +40,23 @@
         }
       ],
       "notes": "External dependencies are empty; the only dependency is the workspace-internal crate aiweb-core, which is not a third-party supply-chain component."
+    },
+    {
+      "name": "aiweb-console",
+      "version": "0.1.0",
+      "path": "apps/aiweb-console",
+      "type": "binary",
+      "license": "MIT OR Apache-2.0",
+      "dependencies": [],
+      "workspace_path_dependencies": [
+        {
+          "name": "aiweb-core",
+          "declared_path": "../../crates/aiweb-core",
+          "resolved_path": "crates/aiweb-core",
+          "kind": "workspace-internal path dependency"
+        }
+      ],
+      "notes": "Localhost-only fixture control panel added in P5. Rust stdlib only; no crates.io dependency, no browser engine, no third-party supply-chain component."
     }
   ],
   "third_party_crates": [],
@@ -55,7 +72,7 @@
     "result": "pass"
   },
   "notes": [
-    "Cargo.lock contains exactly two packages: aiweb-core and aiwebctl (both workspace members).",
+    "Cargo.lock contains exactly three packages: aiweb-core, aiwebctl and aiweb-console (all workspace members).",
     "No third-party crate is present, so there are no transitive third-party components in this SBOM.",
     "This SBOM must be regenerated and re-reviewed whenever a dependency is added, especially after DEC-03 (HTML parsing / Styling / Layout component selection) is frozen."
   ]

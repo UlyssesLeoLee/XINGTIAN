@@ -1,0 +1,8 @@
+[package]
+name = "aiweb-console"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+
+[dependencies]
+aiweb-core = { path = "../../crates/aiweb-core" }

@@ -103,3 +103,17 @@ P6-01..P6-04 由独立 worktree/分支并行实现并逐个合并到 `dev`，P6-
 - 56 项群组计划测试逐项保持“未执行”；ADR/DEC 与 LICENSE 决策保持未签署，本轮不代签任何 ADR/DEC/LICENSE、不修改 `LICENSE`/`Cargo.toml`。
 - 控制台仅监听 `127.0.0.1`，不发起出站连接，不读写文件系统，不引入第三方 crate；场景只编排既有夹具，不新增安全语义。
 - **红线**：本次交付是本地回环夹具控制台的场景编排与展示，**不是**真实浏览器 / 无头浏览器 / DOM / JS 引擎 / OS 沙箱 / 网络实现，**不构成**浏览器兼容证据、安全验收、沙箱可用证明或需求覆盖结论。测试通过、校验器 rc=0 与 23/23 门禁均不得写成任何门槛达成，也不得替代真实 Linux 沙箱执行证据。
+
+## 7. 实机启动验证（2026-12-20，主工作区 HEAD `3a14725` 后）
+
+启动：`CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target cargo run -p aiweb-console --quiet`（默认监听 `127.0.0.1:8787`；可用 `AIWEB_CONSOLE_PORT` 改端口）。
+
+| 请求 | 实测结果 |
+| --- | --- |
+| `GET /api/health` | `{"status":"ok","engine":"fixture-console","acceptance":"fixture_only"}` |
+| `GET /api/scenarios` | 200，返回 8 个场景（顺序 `origin-isolation`、`ssrf-guard`、`credential-broker`、`resource-limits`、`network-broker`、`sandbox-admission`、`handoff`、`page-ownership`） |
+| `POST /api/run` body `{"scenario":"origin-isolation"}` | 200，`{"scenario":"origin-isolation","title":"Site Lock / Origin 分区（P4-01）","ok":true,"steps":[...]}`；`read_same_origin` ok（detail `page-a`），`store_duplicate_label` rejected（`Conflict`），`read_cross_origin` rejected（`Unauthorized`），`read_stale_generation` rejected（`StaleLease`） |
+| `POST /api/run` body `{"scenario":"nope"}` | HTTP 400（`unknown_scenario`） |
+| `GET /` | 内嵌页面返回 8 个 `data-scenario` 按钮，含 `api/run` 调用逻辑；无外部资源 |
+
+说明：以上仅验证本地回环夹具控制台的 HTTP/页面契约；不加载真实网页、不发起出站连接，不构成浏览器兼容或安全验收。

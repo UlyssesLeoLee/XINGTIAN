@@ -5,10 +5,13 @@
 //! network discovery/registry, does not issue any network/DNS/HTTP request, and
 //! is NOT browser/compatibility/security/protocol acceptance. The card `url`
 //! is metadata validated only; nothing is ever fetched.
+//!
+//! Acceptance boundary: controlled in-process fixture only; it is NOT protocol,
+//! browser, sandbox, storage, or network acceptance evidence.
 use aiweb_core::agent_card::{AgentCard, AgentSkill, CardRegistry};
 use aiweb_core::EngineError;
 
-fn s(items: &[&str]) -> Vec<String> {
+fn strings(items: &[&str]) -> Vec<String> {
     items.iter().map(|x| x.to_string()).collect()
 }
 
@@ -17,15 +20,16 @@ fn skill(id: &str) -> AgentSkill {
         id,
         &format!("Skill {id}"),
         "does fixture work",
-        s(&["fixture"]),
-        s(&["text"]),
-        s(&["text"]),
+        strings(&["fixture"]),
+        strings(&["text"]),
+        strings(&["text"]),
     )
     .unwrap()
 }
 
+/// Full-argument card constructor that returns the validation result.
 #[allow(clippy::too_many_arguments)]
-fn card_with(
+fn try_card_with(
     name: &str,
     description: &str,
     version: &str,
@@ -49,27 +53,20 @@ fn card_with(
     )
 }
 
-fn try_card(
-    name: &str,
-    version: &str,
-    caps: &[&str],
-    skills: Vec<AgentSkill>,
-) -> Result<AgentCard, EngineError> {
-    card_with(
+/// Valid-card fixture with default description, URL, protocol version and modes.
+fn card(name: &str, version: &str, caps: &[&str], skills: Vec<AgentSkill>) -> AgentCard {
+    try_card_with(
         name,
         "fixture card",
         version,
         "https://agents.example.test/card",
         "0.3",
         caps,
-        s(&["text"]),
-        s(&["text"]),
+        strings(&["text"]),
+        strings(&["text"]),
         skills,
     )
-}
-
-fn card(name: &str, version: &str, caps: &[&str], skills: Vec<AgentSkill>) -> AgentCard {
-    try_card(name, version, caps, skills).unwrap()
+    .unwrap()
 }
 
 /// Red test 1: malformed card metadata fails closed with InvalidPrecondition.
@@ -79,58 +76,58 @@ fn red_p3_01_malformed_card_rejected() {
 
     // Blank name.
     assert_eq!(
-        card_with(
+        try_card_with(
             "",
             "d",
             "1.0",
             "https://example.test",
             "0.3",
             &["render"],
-            s(&["text"]),
-            s(&["text"]),
+            strings(&["text"]),
+            strings(&["text"]),
             good_skill()
         ),
         Err(EngineError::InvalidPrecondition)
     );
     assert_eq!(
-        card_with(
+        try_card_with(
             "   ",
             "d",
             "1.0",
             "https://example.test",
             "0.3",
             &["render"],
-            s(&["text"]),
-            s(&["text"]),
+            strings(&["text"]),
+            strings(&["text"]),
             good_skill()
         ),
         Err(EngineError::InvalidPrecondition)
     );
     // Blank description.
     assert_eq!(
-        card_with(
+        try_card_with(
             "agent",
             "",
             "1.0",
             "https://example.test",
             "0.3",
             &["render"],
-            s(&["text"]),
-            s(&["text"]),
+            strings(&["text"]),
+            strings(&["text"]),
             good_skill()
         ),
         Err(EngineError::InvalidPrecondition)
     );
     assert_eq!(
-        card_with(
+        try_card_with(
             "agent",
             " \t ",
             "1.0",
             "https://example.test",
             "0.3",
             &["render"],
-            s(&["text"]),
-            s(&["text"]),
+            strings(&["text"]),
+            strings(&["text"]),
             good_skill()
         ),
         Err(EngineError::InvalidPrecondition)
@@ -138,15 +135,15 @@ fn red_p3_01_malformed_card_rejected() {
     // Gap / semver / malformed versions.
     for bad_version in ["1.2.3", "1.0.0", "", "1", "v1.0", "1.x", " 1.0", "65536.0"] {
         assert_eq!(
-            card_with(
+            try_card_with(
                 "agent",
                 "d",
                 bad_version,
                 "https://example.test",
                 "0.3",
                 &["render"],
-                s(&["text"]),
-                s(&["text"]),
+                strings(&["text"]),
+                strings(&["text"]),
                 good_skill()
             ),
             Err(EngineError::InvalidPrecondition),
@@ -154,30 +151,30 @@ fn red_p3_01_malformed_card_rejected() {
         );
     }
     assert_eq!(
-        card_with(
+        try_card_with(
             "agent",
             "d",
             "1.0",
             "https://example.test",
             "0.3.1",
             &["render"],
-            s(&["text"]),
-            s(&["text"]),
+            strings(&["text"]),
+            strings(&["text"]),
             good_skill()
         ),
         Err(EngineError::InvalidPrecondition)
     );
     // Malformed URLs.
     assert_eq!(
-        card_with(
+        try_card_with(
             "agent",
             "d",
             "1.0",
             "example.test/card",
             "0.3",
             &["render"],
-            s(&["text"]),
-            s(&["text"]),
+            strings(&["text"]),
+            strings(&["text"]),
             good_skill()
         ),
         Err(EngineError::InvalidPrecondition)
@@ -209,15 +206,15 @@ fn red_p3_01_invalid_url_schemes_rejected() {
         " http://example.test",
     ];
     for url in bad_urls {
-        let result = card_with(
+        let result = try_card_with(
             "agent",
             "d",
             "1.0",
             url,
             "0.3",
             &["render"],
-            s(&["text"]),
-            s(&["text"]),
+            strings(&["text"]),
+            strings(&["text"]),
             vec![skill("s1")],
         );
         assert_eq!(
@@ -226,15 +223,15 @@ fn red_p3_01_invalid_url_schemes_rejected() {
             "url should be rejected: {url:?}"
         );
     }
-    let ok = card_with(
+    let ok = try_card_with(
         "agent",
         "d",
         "1.0",
         "https://agents.example.test/agent/card?rev=2",
         "0.3",
         &["render"],
-        s(&["text"]),
-        s(&["text"]),
+        strings(&["text"]),
+        strings(&["text"]),
         vec![skill("s1")],
     )
     .unwrap();
@@ -263,19 +260,48 @@ fn red_p3_01_unknown_capability_fail_closed() {
 fn red_p3_01_duplicate_skill_and_card_conflict() {
     // Duplicate skill ids inside one card (including after trim).
     assert_eq!(
-        try_card("agent", "1.0", &["render"], vec![skill("s1"), skill("s1")]),
+        try_card_with(
+            "agent",
+            "fixture card",
+            "1.0",
+            "https://agents.example.test/card",
+            "0.3",
+            &["render"],
+            strings(&["text"]),
+            strings(&["text"]),
+            vec![skill("s1"), skill("s1")],
+        ),
         Err(EngineError::Conflict)
     );
-    let trimmed_dup_a =
-        AgentSkill::new("dup", "a", "d", s(&[]), s(&["text"]), s(&["text"])).unwrap();
-    let trimmed_dup_b =
-        AgentSkill::new(" dup ", "b", "d", s(&[]), s(&["text"]), s(&["text"])).unwrap();
+    let trimmed_dup_a = AgentSkill::new(
+        "dup",
+        "a",
+        "d",
+        strings(&[]),
+        strings(&["text"]),
+        strings(&["text"]),
+    )
+    .unwrap();
+    let trimmed_dup_b = AgentSkill::new(
+        " dup ",
+        "b",
+        "d",
+        strings(&[]),
+        strings(&["text"]),
+        strings(&["text"]),
+    )
+    .unwrap();
     assert_eq!(
-        try_card(
+        try_card_with(
             "agent",
+            "fixture card",
             "1.0",
+            "https://agents.example.test/card",
+            "0.3",
             &["render"],
-            vec![trimmed_dup_a, trimmed_dup_b]
+            strings(&["text"]),
+            strings(&["text"]),
+            vec![trimmed_dup_a, trimmed_dup_b],
         ),
         Err(EngineError::Conflict)
     );
@@ -305,21 +331,21 @@ fn red_p3_01_canonical_json_deterministic_and_escaped() {
         "s1",
         "Say \"hi\"",
         "back\\slash",
-        s(&["t\"1", "t\\2"]),
-        s(&["text"]),
-        s(&["text", "bytes"]),
+        strings(&["t\"1", "t\\2"]),
+        strings(&["text"]),
+        strings(&["text", "bytes"]),
     )
     .unwrap();
     let raw_desc = "quote\" backslash\\ newline\n tab\t cr\r bell\u{07} nul\u{00} end";
-    let c = card_with(
+    let c = try_card_with(
         "Card \"X\" \\ Y",
         raw_desc,
         "2.1",
         "https://example.test/card?q=\"x\"",
         "0.3",
         &["zeta", "alpha", "zeta", "mid"],
-        s(&["text"]),
-        s(&["text", "bytes"]),
+        strings(&["text"]),
+        strings(&["text", "bytes"]),
         vec![tricky],
     )
     .unwrap();
@@ -435,83 +461,127 @@ fn red_p3_01_skill_discovery_sorted_deterministic() {
 fn red_p3_01_empty_skills_and_modes_rejected() {
     // No skills at all.
     assert_eq!(
-        try_card("agent", "1.0", &["render"], vec![]),
+        try_card_with(
+            "agent",
+            "fixture card",
+            "1.0",
+            "https://agents.example.test/card",
+            "0.3",
+            &["render"],
+            strings(&["text"]),
+            strings(&["text"]),
+            vec![],
+        ),
         Err(EngineError::InvalidPrecondition)
     );
     // Empty or blank default input modes.
     assert_eq!(
-        card_with(
+        try_card_with(
             "agent",
             "d",
             "1.0",
             "https://example.test",
             "0.3",
             &["render"],
-            s(&[]),
-            s(&["text"]),
+            strings(&[]),
+            strings(&["text"]),
             vec![skill("s1")]
         ),
         Err(EngineError::InvalidPrecondition)
     );
     assert_eq!(
-        card_with(
+        try_card_with(
             "agent",
             "d",
             "1.0",
             "https://example.test",
             "0.3",
             &["render"],
-            s(&["text", "  "]),
-            s(&["text"]),
+            strings(&["text", "  "]),
+            strings(&["text"]),
             vec![skill("s1")]
         ),
         Err(EngineError::InvalidPrecondition)
     );
     // Empty or blank default output modes.
     assert_eq!(
-        card_with(
+        try_card_with(
             "agent",
             "d",
             "1.0",
             "https://example.test",
             "0.3",
             &["render"],
-            s(&["text"]),
-            s(&[]),
+            strings(&["text"]),
+            strings(&[]),
             vec![skill("s1")]
         ),
         Err(EngineError::InvalidPrecondition)
     );
     assert_eq!(
-        card_with(
+        try_card_with(
             "agent",
             "d",
             "1.0",
             "https://example.test",
             "0.3",
             &["render"],
-            s(&["text"]),
-            s(&[""]),
+            strings(&["text"]),
+            strings(&[""]),
             vec![skill("s1")]
         ),
         Err(EngineError::InvalidPrecondition)
     );
     // Skill-level empty/blank modes.
     assert_eq!(
-        AgentSkill::new("s1", "n", "d", s(&[]), s(&[]), s(&["text"])),
+        AgentSkill::new(
+            "s1",
+            "n",
+            "d",
+            strings(&[]),
+            strings(&[]),
+            strings(&["text"])
+        ),
         Err(EngineError::InvalidPrecondition)
     );
     assert_eq!(
-        AgentSkill::new("s1", "n", "d", s(&[]), s(&["text"]), s(&[" "])),
+        AgentSkill::new(
+            "s1",
+            "n",
+            "d",
+            strings(&[]),
+            strings(&["text"]),
+            strings(&[" "])
+        ),
         Err(EngineError::InvalidPrecondition)
     );
     // Empty capability entries are also invalid preconditions.
     assert_eq!(
-        try_card("agent", "1.0", &["render", ""], vec![skill("s1")]),
+        try_card_with(
+            "agent",
+            "fixture card",
+            "1.0",
+            "https://agents.example.test/card",
+            "0.3",
+            &["render", ""],
+            strings(&["text"]),
+            strings(&["text"]),
+            vec![skill("s1")],
+        ),
         Err(EngineError::InvalidPrecondition)
     );
     assert_eq!(
-        try_card("agent", "1.0", &["   "], vec![skill("s1")]),
+        try_card_with(
+            "agent",
+            "fixture card",
+            "1.0",
+            "https://agents.example.test/card",
+            "0.3",
+            &["   "],
+            strings(&["text"]),
+            strings(&["text"]),
+            vec![skill("s1")],
+        ),
         Err(EngineError::InvalidPrecondition)
     );
 }

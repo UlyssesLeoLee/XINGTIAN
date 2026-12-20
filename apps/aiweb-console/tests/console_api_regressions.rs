@@ -10,6 +10,8 @@
 mod api;
 #[path = "../src/http.rs"]
 mod http;
+#[path = "../src/scenarios.rs"]
+mod scenarios;
 #[path = "../src/ui.rs"]
 mod ui;
 

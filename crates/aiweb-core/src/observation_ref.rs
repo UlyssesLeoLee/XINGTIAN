@@ -6,8 +6,9 @@
 //! This is a **controlled in-process fixture** built on deterministic semantic
 //! values only. It is **not** a real DOM or layout snapshot, **not** a browser
 //! engine, and performs **no** real screenshots, rendering, or iframe capture.
-//! `ObservationScope::FrameSubtree` merely records a scope label; nothing is
-//! fetched or traversed. The module encodes a small semantic model:
+//! It is **not** protocol, browser, sandbox, storage or network acceptance
+//! evidence. `ObservationScope::FrameSubtree` merely records a scope label;
+//! nothing is fetched or traversed. The module encodes a small semantic model:
 //!
 //! * An `Observation` is an immutable, page-local snapshot of ephemeral
 //!   observation references (`ref_id -> (role, name)`), bound to a page name,
@@ -297,61 +298,38 @@ impl RefResolver {
         let page = observation.page.as_str();
         let generation = observation.page_generation;
         let version = observation.snapshot_version;
-        match self.pages.get(page) {
-            None => {
-                if version != 1 {
-                    return Err(EngineError::InvalidPrecondition);
-                }
-                self.pages.insert(
-                    page.to_string(),
-                    PageSlot {
-                        generation,
-                        latest: Some(observation.clone()),
-                    },
-                );
-                Ok(version)
+        if let Some(slot) = self.pages.get(page) {
+            if generation < slot.generation {
+                return Err(EngineError::StaleSnapshot);
             }
-            Some(slot) => {
-                if generation < slot.generation {
+            if generation == slot.generation {
+                let current_version = slot
+                    .latest
+                    .as_ref()
+                    .map_or(0, |latest| latest.snapshot_version);
+                let next_version = current_version
+                    .checked_add(1)
+                    .ok_or(EngineError::ResourceExhausted)?;
+                if version <= current_version {
                     return Err(EngineError::StaleSnapshot);
                 }
-                if generation == slot.generation {
-                    let current_version = slot
-                        .latest
-                        .as_ref()
-                        .map_or(0, |latest| latest.snapshot_version);
-                    let next_version = current_version
-                        .checked_add(1)
-                        .ok_or(EngineError::ResourceExhausted)?;
-                    if version <= current_version {
-                        return Err(EngineError::StaleSnapshot);
-                    }
-                    if version > next_version {
-                        return Err(EngineError::InvalidPrecondition);
-                    }
-                    self.pages.insert(
-                        page.to_string(),
-                        PageSlot {
-                            generation,
-                            latest: Some(observation.clone()),
-                        },
-                    );
-                    Ok(version)
-                } else {
-                    if version != 1 {
-                        return Err(EngineError::InvalidPrecondition);
-                    }
-                    self.pages.insert(
-                        page.to_string(),
-                        PageSlot {
-                            generation,
-                            latest: Some(observation.clone()),
-                        },
-                    );
-                    Ok(version)
+                if version > next_version {
+                    return Err(EngineError::InvalidPrecondition);
                 }
+            } else if version != 1 {
+                return Err(EngineError::InvalidPrecondition);
             }
+        } else if version != 1 {
+            return Err(EngineError::InvalidPrecondition);
         }
+        self.pages.insert(
+            page.to_string(),
+            PageSlot {
+                generation,
+                latest: Some(observation.clone()),
+            },
+        );
+        Ok(version)
     }
 
     /// Advances a registered page to the next generation (navigation /

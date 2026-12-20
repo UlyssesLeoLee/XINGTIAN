@@ -16,14 +16,16 @@ Checks (never modifies anything, never calls git, stdlib only):
 - every backticked red_p3_* name in the catalog exists as `fn <name>(` in
   crates/aiweb-core/tests/*.rs; there are >= 28 distinct guard names overall;
 - the text explicitly declares fixture-only / 非安全验收 semantics, keeps the
-  honesty anchors (56, 未执行, 公网保持关闭, verified_execution.json,
-  release_gate, BLOCKED) and does not contain forbidden acceptance wording
-  (security_approved, production_ready, chromium_compatible, 已通过安全验收);
+  full honesty anchor phrases ("56 项群组/对抗计划全部保持 `未执行`", 公网保持关闭,
+  "`tests/results/verified_execution.json` 缺失", "`release_gate` 仍为 BLOCKED")
+  and does not contain forbidden acceptance wording (security_approved,
+  production_ready, chromium_compatible, 已通过安全验收);
 - docs/design/SEC_Negative_Catalog_v1.0.md (AIPWE-SEC-CAT-001) and
   docs/design/SEC_Negative_Catalog_v1.1.md (AIPWE-SEC-CAT-002) are still
-  present with their original document_id (read-only checks; the old files are
-  never rewritten).
+  present with their original document_id AND byte-identical to their pinned
+  SHA-256 digests (any byte change fails; the old files are never rewritten).
 """
+import hashlib
 import pathlib
 import re
 import sys
@@ -39,6 +41,10 @@ EXPECTED_VERSION = "1.2.0"
 EXPECTED_STATUS = "FIXTURE_COVERAGE_MAP_NOT_SECURITY_ACCEPTANCE"
 V10_ID = "AIPWE-SEC-CAT-001"
 V11_ID = "AIPWE-SEC-CAT-002"
+# Pinned whole-file SHA-256 digests of the historical v1.0 / v1.1 catalogs.
+# Both files must stay byte-identical (any content/whitespace/newline change fails).
+V10_SHA256 = "3a8f7a735b18af81ddf744505e9eb81aa505753956df6923d78041dc5c518f5d"
+V11_SHA256 = "c8f79948d1dd6ba7e423f9220e5f9e6f3231a355654aa40382cbd52a3ad7762d"
 
 # module name -> scenario id numeric prefix (P3-SEC-<num>-xx)
 MODULES = (
@@ -65,12 +71,10 @@ FORBIDDEN = (
 )
 
 HONESTY_ANCHORS = (
-    "56",
-    "未执行",
+    "56 项群组/对抗计划全部保持 `未执行`",
     "公网保持关闭",
-    "verified_execution.json",
-    "release_gate",
-    "BLOCKED",
+    "`tests/results/verified_execution.json` 缺失",
+    "`release_gate` 仍为 BLOCKED",
 )
 
 RED_IDENT = re.compile(r"^red_p3_[A-Za-z0-9_]+$")
@@ -96,6 +100,19 @@ def read_text(path, label):
         return path.read_text(encoding="utf8")
     except OSError as exc:
         fail(f"cannot read {label} ({rel(path)}): {exc}")
+
+
+def read_bytes(path, label):
+    if not path.is_file():
+        fail(f"{label} missing: {rel(path)}")
+    try:
+        return path.read_bytes()
+    except OSError as exc:
+        fail(f"cannot read {label} ({rel(path)}): {exc}")
+
+
+def sha256_hex(data):
+    return hashlib.sha256(data).hexdigest()
 
 
 def parse_frontmatter(text):
@@ -162,11 +179,26 @@ def main():
     if V10_ID not in text or V11_ID not in text:
         fail("catalog must relate itself to v1.0 (AIPWE-SEC-CAT-001) and v1.1 (AIPWE-SEC-CAT-002)")
 
-    # v1.0 / v1.1 remain present with their original ids (read-only checks).
-    v10_text = read_text(V10, "SEC catalog v1.0")
+    # v1.0 / v1.1 must remain byte-identical to their pinned historical digests
+    # AND still carry their original document_id (read-only checks).
+    v10_bytes = read_bytes(V10, "SEC catalog v1.0")
+    v10_digest = sha256_hex(v10_bytes)
+    if v10_digest != V10_SHA256:
+        fail(
+            f"v1.0 catalog SHA-256 mismatch for {rel(V10)}: "
+            f"expected {V10_SHA256}, got {v10_digest} (historical file must stay unmodified)"
+        )
+    v10_text = v10_bytes.decode("utf8")
     if not re.search(r"document_id[^\n]{0,60}AIPWE-SEC-CAT-001", v10_text):
         fail(f"v1.0 catalog no longer carries document_id {V10_ID!r}")
-    v11_text = read_text(V11, "SEC catalog v1.1")
+    v11_bytes = read_bytes(V11, "SEC catalog v1.1")
+    v11_digest = sha256_hex(v11_bytes)
+    if v11_digest != V11_SHA256:
+        fail(
+            f"v1.1 catalog SHA-256 mismatch for {rel(V11)}: "
+            f"expected {V11_SHA256}, got {v11_digest} (historical file must stay unmodified)"
+        )
+    v11_text = v11_bytes.decode("utf8")
     if not re.search(r"document_id[^\n]{0,60}AIPWE-SEC-CAT-002", v11_text):
         fail(f"v1.1 catalog no longer carries document_id {V11_ID!r}")
 

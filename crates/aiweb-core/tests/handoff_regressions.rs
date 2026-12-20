@@ -5,13 +5,13 @@
 use aiweb_core::handoff::{ControlOwner, HandoffSession};
 use aiweb_core::EngineError;
 
-fn mk(task_id: &str) -> HandoffSession {
+fn session(task_id: &str) -> HandoffSession {
     HandoffSession::new(task_id).expect("valid task id")
 }
 
 #[test]
 fn red_p3_03_handoff_suspends_agent_with_stale_epoch() {
-    let mut s = mk("task-1");
+    let mut s = session("task-1");
     assert_eq!(s.epoch(), 1);
     assert_eq!(s.owner(), ControlOwner::Agent);
     assert_eq!(s.agent_step(1, "click"), Ok(()));
@@ -38,7 +38,7 @@ fn red_p3_03_handoff_suspends_agent_with_stale_epoch() {
 
 #[test]
 fn red_p3_03_user_takeover_preempts_agent() {
-    let mut s = mk("task-2");
+    let mut s = session("task-2");
     assert_eq!(s.agent_step(1, "type"), Ok(()));
 
     // The user can take over at any time without presenting an epoch.
@@ -85,7 +85,7 @@ fn red_p3_03_user_takeover_preempts_agent() {
 
 #[test]
 fn red_p3_03_agent_cannot_self_reclaim_or_release() {
-    let mut s = mk("task-3");
+    let mut s = session("task-3");
     assert_eq!(s.handoff_to_user(1, "user owns this now").unwrap(), 2);
     let user_owned = s.clone();
 
@@ -125,7 +125,7 @@ fn red_p3_03_agent_cannot_self_reclaim_or_release() {
 
 #[test]
 fn red_p3_03_old_epoch_never_valid_after_release() {
-    let mut s = mk("task-4");
+    let mut s = session("task-4");
     let e1 = s.epoch();
     assert_eq!(e1, 1);
 
@@ -180,7 +180,7 @@ fn red_p3_03_old_epoch_never_valid_after_release() {
 
 #[test]
 fn red_p3_03_handoff_requires_reason_and_changes_state_atomically() {
-    let mut s = mk("task-5");
+    let mut s = session("task-5");
     let fresh = s.clone();
 
     // Blank reasons are rejected and leave owner, epoch, reason and finished untouched.
@@ -227,7 +227,7 @@ fn red_p3_03_handoff_requires_reason_and_changes_state_atomically() {
 #[test]
 fn red_p3_03_user_release_requires_user_ownership() {
     // Fresh agent-owned session cannot be "released" by the user.
-    let mut s = mk("task-6");
+    let mut s = session("task-6");
     let fresh = s.clone();
     assert_eq!(s.user_release(), Err(EngineError::InvalidTransition));
     assert_eq!(s, fresh);
@@ -259,20 +259,20 @@ fn red_p3_03_user_release_requires_user_ownership() {
 #[test]
 fn red_p3_03_finished_session_rejects_all_actions() {
     let scenarios: [(&str, HandoffSession); 4] = [
-        ("task-fresh", mk("task-fresh")),
+        ("task-fresh", session("task-fresh")),
         ("task-handed", {
-            let mut x = mk("task-handed");
+            let mut x = session("task-handed");
             x.handoff_to_user(1, "review").unwrap();
             x
         }),
         ("task-agent", {
-            let mut x = mk("task-agent");
+            let mut x = session("task-agent");
             x.user_takeover().unwrap();
             x.user_release().unwrap();
             x
         }),
         ("task-rehanded", {
-            let mut x = mk("task-rehanded");
+            let mut x = session("task-rehanded");
             x.handoff_to_user(1, "first").unwrap();
             x.user_release().unwrap();
             x.handoff_to_user(3, "second").unwrap();
@@ -324,7 +324,7 @@ fn red_p3_03_invalid_inputs_rejected() {
         );
     }
 
-    let mut s = mk("task-8");
+    let mut s = session("task-8");
     let fresh = s.clone();
 
     // Blank actions are InvalidPrecondition for the agent at the current epoch and change
@@ -356,7 +356,7 @@ fn red_p3_03_invalid_inputs_rejected() {
 
 #[test]
 fn red_p3_03_epochs_strictly_monotonic_across_handoff_cycles() {
-    let mut s = mk("task-cycles");
+    let mut s = session("task-cycles");
     let mut epochs = vec![s.epoch()];
     assert_eq!(epochs[0], 1);
 
@@ -403,7 +403,7 @@ fn red_p3_03_epochs_strictly_monotonic_across_handoff_cycles() {
 
 #[test]
 fn red_p3_03_handoff_reason_lifecycle_and_accessors() {
-    let mut s = mk("  task accessor  ");
+    let mut s = session("  task accessor  ");
     assert_eq!(s.task_id(), "  task accessor  ");
     assert_eq!(s.owner(), ControlOwner::Agent);
     assert_eq!(s.epoch(), 1);

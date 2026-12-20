@@ -9,6 +9,8 @@
 //! webhook, no persistence, no threads, no clock and no randomness. Passing
 //! these tests is **not** browser, compatibility, security, or protocol
 //! acceptance evidence; it only asserts the state-machine rules below.
+//! It is a **controlled in-process fixture only** and is **not** protocol,
+//! browser, sandbox, storage or network acceptance evidence.
 //!
 //! # State transition table
 //!
@@ -194,6 +196,9 @@ impl A2aTask {
     /// is validated but not stored.
     pub fn provide_input(&mut self, input: &str) -> EngineResult<()> {
         validate_payload(input)?;
+        // This check is not redundant with `transition`: the shared table also
+        // allows `Submitted -> Working`, which is only reachable through `start`.
+        // `provide_input` must therefore require `InputRequired` explicitly.
         if self.state != A2aState::InputRequired {
             return Err(EngineError::InvalidTransition);
         }

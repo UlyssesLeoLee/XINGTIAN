@@ -3,6 +3,8 @@
 //! 范围与边界：
 //! - 本模块**不是** A2A 协议实现，**不是** 网络发现或注册中心，不做任何网络/DNS/HTTP 请求，
 //!   不发起任何连接；产物不构成浏览器、兼容性、安全或协议验收证据。
+//! - Acceptance boundary: this is a controlled in-process fixture only; it is NOT
+//!   protocol, browser, sandbox, storage, or network acceptance evidence.
 //! - `url` 仅作元数据校验（scheme 必须为 `http://` 或 `https://`，host 非空，
 //!   拒绝空白/控制字符、userinfo `@` 与 fragment `#`），绝不解析或访问。
 //! - 仅使用 `std`；确定性：无时钟、无线程、无随机、无网络、无文件系统。
@@ -393,10 +395,13 @@ impl CardRegistry {
         self.cards.is_empty()
     }
 
-    /// Cards advertising `skill_id`, sorted by `(name, version)` as raw strings
-    /// (byte order, deterministic, not semver ordering). Unknown skill id
-    /// yields an empty vector, never an error. Order is independent of
-    /// registration order.
+    /// Cards advertising `skill_id`, sorted lexicographically (Unicode codepoint
+    /// / raw string byte order) by `(name, version)`.
+    ///
+    /// Deterministic and independent of registration order. This ordering is
+    /// plain string lexicographic order, NOT SemVer version precedence/priority:
+    /// e.g. `"10.0"` sorts before `"2.0"`. Unknown, blank or case-mismatched
+    /// skill ids yield an empty vector, never an error.
     pub fn find_by_skill(&self, skill_id: &str) -> Vec<&AgentCard> {
         let mut found: Vec<&AgentCard> = self
             .cards
@@ -414,7 +419,7 @@ impl CardRegistry {
 mod tests {
     use super::*;
 
-    fn s(items: &[&str]) -> Vec<String> {
+    fn strings(items: &[&str]) -> Vec<String> {
         items.iter().map(|x| x.to_string()).collect()
     }
 
@@ -423,9 +428,9 @@ mod tests {
             id,
             &format!("name-{id}"),
             "desc",
-            s(&["tag"]),
-            s(&["text"]),
-            s(&["text"]),
+            strings(&["tag"]),
+            strings(&["text"]),
+            strings(&["text"]),
         )
         .unwrap()
     }
@@ -438,8 +443,8 @@ mod tests {
             "https://example.test/card",
             "0.3",
             caps,
-            s(&["text"]),
-            s(&["text"]),
+            strings(&["text"]),
+            strings(&["text"]),
             skills,
         )
         .unwrap()
@@ -464,8 +469,8 @@ mod tests {
             "https://example.test",
             "1.2.3",
             &["cap"],
-            s(&["text"]),
-            s(&["text"]),
+            strings(&["text"]),
+            strings(&["text"]),
             vec![skill("s1")],
         );
         assert_eq!(err.unwrap_err(), EngineError::InvalidPrecondition);
@@ -501,8 +506,8 @@ mod tests {
                 "https://example.test",
                 "0.3",
                 bad,
-                s(&["text"]),
-                s(&["text"]),
+                strings(&["text"]),
+                strings(&["text"]),
                 vec![skill("s1")],
             );
             assert_eq!(err.unwrap_err(), EngineError::InvalidPrecondition);
@@ -529,36 +534,90 @@ mod tests {
     #[test]
     fn skill_validation_rejects_blank_and_duplicate_tags() {
         assert_eq!(
-            AgentSkill::new("", "n", "d", s(&[]), s(&["text"]), s(&["text"])).unwrap_err(),
+            AgentSkill::new(
+                "",
+                "n",
+                "d",
+                strings(&[]),
+                strings(&["text"]),
+                strings(&["text"])
+            )
+            .unwrap_err(),
             EngineError::InvalidPrecondition
         );
         assert_eq!(
-            AgentSkill::new("id", "  ", "d", s(&[]), s(&["text"]), s(&["text"])).unwrap_err(),
+            AgentSkill::new(
+                "id",
+                "  ",
+                "d",
+                strings(&[]),
+                strings(&["text"]),
+                strings(&["text"])
+            )
+            .unwrap_err(),
             EngineError::InvalidPrecondition
         );
         assert_eq!(
-            AgentSkill::new("id", "n", "", s(&[]), s(&["text"]), s(&["text"])).unwrap_err(),
+            AgentSkill::new(
+                "id",
+                "n",
+                "",
+                strings(&[]),
+                strings(&["text"]),
+                strings(&["text"])
+            )
+            .unwrap_err(),
             EngineError::InvalidPrecondition
         );
         // Duplicate tags (after trim) are rejected.
         assert_eq!(
-            AgentSkill::new("id", "n", "d", s(&["a", " a "]), s(&["text"]), s(&["text"]))
-                .unwrap_err(),
+            AgentSkill::new(
+                "id",
+                "n",
+                "d",
+                strings(&["a", " a "]),
+                strings(&["text"]),
+                strings(&["text"])
+            )
+            .unwrap_err(),
             EngineError::InvalidPrecondition
         );
         // Blank tag rejected.
         assert_eq!(
-            AgentSkill::new("id", "n", "d", s(&["a", " "]), s(&["text"]), s(&["text"]))
-                .unwrap_err(),
+            AgentSkill::new(
+                "id",
+                "n",
+                "d",
+                strings(&["a", " "]),
+                strings(&["text"]),
+                strings(&["text"])
+            )
+            .unwrap_err(),
             EngineError::InvalidPrecondition
         );
         // Empty modes rejected.
         assert_eq!(
-            AgentSkill::new("id", "n", "d", s(&[]), s(&[]), s(&["text"])).unwrap_err(),
+            AgentSkill::new(
+                "id",
+                "n",
+                "d",
+                strings(&[]),
+                strings(&[]),
+                strings(&["text"])
+            )
+            .unwrap_err(),
             EngineError::InvalidPrecondition
         );
         assert_eq!(
-            AgentSkill::new("id", "n", "d", s(&[]), s(&["text"]), s(&[" "])).unwrap_err(),
+            AgentSkill::new(
+                "id",
+                "n",
+                "d",
+                strings(&[]),
+                strings(&["text"]),
+                strings(&[" "])
+            )
+            .unwrap_err(),
             EngineError::InvalidPrecondition
         );
         // Empty tags are allowed; trimmed values are stored.
@@ -566,9 +625,9 @@ mod tests {
             " s1 ",
             " n ",
             " d ",
-            s(&[" t "]),
-            s(&[" text "]),
-            s(&["text"]),
+            strings(&[" t "]),
+            strings(&[" text "]),
+            strings(&["text"]),
         )
         .unwrap();
         assert_eq!(ok.id(), "s1");
@@ -671,9 +730,9 @@ mod tests {
             "s1",
             "Skill \"One\"",
             "d",
-            s(&["t1", "t2"]),
-            s(&["text"]),
-            s(&["text", "bytes"]),
+            strings(&["t1", "t2"]),
+            strings(&["text"]),
+            strings(&["text", "bytes"]),
         )
         .unwrap();
         let c = AgentCard::new(
@@ -683,8 +742,8 @@ mod tests {
             "https://example.test/a?b=1",
             "0.3",
             &["render", "click", "render"],
-            s(&["text"]),
-            s(&["text"]),
+            strings(&["text"]),
+            strings(&["text"]),
             vec![s1],
         )
         .unwrap();

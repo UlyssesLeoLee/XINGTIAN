@@ -3,6 +3,9 @@
 //! 受控进程内夹具（controlled in-process fixture）：不是真实浏览器 Space / Profile /
 //! Cookie / 登录态隔离，也不是真实页签控制或关闭能力；页面分开 ≠ 账号 / Cookie / 会话隔离。
 //! 全部断言确定性，不依赖时钟、线程、随机数、网络或文件系统。
+//!
+//! Acceptance boundary: this is a controlled in-process fixture only; it is NOT
+//! protocol, browser, sandbox, storage, or network acceptance evidence.
 
 use aiweb_core::page_ownership::{PageOrigin, PageOwner, SpaceRegistry};
 use aiweb_core::EngineError;

@@ -3,6 +3,9 @@
 //! **受控进程内夹具（controlled in-process fixture）**：本模块只是内存中的值模型，
 //! 不启动浏览器、不访问网络、不使用时钟 / 线程 / 随机数 / 文件系统。
 //!
+//! Acceptance boundary: this is a controlled in-process fixture only; it is NOT
+//! protocol, browser, sandbox, storage, or network acceptance evidence.
+//!
 //! # 明确边界（NOT）
 //!
 //! - **不是**真实浏览器的 Space / Profile / Cookie / 登录态隔离；
@@ -212,18 +215,15 @@ impl SpaceRegistry {
         agent: &str,
         epoch: u64,
     ) -> EngineResult<PageHandle> {
-        let current = self.page(space_id, page_id)?;
-        if current.epoch != epoch {
-            return Err(EngineError::StaleLease);
-        }
-        match &current.owner {
-            PageOwner::Agent(owner) if owner == agent => {}
-            _ => return Err(EngineError::Unauthorized),
-        }
-        let next_epoch = current
-            .epoch
-            .checked_add(1)
-            .ok_or(EngineError::ResourceExhausted)?;
+        let next_epoch = {
+            let current = self.page(space_id, page_id)?;
+            ensure_current_epoch(current, epoch)?;
+            match &current.owner {
+                PageOwner::Agent(owner) if owner == agent => {}
+                _ => return Err(EngineError::Unauthorized),
+            }
+            next_epoch(current.epoch)?
+        };
         let stored = self.page_mut(space_id, page_id)?;
         stored.owner = PageOwner::User;
         stored.protected = true;
@@ -244,19 +244,15 @@ impl SpaceRegistry {
         epoch: u64,
     ) -> EngineResult<()> {
         let current = self.page(space_id, page_id)?;
-        if current.epoch != epoch {
-            return Err(EngineError::StaleLease);
-        }
+        ensure_current_epoch(current, epoch)?;
+        // 不变量：`register_page` 与 `release_to_user` 始终同步维护归属与保护位，
+        // 因此 `User` 页必 `protected = true`，`Agent` 页必 `protected = false`。
+        // 只要 owner 是当前 Agent 就必为不受保护的 Agent 页，无需再单独检查 `protected`。
         let owned_by_agent = matches!(&current.owner, PageOwner::Agent(owner) if owner == agent);
-        if current.protected || !owned_by_agent {
+        if !owned_by_agent {
             return Err(EngineError::Unauthorized);
         }
-        let entry = self
-            .spaces
-            .get_mut(space_id)
-            .ok_or(EngineError::InvalidPrecondition)?;
-        entry.pages.remove(page_id);
-        Ok(())
+        self.remove_page(space_id, page_id)
     }
 
     /// 用户关闭任意页面（Agent 页与用户页均可），但必须携带当前 `epoch`。
@@ -270,15 +266,8 @@ impl SpaceRegistry {
         epoch: u64,
     ) -> EngineResult<()> {
         let current = self.page(space_id, page_id)?;
-        if current.epoch != epoch {
-            return Err(EngineError::StaleLease);
-        }
-        let entry = self
-            .spaces
-            .get_mut(space_id)
-            .ok_or(EngineError::InvalidPrecondition)?;
-        entry.pages.remove(page_id);
-        Ok(())
+        ensure_current_epoch(current, epoch)?;
+        self.remove_page(space_id, page_id)
     }
 
     /// 返回该 Space 内所有页面的句柄引用，按 `page_id` 字典序升序，与登记顺序无关。
@@ -334,6 +323,29 @@ impl SpaceRegistry {
             .and_then(|entry| entry.pages.get_mut(page_id))
             .ok_or(EngineError::InvalidPrecondition)
     }
+
+    /// 从指定 Space 移除页面；调用前已由 [`Self::page`] 确认存在。
+    fn remove_page(&mut self, space_id: &str, page_id: &str) -> EngineResult<()> {
+        let entry = self
+            .spaces
+            .get_mut(space_id)
+            .ok_or(EngineError::InvalidPrecondition)?;
+        entry.pages.remove(page_id);
+        Ok(())
+    }
+}
+
+/// 当前 `epoch` 与调用方携带的 `epoch` 不一致时返回 `StaleLease`。
+fn ensure_current_epoch(page: &PageHandle, epoch: u64) -> EngineResult<()> {
+    if page.epoch != epoch {
+        return Err(EngineError::StaleLease);
+    }
+    Ok(())
+}
+
+/// 计算下一个 `epoch`；`u64::MAX` 溢出时返回 `ResourceExhausted` 且不改状态。
+fn next_epoch(current: u64) -> EngineResult<u64> {
+    current.checked_add(1).ok_or(EngineError::ResourceExhausted)
 }
 
 /// 标识符（space_id / agent / page_id）校验：去空白后不能为空，且不能含任何空白字符。

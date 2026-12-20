@@ -19,9 +19,11 @@ predecessor: AIPWE-WBS-P4-001 v1.0（docs/WBS_Phase4_v1.0.md，8/8 交付、4 �
 
 | 编号 | 名称 | 交付物 | 状态 |
 | --- | --- | --- | --- |
-| P5-01 | HTTP 服务与 JSON 调用 API | `apps/aiweb-console/src/http.rs`、`src/api.rs`、`apps/aiweb-console/tests/console_api_regressions.rs` | 计划中 |
-| P5-02 | 内嵌 HTML 控制面板 | `apps/aiweb-console/src/ui.rs` | 计划中 |
-| P5-03 | 测试、WBS/索引、双语 README、证据同步 | 校验器、`docs/WBS_Phase5_v1.0.md`、`tests/results/wbs_phase5_index.json`、`evidence/execution_2026-12-20_p5_console.md` | 计划中 |
+| P5-01 | HTTP 服务与 JSON 调用 API | `apps/aiweb-console/src/http.rs`、`src/api.rs`、`apps/aiweb-console/tests/console_api_regressions.rs` | 已交付（索引 token：`fixture_tests_passed`） |
+| P5-02 | 内嵌 HTML 控制面板 | `apps/aiweb-console/src/ui.rs` | 已交付（索引 token：`fixture_tests_passed`） |
+| P5-03 | 测试、WBS/索引、双语 README、证据同步 | 校验器、`docs/WBS_Phase5_v1.0.md`、`tests/results/wbs_phase5_index.json`、`evidence/execution_2026-12-20_p5_console.md` | 已交付（索引 token：`delivery_synced`） |
+
+“已交付”仅表示交付物存在且可复现执行；不等于浏览器兼容、无头浏览器实现、安全验收或任何门槛达成。
 
 **明确不做**：不实现真实 DOM/JS/布局/渲染；不启动不可信网页；不创建 namespace/cgroup/seccomp；不做 DNS/网络出站；不引入任何第三方 crate；不修改 `LICENSE`/`Cargo.toml` 授权声明；不代签 ADR/DEC；不把夹具通过写成浏览器兼容或安全验收。
 
@@ -45,3 +47,35 @@ predecessor: AIPWE-WBS-P4-001 v1.0（docs/WBS_Phase4_v1.0.md，8/8 交付、4 �
 ## 4. 验证
 
 交付前：`cargo fmt --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --all-targets`、11 个离线校验器（含本阶段新增 `validate_wbs_phase5.py`）、红绿门禁（不新增变异则保持 19 项）、`run_all.sh`、`release_gate.py`（预期 rc=4）。主工作区独立复跑，不采信子代理自报。
+
+## 5. 集成记录（2026-12-20，P5-03 同步）
+
+### 5.1 并行 worktree 与合并
+
+| 工作包 | 分支 | 实现提交 | 合并提交（dev） |
+| --- | --- | --- | --- |
+| P5-01 | `wp-p5-01` | `224b5fd` | `4144027` |
+| P5-02 | `wp-p5-02` | `9c2ebaf` | `943a041` |
+
+两个 worktree 并行实现后逐个 rebase 到 `dev` 并按 P5-01 → P5-02 顺序 `--no-ff` merge；P5-03 在 `wp-p5-03`（基于已含 P5-01/02 的 `dev`，基线 `943a0412db6bb8840b885e8483d194595dc86ffc`）做交付同步，未 rebase / 未 merge。
+
+### 5.2 本轮真实执行（独立 `CARGO_TARGET_DIR=F:/XINGTIAN_wt/targets/p5-03`）
+
+| 命令 | rc |
+| --- | --- |
+| `cargo fmt --all -- --check` | 0 |
+| `cargo test --workspace --all-targets --quiet` | 0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | 0 |
+| `python3 tests/scripts/validate_wbs_phase5.py` | 0 |
+| `python3 tests/scripts/validate_supply_chain.py` | 0 |
+| `python3 tests/scripts/release_gate.py` | 4（BLOCKED：无 `verified_execution.json`） |
+
+全量测试计数：汇总 `cargo test --workspace --all-targets --quiet` 所有 `test result: ok. N passed`，**554 passed / 0 failed**；2 项 stress 按设计 ignored（非 ST 证据）。其中 P5 控制台 API 红测 12 项、`aiweb-core` 单测 265 项、其余集成/红测沿用既有基线。
+
+**布局事实（如实记录）**：`aiweb-console` crate 只有 `main.rs` 二进制入口，**没有 lib target**；`cargo test -p aiweb-console --lib` 会因无 lib target 返回 rc=101，属 N/A，不是失败。控制台测试通过 `--bin aiweb-console` 或 `--workspace --all-targets`（本轮采用后者）覆盖。索引中 P5-02 的 `exit_evidence` 已按此事实更正。
+
+### 5.3 门槛与红线
+
+G-P5-1..G-P5-4 四道门槛**全部保持未达成**（`verified_execution.json` 缺失）；`release_gate.py` rc=4 不变。索引 gates 全部 `achieved: false`。56 项群组计划测试逐项保持“未执行”，ADR/DEC 与 LICENSE 决策保持未签署，本阶段不代签任何文件。
+
+**红线声明**：本控制台是绑定 `127.0.0.1` 的本地回环夹具控制面，**不是**真实无头浏览器/DOM/JS/布局/渲染实现，**不构成**浏览器兼容或安全验收证据，不证明沙箱可用、公网可达或需求覆盖。文档同步与校验器通过不得替代真实 Linux 沙箱执行证据；不得把夹具通过写成任何门槛达成。

@@ -4,6 +4,7 @@
 //! sandbox / security acceptance; loopback-only listener for AI invocation display.
 
 use crate::http::{json_escape, parse_request, Response};
+use crate::scenarios;
 use aiweb_core::action::FixturePage;
 use aiweb_core::action_status::ActionStatus;
 use aiweb_core::capability_manifest::CapabilityManifest;
@@ -49,6 +50,8 @@ pub fn handle_request(raw: &str) -> Response {
         ),
         ("GET", "/api/capabilities") => capabilities_json(),
         ("POST", "/api/invoke") => invoke(&request.body),
+        ("GET", "/api/scenarios") => scenarios_list_json(),
+        ("POST", "/api/run") => run_scenario_route(&request.body),
         _ => error_response(404, "Not Found", "not_found"),
     }
 }
@@ -72,9 +75,87 @@ fn capabilities_json() -> Response {
     json_response(200, "OK", format!("[{}]", entries.join(",")))
 }
 
+fn scenarios_list_json() -> Response {
+    let entries: Vec<String> = scenarios::scenario_ids()
+        .iter()
+        .map(|id| {
+            let title = scenarios::scenario_title(id).unwrap_or("");
+            format!(
+                "{{\"id\":\"{}\",\"title\":\"{}\"}}",
+                json_escape(id),
+                json_escape(title)
+            )
+        })
+        .collect();
+    json_response(200, "OK", format!("[{}]", entries.join(",")))
+}
+
+fn run_scenario_route(body: &str) -> Response {
+    let Some(scenario) = parse_string_field(body, "scenario") else {
+        return error_response(400, "Bad Request", "invalid_scenario");
+    };
+    let Some(result) = scenarios::run_scenario(&scenario) else {
+        return error_response(400, "Bad Request", "unknown_scenario");
+    };
+    let steps: Vec<String> = result
+        .steps
+        .iter()
+        .map(|step| {
+            format!(
+                "{{\"step\":\"{}\",\"expected\":\"{}\",\"outcome\":\"{}\",\"detail\":\"{}\"}}",
+                json_escape(&step.step),
+                json_escape(step.expected),
+                json_escape(step.outcome),
+                json_escape(&step.detail)
+            )
+        })
+        .collect();
+    json_response(
+        200,
+        "OK",
+        format!(
+            "{{\"scenario\":\"{}\",\"title\":\"{}\",\"ok\":{},\"steps\":[{}]}}",
+            json_escape(&result.scenario),
+            json_escape(&result.title),
+            result.all_expected,
+            steps.join(",")
+        ),
+    )
+}
+
 fn parse_command(body: &str) -> Option<String> {
     let key = "\"command\"";
     let mut rest = &body[body.find(key)? + key.len()..];
+    rest = rest.trim_start().strip_prefix(':')?.trim_start();
+    rest = rest.strip_prefix('"')?;
+    let mut out = String::new();
+    let mut chars = rest.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => {
+                if out.is_empty() {
+                    return None;
+                }
+                return Some(out);
+            }
+            '\\' => match chars.next()? {
+                '"' => out.push('"'),
+                '\\' => out.push('\\'),
+                'n' => out.push('\n'),
+                'r' => out.push('\r'),
+                't' => out.push('\t'),
+                _ => return None,
+            },
+            c if c.is_control() => return None,
+            c => out.push(c),
+        }
+    }
+    None
+}
+
+fn parse_string_field(body: &str, key: &str) -> Option<String> {
+    let quoted_key = format!("\"{key}\"");
+    let mut rest = &body[body.find(&quoted_key)? + quoted_key.len()..];
     rest = rest.trim_start().strip_prefix(':')?.trim_start();
     rest = rest.strip_prefix('"')?;
     let mut out = String::new();

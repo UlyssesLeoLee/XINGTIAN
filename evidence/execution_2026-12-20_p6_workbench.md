@@ -7,7 +7,7 @@
 - **隔离 worktree**: `F:/XINGTIAN_wt/p6-05`，分支 `wp-p6-05`（基于 `5923bfd`，未 rebase / 未 merge）
 - **独立 CARGO_TARGET_DIR**: `F:/XINGTIAN_wt/targets/p6-05`
 - **工具链**: cargo 1.100.1 / rustc 1.100.1 / Python 3.13.14
-- **最终交付提交**: 本同步提交（见 `git log`，不在此编造哈希）
+- **P6-05 同步提交**: `01fef2c`（`docs: sync P6 scenario workbench delivery and evidence`），由主会话合并到 `dev`：`3d7f2f4`（`merge P6-05 delivery sync into dev`）
 - **说明**：本文件只记录真实执行的命令、退出码与计数，不编造日志；本 worktree 的验证独立复跑，不采信子代理自报。
 - **状态语义**：“交付/通过”仅表示交付物存在且可复现执行，不等于浏览器兼容、无头浏览器实现、安全验收、沙箱可用、需求覆盖或门禁达成。
 
@@ -21,7 +21,7 @@ P6-01..P6-04 由独立 worktree/分支并行实现并逐个合并到 `dev`，P6-
 | P6-02 | `wp-p6-02` | `0893cb22d8aa8f80db12e2883d42d49b1284233e` | `ea262afe2246ea73ddff81cf75d2dfe8a26d7a81` | `apps/aiweb-console/src/ui.rs` 场景面板扩展、`tests/ui_scenarios_regressions.rs`（8 测试） |
 | P6-03 | `wp-p6-03` | `4c91720807156191eb232e018a26f064519d73d3` | `babe072260b9b5c2e7149b1a238b75a56103d8d3` | `docs/design/SEC_Negative_Catalog_v1.4.md`（AIPWE-SEC-CAT-005，v1.4.0，3 节 28 场景 / 28 守卫）、`tests/scripts/validate_sec_catalog_v14.py`、`run_all.sh` 追加 v14 校验行；v1.0..v1.3 整文件 SHA-256 固定未改 |
 | P6-04 | `wp-p6-04` | `1b3a0a89ad68454a82c8a440d0a522db53878982` | `5923bfd384dbfb2cfa571a87e47ede21c44a60c7` | `tests/scripts/run_red_green_gate.py` 支持可选 `package` 字段（默认 `aiweb-core`，控制台用 `aiweb-console`）；新增 4 项变异（#20..#23） |
-| P6-05 | `wp-p6-05` | 本同步提交（见 `git log`） | 无（由主会话合并） | `docs/WBS_Phase6_v1.0.md`、`tests/results/wbs_phase6_index.json`、`tests/results/test_registry.json`、`README.md`、`README.zh-CN.md`、`evidence/execution_2026-12-20_p6_workbench.md` |
+| P6-05 | `wp-p6-05` | `01fef2c` | `3d7f2f4` | `docs/WBS_Phase6_v1.0.md`、`tests/results/wbs_phase6_index.json`、`tests/results/test_registry.json`、`README.md`、`README.zh-CN.md`、`evidence/execution_2026-12-20_p6_workbench.md` |
 
 本轮 P6-05 只改上述文档/索引/注册表/证据文件，未改 `apps/`、`crates/`、`Cargo.*`、`WBS_Phase1..5`、`wbs_index.json`、校验器脚本、SEC 目录、`run_all.sh`、`LICENSE`、ADR/DEC、`red_green_matrix.json`，未代签任何 ADR/DEC/LICENSE。
 
@@ -61,7 +61,7 @@ P6-01..P6-04 由独立 worktree/分支并行实现并逐个合并到 `dev`，P6-
 - 13 个离线校验器全部 rc=0。
 - 本 worktree 未重复执行耗时命令 `run_red_green_gate.py`；其 23/23 结论来自 P6-04 在隔离 worktree 的实测与已落盘的 `tests/results/red_green_matrix.json`。
 - 文档修改后复跑 `validate_wbs_phase6.py`、`validate_wbs_phase5.py`、`validate_wbs.py`、`validate_traceability.py`、`validate_supply_chain.py`、`validate_sec_catalog_v14.py` 均 rc=0，`json.tool` 校验两份 JSON 通过。
-- 主工作区独立复跑记录：待主会话在合并后补充。
+- 主工作区独立复跑（合并后，HEAD `3d7f2f4633454351da27a64f0a423be8b966348b`，`CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target`）：`cargo fmt --all -- --check` rc=0；`cargo clippy --workspace --all-targets -- -D warnings` rc=0；`cargo test --workspace --all-targets --quiet` rc=0，37 个测试套件合计 **667 passed / 0 failed / 2 ignored**；13 个离线校验器全部 rc=0；`run_red_green_gate.py` rc=0 且 **23/23 PASS**（`evidence/logs/2026-12-20_p6_gate.log`，矩阵重生成后仅 `attempts` 计数变化，仍 23 条且 `all_passed=true`）；`run_all.sh` rc=0；`release_gate.py` rc=4（BLOCKED）。原始日志：`evidence/logs/2026-12-20_p6_main_verify.log`、`evidence/logs/2026-12-20_p6_test_full.log`、`evidence/logs/2026-12-20_p6_gate.log`、`evidence/logs/2026-12-20_p6_runall.log`。
 
 ## 4. 真实测试计数
 
@@ -83,7 +83,7 @@ P6-01..P6-04 由独立 worktree/分支并行实现并逐个合并到 `dev`，P6-
 
 ## 5. 红绿门禁 23/23
 
-- `tests/results/red_green_matrix.json`：**23 条**变异，`all_passed=true`（P6-04 在隔离 worktree 实测）。
+- `tests/results/red_green_matrix.json`：**23 条**变异，`all_passed=true`（P6-04 在隔离 worktree 实测；合并后主工作区在 HEAD `3d7f2f4` 独立复跑 `run_red_green_gate.py` 得 rc=0、23/23 PASS，日志 `evidence/logs/2026-12-20_p6_gate.log`）。
 - `run_red_green_gate.py` 支持可选 `package` 字段（默认 `aiweb-core`，控制台变异使用 `aiweb-console`）。
 - P6-04 新增 4 项变异，均 red=`test_failed` rc=101、green=`ok` rc=0：
 

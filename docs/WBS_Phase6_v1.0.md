@@ -70,8 +70,10 @@ predecessor: AIPWE-WBS-P5-001 v1.0（docs/WBS_Phase5_v1.0.md，3/3 交付、4 �
 | `cargo test --workspace --all-targets --quiet` | rc=0；37 个测试目标合计 **667 passed / 0 failed / 2 ignored**（2 项 stress 按设计 ignored，非 ST 证据） |
 | `cargo clippy --workspace --all-targets -- -D warnings` | rc=0 |
 | 13 个离线校验器（traceability、wbs、phase1..phase6、supply_chain、sec_catalog、sec_catalog_v12/v13/v14） | 全部 rc=0 |
-| `python3 tests/scripts/run_red_green_gate.py` | 23/23 PASS（P6-04 在隔离 worktree 实测；`tests/results/red_green_matrix.json` 共 23 条且 `all_passed=true`；新增 4 项均 red=test_failed rc=101、green=ok rc=0。本 worktree 未重复执行该耗时命令） |
+| `python3 tests/scripts/run_red_green_gate.py` | 23/23 PASS（P6-04 在隔离 worktree 实测；合并后主工作区在 HEAD `3d7f2f4` 独立复跑 rc=0、23/23 PASS。`tests/results/red_green_matrix.json` 共 23 条且 `all_passed=true`；新增 4 项均 red=test_failed rc=101、green=ok rc=0） |
 | `python3 tests/scripts/release_gate.py` | rc=4（BLOCKED：无 `verified_execution.json`） |
+
+合并后主工作区（HEAD `3d7f2f4`，`CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target`）独立复跑：fmt/clippy rc=0；`cargo test --workspace --all-targets --quiet` rc=0，37 个套件 **667 passed / 0 failed / 2 ignored**；13 个离线校验器全部 rc=0；`run_red_green_gate.py` rc=0、**23/23**（日志 `evidence/logs/2026-12-20_p6_main_verify.log` 与 `2026-12-20_p6_gate.log`）；`run_all.sh` rc=0；`release_gate.py` rc=4（BLOCKED）。
 
 测试计数增量说明：P4 基线 515 → P5 554 → P6 **667**（+113）。增量来自 P6 新增/扩展的控制台测试目标及经 `#[path]` 引入的模块单测：`scenario_runner_regressions` 22（10 自身 + 12 `scenarios` 模块）、`console_scenarios_regressions` 40（10 自身 + 30 模块）、`ui_scenarios_regressions` 19（8 自身 + 11 `ui` 模块）、`console_api_regressions` 41（11 自身 + 30 模块）、`aiweb-console` 二进制单测 30（`http` 7 + `scenarios` 12 + `ui` 11）；`aiweb-core` 单测保持 265。`aiweb-console` 无 lib target，`cargo test -p aiweb-console --lib` 返回 rc=101 属 N/A（布局事实），不是失败。
 

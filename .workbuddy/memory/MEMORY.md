@@ -13,9 +13,9 @@
 - LICENSE(MIT) 与 Cargo.toml(MIT OR Apache-2.0) 不一致属权利人法律决策，代理不擅自改动。
 
 ## 质量门
-- 交付前：`cargo fmt --check`、`cargo clippy -D warnings`、`cargo test`、10 个离线校验器（traceability/WBS 主/P1/P2/P3/P4/supply-chain/SEC v1.1/v1.2/v1.3）、红绿变异门禁（现 19 项）、`run_all.sh`。
-- 基线（2026-12-19 dev `75da95d`，P4 交付后）：515 passed / 0 failed（265 单测 + 250 集成/红测，2 stress ignored），19/19 变异红→绿，Chromium oracle 2/2（仅参考），10 校验器 rc=0，SEC v1.2 50 场景/66 守卫、v1.3 6 夹具/48 场景/48 守卫，`release_gate` rc=4。
-- 新增守卫必须做变异证伪（红 rc=101 → 绿 rc=0）后再固化；P3 只做 A2A/上下文/交接/页面归属/经验沉淀语义参照夹具，P4 只做安全边界语义参照夹具（origin/SSRF/凭据/资源/出站/沙箱准入），不宣称协议一致、竞品对等、安全验收或沙箱就绪。
+- 交付前：`cargo fmt --check`、`cargo clippy -D warnings`、`cargo test`、11 个离线校验器（traceability/WBS 主/P1/P2/P3/P4/P5/supply-chain/SEC v1.1/v1.2/v1.3）、红绿变异门禁（现 19 项）、`run_all.sh`。
+- 基线（2026-12-20 dev `a05abc1`，P5 交付后）：554 passed / 0 failed（2 stress ignored），19/19 变异红→绿，Chromium oracle 2/2（仅参考），11 校验器 rc=0，SEC v1.2 50 场景/66 守卫、v1.3 6 夹具/48 场景/48 守卫，`release_gate` rc=4。
+- 新增守卫必须做变异证伪（红 rc=101 → 绿 rc=0）后再固化；P3/P4 只做语义参照夹具；P5 只做本地回环控制台（std-only HTTP + 内嵌 HTML + JSON API），不宣称浏览器兼容、无头浏览器实现或安全验收。`apps/aiweb-console` 无 lib target，`--lib` 不适用，单测走 `--bin` / `--all-targets`。
 
 ## 文档/证据
 - 每轮交付写 `evidence/execution_<date>_*.md`，并更新 WBS 状态列/索引与 README 双语数字。

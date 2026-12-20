@@ -92,6 +92,18 @@ pre#output {
   white-space: pre-wrap;
   word-break: break-word;
 }
+.steps { display: flex; flex-direction: column; gap: 8px; }
+.steps .hint { margin: 0; }
+.step-row {
+  padding: 8px 10px;
+  border: 1px solid #30363d;
+  border-radius: 7px;
+  background: #0d1424;
+}
+.step-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.step-index { color: #8b949e; font-size: .85rem; }
+.step-name { color: #a5d6ff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.step-field { color: #c9d1d9; font-size: .9rem; line-height: 1.5; }
 footer#status {
   position: fixed;
   left: 0;
@@ -133,6 +145,24 @@ footer#status {
     <p class="hint">仅允许：capabilities / demo / task-demo / status-demo；POST 请求头固定为 Content-Type: application/json。</p>
   </section>
 
+  <section class="panel" id="scenario-panel">
+    <h2>夹具场景工作台 / Fixture scenarios</h2>
+    <p class="hint">场景只编排进程内夹具，不是安全验收，不加载真实网页。</p>
+    <p class="hint">Scenario controls only orchestrate the in-process fixture; not security acceptance, and no real page is loaded.</p>
+    <div class="buttons" id="scenario-buttons">
+      <button id="btn-scenarios" type="button">Scenarios</button>
+      <button id="btn-scenario-origin-isolation" type="button" data-scenario="origin-isolation">origin-isolation</button>
+      <button id="btn-scenario-ssrf-guard" type="button" data-scenario="ssrf-guard">ssrf-guard</button>
+      <button id="btn-scenario-credential-broker" type="button" data-scenario="credential-broker">credential-broker</button>
+      <button id="btn-scenario-resource-limits" type="button" data-scenario="resource-limits">resource-limits</button>
+      <button id="btn-scenario-network-broker" type="button" data-scenario="network-broker">network-broker</button>
+      <button id="btn-scenario-sandbox-admission" type="button" data-scenario="sandbox-admission">sandbox-admission</button>
+      <button id="btn-scenario-handoff" type="button" data-scenario="handoff">handoff</button>
+      <button id="btn-scenario-page-ownership" type="button" data-scenario="page-ownership">page-ownership</button>
+    </div>
+    <div id="steps" class="steps"><p class="hint">尚未运行场景 / no scenario run yet。</p></div>
+  </section>
+
   <section class="panel">
     <h2>JSON 输出</h2>
     <pre id="output">fixture console ready
@@ -142,18 +172,20 @@ footer#status {
 
   <section class="panel">
     <h2>本地端点</h2>
-    <p class="endpoints"><code>GET /</code> <code>GET /api/health</code> <code>GET /api/capabilities</code> <code>POST /api/invoke</code></p>
+    <p class="endpoints"><code>GET /</code> <code>GET /api/health</code> <code>GET /api/capabilities</code> <code>POST /api/invoke</code> <code>GET /api/scenarios</code> <code>POST /api/run</code></p>
   </section>
 </main>
 <footer id="status" role="status" aria-live="polite">HTTP 状态：idle</footer>
 <script>
 (function () {
   'use strict';
-  var ENDPOINTS = ['/', '/api/health', '/api/capabilities', '/api/invoke'];
+  var ENDPOINTS = ['/', '/api/health', '/api/capabilities', '/api/invoke', '/api/scenarios', '/api/run'];
   var ALLOWED = ['capabilities', 'demo', 'task-demo', 'status-demo'];
+  var SCENARIOS = ['origin-isolation', 'ssrf-guard', 'credential-broker', 'resource-limits', 'network-broker', 'sandbox-admission', 'handoff', 'page-ownership'];
   var output = document.getElementById('output');
   var status = document.getElementById('status');
   var input = document.getElementById('command');
+  var stepsContainer = document.getElementById('steps');
 
   function setStatus(text) {
     status.textContent = 'HTTP 状态：' + text;
@@ -228,12 +260,129 @@ footer#status {
     }
   }
 
+  function stepValue(item, field) {
+    if (item && item[field] !== undefined && item[field] !== null) {
+      return String(item[field]);
+    }
+    return '';
+  }
+
+  function renderSteps(body) {
+    if (!stepsContainer) {
+      return;
+    }
+    stepsContainer.textContent = '';
+    var steps = body && Array.isArray(body.steps) ? body.steps : null;
+    if (!steps) {
+      var note = document.createElement('p');
+      note.className = 'hint';
+      note.textContent = '响应不含 steps 数组 / response has no steps array.';
+      stepsContainer.appendChild(note);
+      return;
+    }
+    if (steps.length === 0) {
+      var empty = document.createElement('p');
+      empty.className = 'hint';
+      empty.textContent = '场景未返回步骤 / scenario returned no steps.';
+      stepsContainer.appendChild(empty);
+      return;
+    }
+    steps.forEach(function (item, index) {
+      var row = document.createElement('div');
+      row.className = 'step-row';
+      var head = document.createElement('div');
+      head.className = 'step-head';
+      var stepIndex = document.createElement('span');
+      stepIndex.className = 'step-index';
+      stepIndex.textContent = 'step ' + (index + 1);
+      var stepName = document.createElement('span');
+      stepName.className = 'step-name';
+      stepName.textContent = stepValue(item, 'step');
+      head.appendChild(stepIndex);
+      head.appendChild(stepName);
+      row.appendChild(head);
+      var fields = ['expected', 'outcome', 'detail'];
+      fields.forEach(function (field) {
+        var line = document.createElement('div');
+        line.className = 'step-field';
+        line.textContent = field + ': ' + stepValue(item, field);
+        row.appendChild(line);
+      });
+      stepsContainer.appendChild(row);
+    });
+  }
+
+  async function listScenarios() {
+    setStatus('Scenarios requesting');
+    try {
+      var response = await fetch('/api/scenarios');
+      var body = await readBody(response);
+      renderStepList(body);
+      render(body);
+      setStatus('Scenarios -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      output.textContent = String(err);
+      setStatus('Scenarios request failed');
+    }
+  }
+
+  function renderStepList(body) {
+    if (!stepsContainer) {
+      return;
+    }
+    stepsContainer.textContent = '';
+    var items = body && Array.isArray(body.scenarios) ? body.scenarios : null;
+    if (!items) {
+      return;
+    }
+    items.forEach(function (item) {
+      var row = document.createElement('div');
+      row.className = 'step-row';
+      var name = document.createElement('span');
+      name.className = 'step-name';
+      var id = typeof item === 'string' ? item : stepValue(item, 'id');
+      var title = typeof item === 'string' ? '' : stepValue(item, 'title');
+      name.textContent = title ? id + ' — ' + title : id;
+      row.appendChild(name);
+      stepsContainer.appendChild(row);
+    });
+  }
+
+  async function runScenario(id) {
+    if (SCENARIOS.indexOf(id) < 0) {
+      output.textContent = 'rejected scenario: ' + id;
+      setStatus('Scenario rejected by fixture UI');
+      return;
+    }
+    setStatus('Scenario ' + id + ' requesting');
+    try {
+      var response = await fetch('/api/run', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({scenario: id})
+      });
+      var body = await readBody(response);
+      renderSteps(body);
+      render(body);
+      setStatus('Scenario ' + id + ' -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      output.textContent = String(err);
+      setStatus('Scenario ' + id + ' request failed');
+    }
+  }
+
   document.getElementById('btn-health').addEventListener('click', function () { health(); });
   document.getElementById('btn-capabilities').addEventListener('click', function () { capabilities(); });
   document.getElementById('btn-demo').addEventListener('click', function () { invoke('demo'); });
   document.getElementById('btn-task').addEventListener('click', function () { invoke('task-demo'); });
   document.getElementById('btn-status').addEventListener('click', function () { invoke('status-demo'); });
   document.getElementById('btn-invoke').addEventListener('click', function () { invoke(input.value.trim()); });
+  document.getElementById('btn-scenarios').addEventListener('click', function () { listScenarios(); });
+  document.querySelectorAll('[data-scenario]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      runScenario(button.getAttribute('data-scenario'));
+    });
+  });
   input.addEventListener('keydown', function (event) {
     if (event.key === 'Enter') {
       invoke(input.value.trim());
@@ -354,5 +503,77 @@ mod tests {
         assert!(html.contains("fetch('/api/invoke'"));
         assert!(html.contains("Content-Type: application/json"));
         assert!(html.contains("JSON.stringify({command:command})"));
+    }
+
+    #[test]
+    fn unit_scenarios_panel_ids_present() {
+        let html = page_html();
+        let ids = [
+            "origin-isolation",
+            "ssrf-guard",
+            "credential-broker",
+            "resource-limits",
+            "network-broker",
+            "sandbox-admission",
+            "handoff",
+            "page-ownership",
+        ];
+        for id in ids {
+            let attr = format!("data-scenario=\"{id}\"");
+            assert!(html.contains(&attr), "missing {}", attr);
+            let button_id = format!("id=\"btn-scenario-{id}\"");
+            assert!(html.contains(&button_id), "missing {}", button_id);
+        }
+        assert!(html.contains("var SCENARIOS = ['origin-isolation'"));
+        assert!(html.contains("id=\"steps\""));
+        assert!(html.contains("夹具场景工作台 / Fixture scenarios"));
+    }
+
+    #[test]
+    fn unit_scenario_runner_uses_run_endpoint() {
+        let html = page_html();
+        assert!(html.contains("async function runScenario(id)"));
+        assert!(html.contains("var response = await fetch('/api/run', {"));
+        assert!(html.contains("method: 'POST',"));
+        assert!(html.contains("headers: {'Content-Type': 'application/json'},"));
+        assert!(html.contains("body: JSON.stringify({scenario: id})"));
+        assert!(html.contains("renderSteps(body);"));
+        assert!(html.contains("SCENARIOS.indexOf(id) < 0"));
+        assert!(html.contains("rejected scenario: "));
+        assert!(html.contains("Scenario rejected by fixture UI"));
+        assert!(html.contains("fetch('/api/scenarios')"));
+        assert!(html.contains("GET /api/scenarios"));
+        assert!(html.contains("POST /api/run"));
+    }
+
+    #[test]
+    fn unit_scenario_step_render_is_text_only() {
+        let html = page_html();
+        assert!(html.contains("function renderSteps(body)"));
+        assert!(html.contains("stepsContainer.textContent = ''"));
+        assert!(html.contains("document.createElement('div')"));
+        assert!(html.contains("document.createElement('span')"));
+        assert!(html.contains("document.createElement('p')"));
+        assert!(html.contains("stepsContainer.appendChild(row)"));
+        assert!(html.contains("Array.isArray(body.steps)"));
+        let forbidden = [
+            ["inner", "HTML"].concat(),
+            ["ev", "al"].concat(),
+            ["document", ".write"].concat(),
+        ];
+        for needle in forbidden {
+            assert!(!html.contains(needle.as_str()), "unsafe token present");
+        }
+    }
+
+    #[test]
+    fn unit_scenario_buttons_wired_to_runner() {
+        let html = page_html();
+        assert!(html.contains("querySelectorAll('[data-scenario]')"));
+        assert!(html.contains("button.addEventListener('click'"));
+        assert!(html.contains("runScenario(button.getAttribute('data-scenario'))"));
+        assert!(html.contains("listScenarios()"));
+        assert!(html.contains("不是安全验收"));
+        assert!(html.contains("不加载真实网页"));
     }
 }

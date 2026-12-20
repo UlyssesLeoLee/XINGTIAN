@@ -70,3 +70,12 @@
 - **四道门槛全部未达成**：G-P5-1（控制台可复现）、G-P5-2（零依赖与供应链一致）、G-P5-3（交付同步）、G-P5-4（P5 出关评审）均 `achieved: false`；`verified_execution.json` 缺失，`release_gate.py` 保持 rc=4。
 - 56 项群组计划测试逐项保持“未执行”；ADR/DEC 与 LICENSE 决策保持未签署；本阶段不代签任何文件。
 - **红线**：本控制台是绑定 `127.0.0.1` 的本地回环夹具控制面，**不是**真实无头浏览器/DOM/JS/布局/渲染实现，**不构成**浏览器兼容或安全验收证据，不证明沙箱可用、公网可达或需求覆盖。文档同步与校验器通过不得替代真实 Linux 沙箱执行证据；不得把夹具通过写成任何门槛达成。
+
+## 8. 合并后主工作区独立复跑与实机调用
+
+- 基线：`dev` HEAD `acd0a1d`（P5-03 合并提交）；独立 `CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target`。
+- `cargo fmt --all -- --check` rc=0；`cargo clippy --workspace --all-targets -- -D warnings` rc=0。
+- `cargo test --workspace --all-targets --quiet` rc=0：**554 passed / 0 failed / 2 ignored**（34 个测试套件；较 P4 基线 515 增加 39，来自控制台两个测试目标 14 + 25，含 API 红测、HTTP 解析单测与内嵌 UI 单测）。原始输出 `evidence/logs/2026-12-20_p5_test_full.log`。
+- 11 个离线校验器全部 rc=0；红绿门禁 19/19 rc=0（未新增变异）；`run_all.sh` rc=0；`release_gate.py` rc=4（BLOCKED，符合预期）。完整日志 `evidence/logs/2026-12-20_p5_main_verify.log`。
+- 实机启动 `cargo run -p aiweb-console`（默认端口 8787）：`GET /api/health` 返回 200 与 `{"status":"ok","engine":"fixture-console","acceptance":"fixture_only"}`；`POST /api/invoke` 以 `{"command":"demo"}` 返回 `native_fixture_demo={first:accepted,second:Err(StaleSnapshot),dispatch_count:1}`；`GET /` 返回内嵌 HTML 页面。响应头含 `Content-Type`/`Content-Length`/`Connection: close`/`Cache-Control: no-store`/`X-Content-Type-Options: nosniff`。
+- 结论：控制台可复现、可由 AI 通过 JSON API 调用并在页面展示；不宣称浏览器兼容、安全验收或任何门槛达成。

@@ -17,12 +17,12 @@
 | P4-04 | `F:/XINGTIAN_wt/p4-04` | `wp-p4-04` | `f94432f` | `5e3b002` |
 | P4-05 | `F:/XINGTIAN_wt/p4-05` | `wp-p4-05` | `6260c76` | `b6cf722` |
 | P4-06 | `F:/XINGTIAN_wt/p4-06` | `wp-p4-06` | `0aa2ecc` | `08cb6ad` |
-| P4-07 | `F:/XINGTIAN_wt/p4-07` | `wp-p4-07` | `f3d6a21` | 由另一并行分支负责，本 worktree 基线未并入 |
-| P4-08 | `F:/XINGTIAN_wt/p4-08` | `wp-p4-08` | 本提交 | 未 rebase / 未 merge |
+| P4-07 | `F:/XINGTIAN_wt/p4-07` | `wp-p4-07` | `f3d6a21` | `9fcfca6`（合并后主工作区复跑） |
+| P4-08 | `F:/XINGTIAN_wt/p4-08` | `wp-p4-08` | `e46ba94` | `fd3495a`（合并后主工作区复跑） |
 
 第一波 6 个 worktree 并行，逐个 rebase 到 `dev` 后按 P4-01→02→03→04→05→06 顺序 `--no-ff` merge；第二波 P4-07 与 P4-08 并行。
 
-## 2. 验证命令与退出码（均在 `F:/XINGTIAN_wt/p4-08` 执行）
+## 2. 验证命令与退出码（子代理在 `F:/XINGTIAN_wt/p4-08` 执行；合并后主工作区独立复跑见 §6）
 
 | 命令 | rc |
 | --- | --- |
@@ -59,6 +59,16 @@
 
 - G-P4-1..4 四道门槛全部 `achieved: false`；`tests/results/verified_execution.json` 缺失；`release_gate.py` rc=4（BLOCKED）。
 - ADR/DEC 与 LICENSE 决策全部未签署；56 项群组计划测试保持“未执行”。
-- P4-07 的 `validate_sec_catalog_v13.py` 属并行分支 `f3d6a21`，本 worktree 未并入，本轮未纳入复跑；本 worktree 已核验口径为 9 个已注册校验器 rc=0（不含 v13）。
+- P4-07 的 `validate_sec_catalog_v13.py` 已随 `9fcfca6` 并入 `dev`；合并后主工作区已复跑，10 个已注册校验器全部 rc=0（含 v13）。
 - 未修改 `crates/` 下任何源码与测试；未改 `LICENSE` / `Cargo.toml`；未代签任何 ADR/DEC；未改 SEC v1.0..v1.3 目录或 `validate_sec_catalog_v13.py`；未改 `run_all.sh`。
 - 所有 P4 交付物均为受控进程内确定性夹具，**不是**浏览器 / OS 沙箱 / 网络 / 存储 / 安全验收证据，不构成任何门禁达成或需求覆盖结论，也不解除 `WBS_Phase1_v1.0.md` §8 的实现禁令。
+
+## 6. 合并后主工作区独立复跑（不采信子代理自报）
+
+- 基线：`dev` HEAD `fd3495a`（P4-08 合并提交）；独立 `CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target`。
+- `cargo fmt --all -- --check` rc=0；`cargo clippy --workspace --all-targets -- -D warnings` rc=0。
+- `cargo test --workspace --all-targets --quiet` rc=0：**515 passed / 0 failed / 2 ignored**（32 个测试套件；265 单测 + 250 集成/红测；2 项 stress 按设计 ignored）。原始输出 `evidence/logs/2026-12-19_p4_test_full.log`。
+- 10 个离线校验器全部 rc=0：`validate_traceability` / `validate_wbs` / `validate_wbs_phase1` / `validate_wbs_phase2` / `validate_wbs_phase3` / `validate_wbs_phase4` / `validate_supply_chain` / `validate_sec_catalog` / `validate_sec_catalog_v12` / `validate_sec_catalog_v13`（后者输出 6 夹具、48 场景、48 守卫，v1.0/v1.1/v1.2 SHA-256 固定）。
+- `run_red_green_gate.py` rc=0：19/19 全部 `red=test_failed`（rc=101）→ `green=ok`（rc=0），`attempts` 全为 1，无 infra 噪声；`red_green_matrix.json` 为 19 条、`all_passed=true`。
+- `bash tests/scripts/run_all.sh` rc=0；`python3 tests/scripts/release_gate.py` rc=4（BLOCKED，无 `verified_execution.json`，符合预期）。
+- 完整原始日志：`evidence/logs/2026-12-19_p4_main_verify.log`。本轮结论仍是 fixture 可复现，不是安全验收、沙箱就绪或任何门禁达成。

@@ -96,6 +96,7 @@ supersedes_note: "v1.0（AIPWE-SEC-CAT-001）与 v1.1（AIPWE-SEC-CAT-002）保�
 | P3-SEC-05-05 | 同一观察内重复 ref id → `Conflict`；含非法字段时字段错误优先 | `Observation::new` 传入重复 `@1` 或 `e5`；传入重复且某条字段为空白 | 重复 → `Err(EngineError::Conflict)`；同记录含非法字段 → `Err(EngineError::InvalidPrecondition)` 优先；不产生可用观察 | `red_p3_05_duplicate_ref_ids_conflict` | fixture-only |
 | P3-SEC-05-06 | 固定检查顺序：参数/注册 → 新鲜度 → ref 查找 | 未注册页、零代际/零版本、空白/带空白页名、过期输入配空白/未知 ref、代际推进后组合调用 `resolve` | 参数/注册不合法 → `Err(EngineError::InvalidPrecondition)`（优先于新鲜度）；过期输入 → `Err(EngineError::StaleSnapshot)`（优先于 ref 查找，即使 ref 空白/未知）；仅新鲜输入才得到 `Err(EngineError::InvalidLocator)` | `red_p3_05_fixed_check_order` | fixture-only；仅证明单线程判定顺序 |
 | P3-SEC-05-07 | 非法页名/零代际/零版本/空白 ref、role、name；非法 scope 标签；未知页推进代际；代际溢出 | `Observation::new` 传入非法字段；`FrameSubtree` 空/空白标签；`advance_page_generation` 未知/空白页与 `u64::MAX` 代际页；`record` 跳号/越界版本 | 非法字段与非法 scope 标签 → `Err(EngineError::InvalidPrecondition)`；未知/空白页推进 → `InvalidPrecondition` 且不注册；代际 `u64::MAX` 溢出 → `Err(EngineError::ResourceExhausted)` 且状态不变；合法 scope（Viewport/FullPage/FrameSubtree）按快照记录 | `red_p3_05_invalid_inputs_rejected`、`red_p3_05_scope_recorded_and_invalid_scope_rejected` | fixture-only |
+| P3-SEC-05-08 | 多页面 namespace 相互独立：记录/推进一个页的代际不影响另一页；按页查询 `page_count`/`is_registered`/`current` 准确；`p1` 的 ref id 不跨页在 `p2` 解析 | `RefResolver::new` 后查询 `page_count`/`is_registered`/`current`；分别记录 `p1`（代际 1、版本 1、`@1`）与 `p2`（代际 4、版本 1、`@1`）快照后查询；`advance_page_generation("p1")` 后查询两页并解析 `p2` 的 `(4, 1)` 快照；再向 `p2` 记录 `(4, 2)`、仅含 `@2` 的新快照并解析 `@1`/`@2` | 空解析器 `page_count()==0`、`is_registered` 为假、`current` 为 `None`；记录后 `page_count()==2`、`current("p1")==Some((1, 1))`、`current("p2")==Some((4, 1))`；推进 `p1` 后 `current("p1")==Some((2, 0))`，`p2` 保持 `Some((4, 1))` 且其旧快照仍解析出 `button`/`Two`；`p2` 新快照解析仅 `p1`/旧版登记过的同名 `@1` → `Err(EngineError::InvalidLocator)`，`@2` 返回 `link`/`TwoB`，无跨页回退 | `red_p3_05_pages_are_isolated` | fixture-only；仅进程内多页命名空间隔离，非浏览器 Profile/存储隔离 |
 
 ### 2.6 `page_ownership`（P3-06 页面归属与 Space 工作区登记夹具；守卫文件 `tests/page_ownership_regressions.rs`）
 
@@ -117,7 +118,7 @@ supersedes_note: "v1.0（AIPWE-SEC-CAT-001）与 v1.1（AIPWE-SEC-CAT-002）保�
 | P3-SEC-07-02 | 版本单调递增且旧版本完整保留 | 对同一 `(domain, name)` 连续三次成功 `save` 不同步骤/参数 | 版本依次为 1、2、3；`versions` 保留每版步骤与参数；`latest` 为最高版本；`total_versions` 与 `len` 一致 | `red_p3_07_versions_monotonic_history_retained` | fixture-only；不落盘 |
 | P3-SEC-07-03 | 跨域同名回放 → `Unauthorized`，不返回他域 recipe；域 scope 精确 | `replay(foreign_domain, name, args)`（子域、相似域、其他 TLD）；`normalize_domain`/`save` 大小写与空白归一后对照 | 跨域 → `Err(EngineError::Unauthorized)`，`latest`/`versions` 对他域为空；同域仅大小写不同时成功；子域另行登记为独立版本线，不与基域混用 | `red_p3_07_cross_domain_replay_unauthorized`、`red_p3_07_domain_normalization_exact_scope` | fixture-only；域为字符串比较，无 DNS/网络 |
 | P3-SEC-07-04 | 通配符/畸形域拒绝：空、空白、`*`、`*.example.com`、scheme、路径、查询串、端口、userinfo、空白字符、首尾点、连续点 | `normalize_domain`、`save`、`replay` 传入各畸形域 | 一律 `Err(EngineError::InvalidPrecondition)`；不登记任何版本/条目 | `red_p3_07_wildcard_and_malformed_domain_rejected` | fixture-only |
-| P3-SEC-07-05 | 缺失/多余/空白/重复参数；重复参数名；空或空白步骤 | `replay` 传入缺参、全部缺省、多余参、未知参、空白/空值、空白名、重复参数名；`save` 传入重复/trim 后重复/空白参数名、空 steps 或空白 step | 一律 `Err(EngineError::InvalidPrecondition)`；失败不消耗版本号；参数顺序无关 | `red_p3_07_missing_extra_or_blank_args_rejected`、`red_p3_07_duplicate_params_or_steps_rejected` | fixture-only |
+| P3-SEC-07-05 | 缺失/多余/空白/重复参数；重复参数名；空或空白步骤 | `replay` 传入缺参、全部缺省、多余参、未知参、空白/空值、空白名、重复参数名；`save` 传入重复/trim 后重复/空白参数名、空 steps 或空白 step | 一律 `Err(EngineError::InvalidPrecondition)`；失败不消耗版本号；参数顺序无关 | `red_p3_07_missing_extra_or_blank_args_rejected`、`red_p3_07_duplicate_params_and_blank_steps_rejected` | fixture-only |
 | P3-SEC-07-06 | 回放取最高版本；旧版参数集不再通过校验 | 依次保存 v1（单参）、v2（双参）、v3（双参更多步骤），以 v1 参数集与 v2/v3 参数集 `replay` | v1-only 参数 → `Err(EngineError::InvalidPrecondition)`；匹配最新版本参数 → 返回最高版本及其 `source_run_id`/步骤 | `red_p3_07_latest_replay_uses_highest_version` | fixture-only |
 | P3-SEC-07-07 | 空/空白 run_id、名称、参数名与未知名称回放拒绝；回放纯函数且校验先于查找 | `save` 传入空/含空白 `run_id`/名称/参数名；`replay` 空名称/未知名称/意外参数；跨域配畸形参数、畸形域配合法参数；合法回放前后快照对比 | 一律 `Err(EngineError::InvalidPrecondition)` 且账本不变；跨域配畸形参数先报参数错误；畸形域先于名称查找；合法回放不修改账本与历史 | `red_p3_07_invalid_inputs_rejected`、`red_p3_07_replay_is_pure_and_validates_before_lookup` | fixture-only |
 
@@ -129,10 +130,10 @@ supersedes_note: "v1.0（AIPWE-SEC-CAT-001）与 v1.1（AIPWE-SEC-CAT-002）保�
 | `a2a_task` | P3-02 | 7 | 8 | fixture-only |
 | `handoff` | P3-03 | 7 | 10 | fixture-only |
 | `context_budget` | P3-04 | 7 | 10 | fixture-only |
-| `observation_ref` | P3-05 | 7 | 9 | fixture-only |
+| `observation_ref` | P3-05 | 8 | 10 | fixture-only |
 | `page_ownership` | P3-06 | 7 | 10 | fixture-only |
 | `experience` | P3-07 | 7 | 10 | fixture-only |
-| 合计 | — | 49 | 65 | 全部为 fixture-only，非安全验收 |
+| 合计 | — | 50 | 66 | 全部为 fixture-only，非安全验收 |
 
 ## 4. 未变更声明与下一步
 

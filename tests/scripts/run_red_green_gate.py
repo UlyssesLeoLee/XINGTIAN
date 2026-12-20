@@ -6,7 +6,7 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
-The gate covers 15 mutations. Unlike the original 8 (all guarding
+The gate covers 19 mutations. Unlike the original 8 (all guarding
 `adversarial_regressions`), each entry may name its own regression test binary
 via the optional `"target"` key (e.g. the P2 fixture regressions
 `clock_lease_regressions`, `effect_journal_regressions`,
@@ -263,6 +263,73 @@ MUTATIONS = [
             Some(latest) => latest,
             _ => return Err(EngineError::StaleSnapshot),
         };""",
+    },
+    {
+        "defect": "P4-01 stale generation accepted by read",
+        "file": "crates/aiweb-core/src/origin_isolation.rs",
+        "test": "red_p4_01_stale_generation_rejected",
+        "target": "origin_isolation_regressions",
+        "fixed": """        if binding.generation != caller.generation {
+            return Err(EngineError::StaleLease);
+        }
+""",
+        "mutant": "",
+    },
+    {
+        "defect": "P4-03 expired credential handle accepted by use_handle",
+        "file": "crates/aiweb-core/src/credential_broker.rs",
+        "test": "red_p4_03_expired_handle_rejected",
+        "target": "credential_broker_regressions",
+        "fixed": """        if self.now_tick >= handle.expires_tick {
+            return Err(EngineError::Expired);
+        }
+""",
+        "mutant": "",
+    },
+    {
+        "defect": "P4-04 divergent memory signals admitted by admit",
+        "file": "crates/aiweb-core/src/resource_limits.rs",
+        "test": "red_p4_04_divergent_memory_signals_rejected",
+        "target": "resource_limits_regressions",
+        "fixed": """    // 3. Only full equality of the three different lenses counts as a consistent
+    //    memory signal; every other shape is a conservative rejection.
+    let memory_signals_agree =
+        usage.rss_bytes == usage.pss_bytes && usage.pss_bytes == usage.cgroup_current_bytes;
+
+    if over_limit || !memory_signals_agree {
+        Ok(AdmissionDecision::Rejected)
+    } else {
+        Ok(AdmissionDecision::Admitted)
+    }
+""",
+        "mutant": """    // 3. mutation: divergent memory lenses are ignored (no conservative rejection).
+    let memory_signals_agree = true;
+
+    if over_limit || !memory_signals_agree {
+        Ok(AdmissionDecision::Rejected)
+    } else {
+        Ok(AdmissionDecision::Admitted)
+    }
+""",
+    },
+    {
+        "defect": "P4-06 missing capability admitted by sandbox admit",
+        "file": "crates/aiweb-core/src/sandbox_admission.rs",
+        "test": "red_p4_06_missing_userns_rejected",
+        "target": "sandbox_admission_regressions",
+        "fixed": """pub fn admit(snapshot: &CapabilitySnapshot) -> EngineResult<()> {
+    if signals_complete(snapshot) {
+        Ok(())
+    } else {
+        Err(EngineError::UnsupportedFeature)
+    }
+}
+""",
+        "mutant": """pub fn admit(snapshot: &CapabilitySnapshot) -> EngineResult<()> {
+    let _ = snapshot;
+    Ok(())
+}
+""",
     },
 ]
 

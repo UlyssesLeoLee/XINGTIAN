@@ -3626,5 +3626,73 @@
   "declared_live_native_browser_support": false,
   "rust_test_execution": "已执行（cargo 1.100.1 / rustc 1.100.1，P3 批次 + 2026-12-19 评审修订后基线，独立 CARGO_TARGET_DIR）：376 passed / 0 failed / 2 ignored（按设计 stress；非 ST）。180 单测 + 196 集成/红测；P3 新增 136 项（70 单测 + 66 集成红测：agent_card 8 / a2a_task 8 / handoff 10 / context_budget 10 / observation_ref 10 / page_ownership 10 / experience 10 项集成红测；experience 为 9 单测，P3 单测合计仍 70）。变异红绿门禁 15/15（11 旧 + 4 P3 新），红均为 test_failed、绿均为 ok、infra 错误重试不计红。SEC 负例目录 v1.2（50 场景 / 66 守卫；v1.0/v1.1 整文件 SHA-256 校验未改）。仅 Fixture 级证据，不等于 56 项群组计划通过，也不是浏览器/协议/安全验收；完整执行元数据见 evidence/execution_2026-12-19_p3_review_fix.md",
   "chromium_oracle_execution": "已执行（2026-12-19，Playwright 1.56.1 + Chromium 141.0.7390.37）：oracle 参考测试 2 passed / 0 failed；oracle 是 Chromium 参考行为，不证明 aiweb-native 兼容；见 evidence/chromium_oracle_bootstrap_2026-12-19.md",
-  "notes": "56 项群组/对抗计划维持未执行（群组整体验收与单测通过不同）。P1/P2 进展见前。 P3 批次（2026-12-19）：新增进程内夹具 agent_card / a2a_task / handoff / context_budget / observation_ref / page_ownership / experience（A2A/上下文/人机交接/页面归属/经验沉淀语义参照，非协议/浏览器/沙箱/持久化实现）；SEC 负例目录 v1.2（docs/design/SEC_Negative_Catalog_v1.2.md，50 场景 / 66 守卫，v1.0/v1.1 整文件 SHA-256 校验未改）+ validate_sec_catalog_v12.py；红绿门禁 11→15；ego(lite) 能力对齐研究备忘录（DRAFT_PENDING_SIGNATURE，未签署）。评审修订（2026-12-19）：experience 为 9 单测（P3 单测合计仍 70），SEC 目录 v1.2 为 50 场景 / 66 守卫，证据见 evidence/execution_2026-12-19_p3_review_fix.md。所有 ADR/DEC 与 LICENSE 决策仍未签署；release gate BLOCKED。"
+  "notes": "56 项群组/对抗计划维持未执行（群组整体验收与单测通过不同）。P1/P2 进展见前。 P3 批次（2026-12-19）：新增进程内夹具 agent_card / a2a_task / handoff / context_budget / observation_ref / page_ownership / experience（A2A/上下文/人机交接/页面归属/经验沉淀语义参照，非协议/浏览器/沙箱/持久化实现）；SEC 负例目录 v1.2（docs/design/SEC_Negative_Catalog_v1.2.md，50 场景 / 66 守卫，v1.0/v1.1 整文件 SHA-256 校验未改）+ validate_sec_catalog_v12.py；红绿门禁 11→15；ego(lite) 能力对齐研究备忘录（DRAFT_PENDING_SIGNATURE，未签署）。评审修订（2026-12-19）：experience 为 9 单测（P3 单测合计仍 70），SEC 目录 v1.2 为 50 场景 / 66 守卫，证据见 evidence/execution_2026-12-19_p3_review_fix.md。所有 ADR/DEC 与 LICENSE 决策仍未签署；release gate BLOCKED。",
+  "p4_fixture_red_targets": [
+    {
+      "id": "P4-01-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "跨 origin/tenant 读取、过期 generation 读取与分区销毁均拒绝",
+      "oracle": "进程内确定性夹具按文档化顺序短路并返回对应 EngineError/AdmissionDecision；非安全验收",
+      "evidence": "cargo test -p aiweb-core --test origin_isolation_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json" ,
+      "status": "fixture_red_tests_passed",
+      "script": "crates/aiweb-core/tests/origin_isolation_regressions.rs",
+      "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
+    },
+    {
+      "id": "P4-02-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "非白名单 scheme/userinfo/私网地址/重定向逐跳校验，默认拒绝",
+      "oracle": "进程内确定性夹具按文档化顺序短路并返回对应 EngineError/AdmissionDecision；非安全验收",
+      "evidence": "cargo test -p aiweb-core --test ssrf_guard_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json" ,
+      "status": "fixture_red_tests_passed",
+      "script": "crates/aiweb-core/tests/ssrf_guard_regressions.rs",
+      "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
+    },
+    {
+      "id": "P4-03-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "句柄过期、跨租户/来源/动作、摘要不符、故障关闭一律拒绝",
+      "oracle": "进程内确定性夹具按文档化顺序短路并返回对应 EngineError/AdmissionDecision；非安全验收",
+      "evidence": "cargo test -p aiweb-core --test credential_broker_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json" ,
+      "status": "fixture_red_tests_passed",
+      "script": "crates/aiweb-core/tests/credential_broker_regressions.rs",
+      "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
+    },
+    {
+      "id": "P4-04-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "内存超限额、口径分歧、pid/cpu 超限保守拒绝，等于上限放行",
+      "oracle": "进程内确定性夹具按文档化顺序短路并返回对应 EngineError/AdmissionDecision；非安全验收",
+      "evidence": "cargo test -p aiweb-core --test resource_limits_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json" ,
+      "status": "fixture_red_tests_passed",
+      "script": "crates/aiweb-core/tests/resource_limits_regressions.rs",
+      "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
+    },
+    {
+      "id": "P4-05-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "出站双重权限门缺失即拒、重定向逐跳判定、效果意图先落盘",
+      "oracle": "进程内确定性夹具按文档化顺序短路并返回对应 EngineError/AdmissionDecision；非安全验收",
+      "evidence": "cargo test -p aiweb-core --test network_broker_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json" ,
+      "status": "fixture_red_tests_passed",
+      "script": "crates/aiweb-core/tests/network_broker_regressions.rs",
+      "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
+    },
+    {
+      "id": "P4-06-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "任一必需能力缺失 fail-closed 返回 UnsupportedFeature",
+      "oracle": "进程内确定性夹具按文档化顺序短路并返回对应 EngineError/AdmissionDecision；非安全验收",
+      "evidence": "cargo test -p aiweb-core --test sandbox_admission_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json" ,
+      "status": "fixture_red_tests_passed",
+      "script": "crates/aiweb-core/tests/sandbox_admission_regressions.rs",
+      "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
+    }
+  ]
 }

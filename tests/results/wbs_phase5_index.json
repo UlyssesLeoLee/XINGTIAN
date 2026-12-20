@@ -23,11 +23,11 @@
       "track": "CONSOLE",
       "parent_wps": ["WP-4.01", "WP-8.03"],
       "scope": "fixture_only",
-      "status": "in_progress",
+      "status": "fixture_tests_passed",
       "blocking_decisions": ["DEC-10", "ADR-DD-016"],
       "estimate_days": [2, 4],
       "owner_role": "kernel-dev",
-      "exit_evidence": ["cargo test -p aiweb-console --test console_api_regressions"]
+      "exit_evidence": ["cargo test -p aiweb-console --test console_api_regressions", "cargo test --workspace --all-targets (12 console API red tests)"]
     },
     {
       "id": "P5-02",
@@ -35,11 +35,11 @@
       "track": "CONSOLE",
       "parent_wps": ["WP-4.02", "WP-8.03"],
       "scope": "fixture_only",
-      "status": "in_progress",
+      "status": "fixture_tests_passed",
       "blocking_decisions": ["DEC-10"],
       "estimate_days": [2, 4],
       "owner_role": "frontend-dev",
-      "exit_evidence": ["cargo test -p aiweb-console --lib"]
+      "exit_evidence": ["cargo test --bin aiweb-console / cargo test --workspace --all-targets (UI embedded in binary, no lib target)"]
     },
     {
       "id": "P5-03",
@@ -47,7 +47,7 @@
       "track": "GOVERNANCE",
       "parent_wps": ["WP-7.01", "WP-1.02"],
       "scope": "fixture_only",
-      "status": "planned",
+      "status": "delivery_synced",
       "blocking_decisions": ["DEC-12"],
       "estimate_days": [1, 3],
       "owner_role": "qa-lead",
@@ -61,5 +61,5 @@
     {"id": "G-P5-4", "name": "P5 出关评审", "achieved": false, "evidence_file": null}
   ],
   "notes": "P5 adds a localhost-only fixture console requested by the user. verified_execution.json remains absent; release gate stays BLOCKED; no status implies browser compatibility, headless-browser implementation or security acceptance; real DOM/JS/network/sandbox implementation remains prohibited until P1 gates pass.",
-  "integration_note": "计划基线提交；P5-01..03 待并行实现与逐个 rebase/merge 后更新状态。"
+  "integration_note": "P5-03 交付同步（2026-12-20，基线 943a0412db6bb8840b885e8483d194595dc86ffc）。两个 worktree 并行：P5-01 提交 224b5fd 合并 4144027，P5-02 提交 9c2ebaf 合并 943a041。真实执行（独立 CARGO_TARGET_DIR=F:/XINGTIAN_wt/targets/p5-03）：cargo fmt --all -- --check rc=0；cargo test --workspace --all-targets --quiet rc=0，汇总所有 test result: ok. N passed 得 554 passed / 0 failed（2 项 stress 按设计 ignored，非 ST）；cargo clippy --workspace --all-targets -- -D warnings rc=0；validate_wbs_phase5.py rc=0；validate_supply_chain.py rc=0；release_gate.py rc=4 BLOCKED。布局事实：aiweb-console 无 lib target，cargo test -p aiweb-console --lib 返回 rc=101 属 N/A，控制台测试由 --bin aiweb-console 或 --workspace --all-targets 覆盖。未达成项：G-P5-1..G-P5-4 四道门槛全部 achieved=false（verified_execution.json 缺失）；56 项群组计划测试仍未执行；ADR/DEC 与 LICENSE 决策未签署；不宣称浏览器兼容、无头浏览器实现、安全验收、沙箱可用或需求覆盖；不代签任何文件。"
 }

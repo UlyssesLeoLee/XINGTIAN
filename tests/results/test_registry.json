@@ -3694,5 +3694,29 @@
       "script": "crates/aiweb-core/tests/sandbox_admission_regressions.rs",
       "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
     }
+  ],
+  "p5_console_red_targets": [
+    {
+      "id": "P5-01-CONSOLE-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "本地回环 HTTP/JSON 调用 API：health/capabilities/invoke 契约、未知或畸形命令 400、404、畸形请求拒绝与统一响应头",
+      "oracle": "进程内 std-only 夹具按文档化契约返回 JSON 与固定响应头；非浏览器兼容、非安全验收",
+      "evidence": "cargo test -p aiweb-console --test console_api_regressions（12 项）；cargo test --workspace --all-targets --quiet rc=0；见 evidence/execution_2026-12-20_p5_console.md",
+      "status": "fixture_red_tests_passed",
+      "script": "apps/aiweb-console/tests/console_api_regressions.rs",
+      "coverage": "仅本地回环夹具 API 层断言；非真实 DOM/JS/网络/沙箱；不计入 56 项群组计划"
+    },
+    {
+      "id": "P5-02-CONSOLE-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "内嵌 HTML 控制面板随二进制提供，无外部脚本/字体/样式依赖，绑定 127.0.0.1:8787",
+      "oracle": "二进制内嵌页面经 GET / 返回；非浏览器渲染、非 WPT 兼容、非安全证据",
+      "evidence": "cargo test --bin aiweb-console / cargo test --workspace --all-targets（aiweb-console 无 lib target，--lib 返回 rc=101 属 N/A）；见 evidence/execution_2026-12-20_p5_console.md",
+      "status": "fixture_red_tests_passed",
+      "script": "apps/aiweb-console/src/ui.rs",
+      "coverage": "仅内嵌页面与回环绑定断言；非浏览器兼容或安全验收；不计入 56 项群组计划"
+    }
   ]
 }

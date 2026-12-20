@@ -7,6 +7,7 @@
 
 mod api;
 mod http;
+mod scenarios;
 mod ui;
 
 use std::env;

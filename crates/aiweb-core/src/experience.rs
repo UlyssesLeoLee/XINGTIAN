@@ -6,6 +6,8 @@
 //! automation runtime, and **NOT** a security mechanism or sandbox. There is
 //! no clock, no threading, no randomness, no network and no filesystem access.
 //! Nothing here executes scripts, performs actions or claims real-world safety.
+//! It is a controlled in-process fixture only and is NOT protocol, browser,
+//! sandbox, storage or network acceptance evidence.
 //!
 //! The fixture expresses four semantic properties at the model level:
 //! 1. **Only successful runs may be distilled**: a [`Recipe`] can be saved only
@@ -38,7 +40,7 @@
 //! 2. Reject if the trimmed text is empty, or if any whitespace character
 //!    remains inside it.
 //! 3. Reject if it contains `://` (scheme), `/` (path), `*` (wildcard),
-//!    `@` (userinfo), or `:` (port / scheme separator).
+//!    `@` (userinfo), `:` (port / scheme separator), or `?` (query string).
 //! 4. Reject if it starts with `.`, ends with `.`, or contains `..`.
 //! 5. Lowercase the result; the result must be non-empty.
 //!
@@ -152,7 +154,7 @@ impl Recipe {
 /// Rules, applied in order:
 /// 1. trim leading/trailing whitespace;
 /// 2. reject empty text or any remaining inner whitespace;
-/// 3. reject `://`, `/`, `*`, `@` or `:`;
+/// 3. reject `://`, `/`, `*`, `@`, `:` or `?`;
 /// 4. reject leading `.`, trailing `.`, or `..`;
 /// 5. lowercase; the result must be non-empty.
 ///
@@ -170,6 +172,7 @@ pub fn normalize_domain(domain: &str) -> EngineResult<String> {
         || trimmed.contains('*')
         || trimmed.contains('@')
         || trimmed.contains(':')
+        || trimmed.contains('?')
     {
         return Err(EngineError::InvalidPrecondition);
     }
@@ -262,8 +265,9 @@ impl RecipeBook {
             source_run_id: run_id.to_string(),
         };
         let history = self.entries.entry(key).or_default();
+        let index = history.len();
         history.push(recipe);
-        history.last().ok_or(EngineError::InvalidPrecondition)
+        Ok(&history[index])
     }
 
     /// Latest (highest-version) recipe for the exact `(domain, name)`.
@@ -324,7 +328,10 @@ impl RecipeBook {
         let domain = normalize_domain(domain)?;
         let key = (domain, name.to_string());
         if let Some(history) = self.entries.get(&key) {
-            let latest = history.last().ok_or(EngineError::InvalidPrecondition)?;
+            // Entries are only created by `save`, which always pushes a version.
+            let latest = history
+                .last()
+                .expect("a saved entry always retains at least one recipe version");
             if latest.params.len() != names.len() {
                 return Err(EngineError::InvalidPrecondition);
             }
@@ -393,6 +400,7 @@ mod tests {
             "*.example.com",
             "user@example.com",
             "example.com:8080",
+            "example.com?x=1",
             ".example.com",
             "example.com.",
             "example..com",

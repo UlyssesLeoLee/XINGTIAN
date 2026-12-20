@@ -1,0 +1,535 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.43s
+     Running unittests src\lib.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/fdfafee66cd0dc83\out\aiweb_core-fdfafee66cd0dc83.exe)
+
+running 180 tests
+test a2a_task::tests::empty_payloads_rejected_without_side_effects ... ok
+test agent_card::tests::url_metadata_validation ... ok
+test a2a_task::tests::start_request_provide_and_fail_paths ... ok
+test a2a_task::tests::input_required_can_fail_but_not_complete ... ok
+test action_status::tests::rejected_dispatch_is_explicit ... ok
+test a2a_task::tests::failure_reason_is_preserved_and_terminal_is_absorbing ... ok
+test action_status::tests::http_200_is_not_business_success ... ok
+test action_status::tests::json_field_set_is_closed ... ok
+test action_status::tests::reconciled_effect_is_retry_safe ... ok
+test action_status::tests::uncertain_is_never_retry_safe ... ok
+test a2a_task::tests::transition_matrix_is_exhaustive ... ok
+test audit_trail::tests::bearer_basic_truncation_and_empty_values ... ok
+test capability_manifest::tests::backend_is_never_silently_chromium ... ok
+test capability_manifest::tests::fixture_feature_is_discoverable ... ok
+test capability_manifest::tests::manifest_matches_capability_source ... ok
+test capability_manifest::tests::unsupported_feature_fails_explicitly ... ok
+test clock_lease::tests::clock_rejects_blank_boot_and_advance_overflow ... ok
+test clock_lease::tests::issue_and_renew_reject_invalid_inputs_and_expires_overflow ... ok
+test agent_card::tests::version_parse_boundaries ... ok
+test agent_card::tests::skill_validation_rejects_blank_and_duplicate_tags ... ok
+test audit_trail::tests::duplicate_keys_last_wins_and_invalid_inputs_rejected ... ok
+test audit_trail::tests::eviction_counts_drops_and_keeps_chain_anchor ... ok
+test audit_trail::tests::tampering_is_detected_as_conflict ... ok
+test audit_trail::tests::hash_is_deterministic_and_sensitive_to_every_component ... ok
+test context_budget::tests::append_check_order_rejects_invalid_inputs ... ok
+test context_budget::tests::append_over_budget_is_resource_exhausted_and_state_unchanged ... ok
+test context_budget::tests::checked_add_overflow_is_resource_exhausted ... ok
+test context_budget::tests::compacting_empty_ledger_is_empty_no_op ... ok
+test context_budget::tests::duplicate_live_id_is_conflict_without_mutation ... ok
+test context_budget::tests::items_preserve_insertion_order_and_fields ... ok
+test context_budget::tests::new_rejects_zero_budget_and_accepts_positive ... ok
+test context_budget::tests::pin_and_unpin_are_idempotent_and_reject_unknown_ids ... ok
+test context_budget::tests::pin_then_compact_preserves_pinned_item ... ok
+test agent_card::tests::empty_or_blank_capability_rejected ... ok
+test agent_card::tests::require_blank_is_invalid_precondition ... ok
+test context::tests::cross_tenant_dereference_is_unauthorized ... ok
+test context::tests::forged_generation_is_stale_snapshot ... ok
+test agent_card::tests::registry_len_is_empty_and_duplicate_identity ... ok
+test agent_card::tests::find_by_skill_sorted_and_lookup_exact ... ok
+test context_budget::tests::retired_ids_cannot_be_reused_after_compaction ... ok
+test context_budget::tests::unpin_makes_item_droppable_at_next_compaction ... ok
+test context_budget::tests::used_tokens_accumulates_exactly ... ok
+test effect_journal::tests::append_assigns_contiguous_seq_and_rejects_blank ... ok
+test effect_journal::tests::append_transition_checks_fail_closed_without_writing ... ok
+test effect_journal::tests::crash_drop_tail_boundaries ... ok
+test effect_journal::tests::recover_semantic_conflicts_and_blank_ids ... ok
+test effect_journal::tests::recover_seq_continuity_has_priority_over_semantics ... ok
+test clock_lease::tests::revoke_is_idempotent_and_unknown_is_rejected ... ok
+test agent_card::tests::capabilities_deduped_sorted_and_exact_match ... ok
+test clock_lease::tests::active_counts_multiple_leases_revocation_and_boundary ... ok
+test clock_lease::tests::ids_and_epochs_are_never_reused_and_increment_by_one ... ok
+test audit_trail::tests::sensitive_keys_are_redacted_case_insensitively ... ok
+test audit_trail::tests::tenant_isolation_and_jsonl_escaping ... ok
+test agent_card::tests::json_field_order_deterministic_and_escaped ... ok
+test error_codes::tests::all_engine_errors_have_public_mapping ... ok
+test error_codes::tests::http_status_follows_design_table ... ok
+test error_codes::tests::retry_policy_families_are_disjoint ... ok
+test events::tests::gap_is_explicit ... ok
+test experience::tests::empty_params_are_valid_and_recipe_accessors_round_trip ... ok
+test experience::tests::normalize_domain_rejects_blank_whitespace_and_malformed_forms ... ok
+test experience::tests::normalize_domain_trims_lowercases_and_accepts_plain_hosts ... ok
+test experience::tests::replay_checks_order_and_cross_domain_unauthorized ... ok
+test experience::tests::save_rejects_bad_names_steps_params_and_run_ids ... ok
+test experience::tests::save_requires_success_and_failure_does_not_consume_versions ... ok
+test experience::tests::versions_are_monotonic_and_history_is_retained_per_domain_name ... ok
+test effects::tests::idempotency_scope ... ok
+test experience::tests::same_name_in_other_domain_is_isolated ... ok
+test effect_journal::tests::recover_empty_and_repeatable_without_mutation ... ok
+test experience::tests::replay_rejects_duplicate_blank_and_mismatched_args ... ok
+test context::tests::isolation_tokens_are_never_shared ... ok
+test context::tests::generation_increases_per_tenant_site ... ok
+test fair_queue::tests::rejects_invalid_configuration ... ok
+test action::tests::old_form_value_cannot_overwrite ... ok
+test action::tests::stale_navigation_rejected ... ok
+test action::tests::ambiguous_selector_no_dispatch ... ok
+test effects::tests::disconnect_no_replay ... ok
+test effects::tests::transport_not_business ... ok
+test a2a_task::tests::new_rejects_bad_ids_and_board_tracks_membership ... ok
+test handoff::tests::agent_step_check_order_is_finished_then_epoch_then_owner_then_action ... ok
+test handoff::tests::finish_is_terminal_and_second_finish_is_invalid_transition ... ok
+test handoff::tests::handoff_to_user_check_order_and_overflow_are_atomic ... ok
+test error_codes::tests::code_strings_are_canonical ... ok
+test handoff::tests::new_rejects_blank_task_id_and_starts_at_epoch_one_for_agent ... ok
+test handoff::tests::stale_epochs_stay_fenced_across_many_ownership_cycles ... ok
+test handoff::tests::user_takeover_and_release_check_order_and_overflow ... ok
+test locator::tests::blank_condition_is_invalid_precondition ... ok
+test locator::tests::cas_success_increments_version_and_dispatch ... ok
+test locator::tests::empty_desc_is_invalid_precondition ... ok
+test locator::tests::failed_mutation_keeps_generation ... ok
+test locator::tests::failed_write_does_not_consume_key ... ok
+test locator::tests::generation_exhaustion_fails_closed ... ok
+test locator::tests::resolve_by_role_and_name_and_id ... ok
+test context_budget::tests::pinned_items_survive_compaction_across_every_kind ... ok
+test context_budget::tests::compact_report_partitions_all_pre_compaction_ids ... ok
+test event_cursor::tests::scope_policy_epoch_and_expiry_are_rejected ... ok
+test locator::tests::unknown_node_and_blank_inputs_rejected ... ok
+test negotiation::tests::empty_feature_request_yields_empty_agreement_even_in_strict_mode ... ok
+test negotiation::tests::feature_agreement_helpers_and_strict_validation_order ... ok
+test negotiation::tests::feature_catalog_rejects_blank_names_and_lookup_works ... ok
+test negotiation::tests::negotiate_rejects_empty_offers_and_unknown_only_offers ... ok
+test negotiation::tests::policy_rejects_inconsistent_configuration ... ok
+test graph::tests::unknown_edge_rejected ... ok
+test fair_queue::tests::weight_table_is_sorted_and_queryable ... ok
+test graph::tests::topo_success ... ok
+test graph::tests::cycle_rejected ... ok
+test fair_queue::tests::unknown_tenant_rejected_everywhere ... ok
+test event_cursor::tests::retained_eviction_is_a_per_stream_gap ... ok
+test event_cursor::tests::notification_is_not_a_processed_watermark ... ok
+test event_cursor::tests::per_stream_watermarks_are_independent ... ok
+test negotiation::tests::version_ordering_is_major_then_minor ... ok
+test negotiation::tests::version_parse_and_display_roundtrip ... ok
+test negotiation::tests::version_parse_rejects_malformed_inputs ... ok
+test observation_ref::tests::advance_overflow_fails_closed_without_mutation ... ok
+test observation_ref::tests::advance_unknown_or_blank_page_rejected ... ok
+test observation_ref::tests::empty_snapshot_is_valid ... ok
+test observation_ref::tests::first_record_requires_version_one ... ok
+test observation_ref::tests::new_generation_restarts_at_version_one ... ok
+test context::tests::destroyed_handle_is_expired ... ok
+test locator::tests::mutate_advances_generation ... ok
+test fair_queue::tests::blank_item_and_duplicate_item_rules ... ok
+test fair_queue::tests::remove_tenant_of_empty_queue_is_noop_for_others ... ok
+test fair_queue::tests::removed_tenant_can_rejoin_rotation ... ok
+test fair_queue::tests::single_tenant_single_item_lifecycle ... ok
+test fair_queue::tests::single_tenant_drains_fifo_without_gaps ... ok
+test context::tests::generation_survives_destroy ... ok
+test context::tests::lifecycle_loop_leaves_no_live_context ... ok
+test observation_ref::tests::observation_new_rejects_invalid_inputs ... ok
+test observation_ref::tests::same_generation_versions_must_be_monotonic ... ok
+test page::tests::cross_tenant_destroy_is_unauthorized ... ok
+test fair_queue::tests::quotas_are_proportional_over_a_round ... ok
+test page::tests::double_destroy_is_expired ... ok
+test page::tests::drain_is_repeatable_and_empties_queues ... ok
+test observation_ref::tests::observation_accessors_and_scope_are_recorded ... ok
+test page::tests::empty_tenant_is_rejected ... ok
+test observation_ref::tests::pages_are_independent ... ok
+test page::tests::forged_realm_token_is_stale_snapshot ... ok
+test page::tests::fresh_handle_starts_at_first_generations ... ok
+test page::tests::independent_pages_have_independent_seq_spaces ... ok
+test page::tests::replace_document_issues_fresh_realm_and_stales_old_handle ... ok
+test page::tests::same_page_event_compare_uses_seq ... ok
+test page::tests::seq_is_monotonic_across_classes_within_a_page ... ok
+test page_ownership::tests::agent_can_close_own_page_and_it_is_removed ... ok
+test page_ownership::tests::agent_cannot_close_user_protected_or_foreign_page ... ok
+test page_ownership::tests::agent_opened_page_is_owned_by_space_agent_and_unprotected ... ok
+test page_ownership::tests::counts_track_spaces_and_pages ... ok
+test page_ownership::tests::new_registry_is_empty_and_default_matches_new ... ok
+test page_ownership::tests::open_space_duplicate_is_conflict_and_keeps_first_binding ... ok
+test page_ownership::tests::open_space_rejects_empty_or_whitespace_arguments ... ok
+test page_ownership::tests::pages_in_space_are_sorted_and_reflect_current_state ... ok
+test page_ownership::tests::register_page_duplicate_is_conflict_within_and_across_spaces ... ok
+test page_ownership::tests::register_page_rejects_unknown_space_and_bad_page_id ... ok
+test page_ownership::tests::release_epoch_overflow_is_resource_exhausted_without_mutation ... ok
+test page_ownership::tests::release_to_user_bumps_epoch_and_invalidates_old_handle ... ok
+test page_ownership::tests::release_to_user_checks_preconditions_in_fixed_order ... ok
+test page_ownership::tests::removed_page_id_may_be_registered_again_with_fresh_epoch ... ok
+test page_ownership::tests::unknown_source_page_defaults_to_user_and_protected ... ok
+test page_ownership::tests::user_can_close_any_page_with_current_epoch ... ok
+test page_ownership::tests::user_opened_page_is_user_owned_and_protected ... ok
+test scheduler::tests::budget_capacity ... ok
+test scheduler::tests::round_robin_tenants ... ok
+test security::tests::permit_reuse_rejected ... ok
+test security::tests::redirected_target_rejected ... ok
+test security::tests::stale_lease_rejected ... ok
+test snapshot::tests::capture_rejects_empty_and_duplicate_node_ids ... ok
+test snapshot::tests::equal_versions_yield_empty_diff ... ok
+test snapshot::tests::footprint_check_ignores_unread_nodes_and_equal_versions ... ok
+test snapshot::tests::mark_read_records_footprint_and_rejects_unknown_node ... ok
+test snapshot::tests::unchanged_nodes_are_not_reported ... ok
+test state::tests::form_revision_is_not_dom_revision ... ok
+test state::tests::missing_footprint_fails ... ok
+test storage_key::tests::destroy_leaves_zero_residual ... ok
+test storage_key::tests::empty_partition_key_rejected ... ok
+test storage_key::tests::generation_and_policy_isolation ... ok
+test task::tests::cancel_keeps_uncertain_effect ... ok
+test task::tests::cancel_tree_leaves_no_orphan ... ok
+test task::tests::confirm_requires_trusted_proof ... ok
+test task::tests::deadline_boot_mismatch_is_explicit ... ok
+test task::tests::illegal_transition_rejected ... ok
+test task::tests::parent_cannot_be_attached_to_unknown_or_self ... ok
+test time::tests::reboot_not_comparable ... ok
+
+test result: ok. 180 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests\a2a_task_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/1de90f87a1065e98\out\a2a_task_regressions-1de90f87a1065e98.exe)
+
+running 8 tests
+test red_p3_02_empty_task_id_or_artifact_rejected ... ok
+test red_p3_02_history_is_deterministic ... ok
+test red_p3_02_task_board_duplicate_conflict ... ok
+test red_p3_02_complete_requires_non_empty_artifact ... ok
+test red_p3_02_cancel_allowed_only_non_terminal ... ok
+test red_p3_02_terminal_states_are_absorbing ... ok
+test red_p3_02_input_required_requires_resume_before_complete ... ok
+test red_p3_02_invalid_transitions_rejected ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\adversarial_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/fd083616665785e8\out\adversarial_regressions-fd083616665785e8.exe)
+
+running 11 tests
+test adversarial_unauthorized_maps_to_permission_denied ... ok
+test adversarial_context_rejects_empty_identity ... ok
+test adversarial_cross_page_event_order_rejected ... ok
+test adversarial_http_200_is_not_business_success ... ok
+test adversarial_uncertain_effect_never_retry_safe ... ok
+test adversarial_scoped_drop_rejects_stale_handle ... ok
+test adversarial_scoped_drop_does_not_cross_tenants ... ok
+test adversarial_resume_rejects_cursor_without_barrier ... ok
+test adversarial_concurrent_snapshot_diff_conflict ... ok
+test adversarial_resume_never_replays_post_barrier_events ... ok
+test adversarial_stale_locator_rejected_after_mutation ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\agent_card_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/ff5cadc675e30666\out\agent_card_regressions-ff5cadc675e30666.exe)
+
+running 8 tests
+test red_p3_01_unknown_capability_fail_closed ... ok
+test red_p3_01_empty_skills_and_modes_rejected ... ok
+test red_p3_01_canonical_json_deterministic_and_escaped ... ok
+test red_p3_01_invalid_url_schemes_rejected ... ok
+test red_p3_01_capabilities_sorted_deduped ... ok
+test red_p3_01_duplicate_skill_and_card_conflict ... ok
+test red_p3_01_malformed_card_rejected ... ok
+test red_p3_01_skill_discovery_sorted_deterministic ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\audit_trail_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/84c45851d4489abb\out\audit_trail_regressions-84c45851d4489abb.exe)
+
+running 9 tests
+test red_p2_08_duplicate_field_keys_last_value_wins ... ok
+test red_p2_08_tenant_query_isolated_and_empty_unauthorized ... ok
+test red_p2_08_invalid_inputs_rejected ... ok
+test red_p2_08_export_jsonl_escapes_and_contains_no_secret ... ok
+test red_p2_08_capacity_eviction_counts_dropped_and_chain_ok ... ok
+test red_p2_08_bearer_value_redacted_under_plain_key ... ok
+test red_p2_08_sensitive_headers_never_stored_raw ... ok
+test red_p2_08_overlong_value_truncated_with_marker ... ok
+test red_p2_08_chain_verifies_after_many_appends ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests\clock_lease_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/31bd52ceb08698fb\out\clock_lease_regressions-31bd52ceb08698fb.exe)
+
+running 8 tests
+test red_p2_03_stale_epoch_fenced_after_renew ... ok
+test red_p2_03_non_holder_unauthorized_and_epoch_monotonic ... ok
+test red_p2_03_check_order_is_fixed_and_fail_closed ... ok
+test red_p2_03_expired_lease_rejected_at_boundary ... ok
+test red_p2_03_clock_rollback_rejected ... ok
+test red_p2_03_invalid_inputs_rejected ... ok
+test red_p2_03_revoked_lease_cannot_write_or_renew ... ok
+test red_p2_03_cross_boot_lease_invalid ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\context_budget_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/50f801a453b8a55f\out\context_budget_regressions-50f801a453b8a55f.exe)
+
+running 10 tests
+test red_p3_04_invalid_inputs_rejected ... ok
+test red_p3_04_pin_unpin_behavior_and_unknown_id ... ok
+test red_p3_04_retired_id_cannot_be_reused_after_compaction ... ok
+test red_p3_04_over_budget_append_rejected_without_mutation ... ok
+test red_p3_04_duplicate_id_conflict ... ok
+test red_p3_04_checked_budget_overflow_is_resource_exhausted ... ok
+test red_p3_04_compaction_is_idempotent ... ok
+test red_p3_04_compaction_report_lists_every_dropped_item ... ok
+test red_p3_04_compaction_never_drops_pinned ... ok
+test red_p3_04_budget_never_exceeded_after_operations ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\context_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/e12c7bb25399d2d2\out\context_regressions-e12c7bb25399d2d2.exe)
+
+running 5 tests
+test cross_tenant_context_handle_is_rejected ... ok
+test destroyed_context_handle_is_invalid ... ok
+test forged_generation_is_stale_snapshot ... ok
+test generation_increases_monotonically_per_tenant_site ... ok
+test one_thousand_context_lifetimes_leave_no_residue ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\effect_journal_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/69cf89ffd446f4f2\out\effect_journal_regressions-69cf89ffd446f4f2.exe)
+
+running 11 tests
+test red_p2_04_middle_gap_returns_event_gap ... ok
+test red_p2_04_invalid_inputs_rejected ... ok
+test red_p2_04_crash_after_dispatch_is_uncertain_not_retry_safe ... ok
+test red_p2_04_reconciled_business_never_retry_safe ... ok
+test red_p2_04_failed_no_effect_retry_safe ... ok
+test red_p2_04_torn_tail_equals_missing_records_and_multi_effect_isolation ... ok
+test red_p2_04_transport_observed_is_not_business_success ... ok
+test red_p2_04_uncertain_never_reported_retry_safe_across_matrix ... ok
+test red_p2_04_crash_before_dispatch_is_not_sent_retry_safe ... ok
+test red_p2_04_conflicting_duplicate_returns_conflict ... ok
+test red_p2_04_recover_is_idempotent ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\error_code_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/d29f00ddefc085f4\out\error_code_regressions-d29f00ddefc085f4.exe)
+
+running 6 tests
+test wp205_effect_uncertain_is_409_query_status_never_replay ... ok
+test wp205_event_gap_is_409_reread_and_replan ... ok
+test wp205_resource_exhausted_is_429_respect_retry_after ... ok
+test wp205_stale_snapshot_is_409_reread_and_replan ... ok
+test wp205_unsupported_feature_is_422_no_retry ... ok
+test wp205_v11_codes_have_public_contract ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\event_cursor_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/a468b54422050c14\out\event_cursor_regressions-a468b54422050c14.exe)
+
+running 5 tests
+test red_dd_007_old_cursor_gap_forces_scope_resync ... ok
+test red_dd_007_notification_seq_is_not_processed_watermark ... ok
+test red_dd_007_multi_stream_resume_watermarks ... ok
+test red_dd_007_cross_tenant_cursor_is_unauthorized ... ok
+test red_dd_007_scope_and_policy_change_rejected ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\experience_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/b70e4fa32703c047\out\experience_regressions-b70e4fa32703c047.exe)
+
+running 10 tests
+test red_p3_07_duplicate_params_and_blank_steps_rejected ... ok
+test red_p3_07_cross_domain_replay_unauthorized ... ok
+test red_p3_07_replay_is_pure_and_validates_before_lookup ... ok
+test red_p3_07_latest_replay_uses_highest_version ... ok
+test red_p3_07_versions_monotonic_history_retained ... ok
+test red_p3_07_wildcard_and_malformed_domain_rejected ... ok
+test red_p3_07_missing_extra_or_blank_args_rejected ... ok
+test red_p3_07_invalid_inputs_rejected ... ok
+test red_p3_07_failed_or_canceled_run_cannot_be_distilled ... ok
+test red_p3_07_domain_normalization_exact_scope ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\fair_queue_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/8f0d655ac6e30871\out\fair_queue_regressions-8f0d655ac6e30871.exe)
+
+running 11 tests
+test red_p2_06_invalid_config_rejected ... ok
+test red_p2_06_unknown_tenant_unauthorized ... ok
+test red_p2_06_single_tenant_fifo_and_empty_lifecycle ... ok
+test red_p2_06_capacity_and_duplicate_item_rejected ... ok
+test red_p2_06_work_conserving_when_tenant_empties ... ok
+test red_p2_06_remove_cursor_tenant_rotation_remains_fair ... ok
+test red_p2_06_late_arrival_served_within_bound ... ok
+test red_p2_06_deterministic_replay ... ok
+test red_p2_06_weighted_share_exact_over_full_round ... ok
+test red_p2_06_remove_tenant_drops_pending_and_preserves_fairness ... ok
+test red_p2_06_no_starvation_bound_holds ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\handoff_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/86256c433716e0d1\out\handoff_regressions-86256c433716e0d1.exe)
+
+running 10 tests
+test red_p3_03_finished_session_rejects_all_actions ... ok
+test red_p3_03_epochs_strictly_monotonic_across_handoff_cycles ... ok
+test red_p3_03_agent_cannot_self_reclaim_or_release ... ok
+test red_p3_03_handoff_requires_reason_and_changes_state_atomically ... ok
+test red_p3_03_invalid_inputs_rejected ... ok
+test red_p3_03_handoff_suspends_agent_with_stale_epoch ... ok
+test red_p3_03_old_epoch_never_valid_after_release ... ok
+test red_p3_03_user_release_requires_user_ownership ... ok
+test red_p3_03_user_takeover_preempts_agent ... ok
+test red_p3_03_handoff_reason_lifecycle_and_accessors ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\locator_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/a5343ebaa03c4097\out\locator_regressions-a5343ebaa03c4097.exe)
+
+running 8 tests
+test zero_match_rejected ... ok
+test removed_node_fails_closed_and_no_dispatch_on_reject ... ok
+test concurrent_double_write_single_winner ... ok
+test strict_cas_version_mismatch_rejected ... ok
+test stale_resolved_locator_after_mutation ... ok
+test empty_descriptor_rejected ... ok
+test idempotency_key_reuse_rejected ... ok
+test ambiguous_multi_match_rejected ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\negotiation_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/d65566352addd1ea\out\negotiation_regressions-d65566352addd1ea.exe)
+
+running 10 tests
+test red_p2_05_no_common_version_unsupported_no_downgrade ... ok
+test red_p2_05_deprecated_flagged_only_when_selected ... ok
+test red_p2_05_minimum_floor_enforced ... ok
+test red_p2_05_feature_duplicates_deduped ... ok
+test red_p2_05_strict_features_fail_closed ... ok
+test red_p2_05_major_minor_ordering_across_major_lines ... ok
+test red_p2_05_duplicate_offers_deduped_and_client_higher_flagged ... ok
+test red_p2_05_highest_common_version_selected_regardless_of_order ... ok
+test red_p2_05_unknown_feature_never_enabled ... ok
+test red_p2_05_malformed_versions_and_policy_rejected ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\observation_ref_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/e89cd8e78937b75a\out\observation_ref_regressions-e89cd8e78937b75a.exe)
+
+running 10 tests
+test red_p3_05_empty_snapshot_is_valid ... ok
+test red_p3_05_fixed_check_order ... ok
+test red_p3_05_duplicate_ref_ids_conflict ... ok
+test red_p3_05_page_generation_advance_invalidates_refs ... ok
+test red_p3_05_pages_are_isolated ... ok
+test red_p3_05_stale_snapshot_ref_rejected ... ok
+test red_p3_05_record_requires_monotonic_versions ... ok
+test red_p3_05_scope_recorded_and_invalid_scope_rejected ... ok
+test red_p3_05_unknown_ref_is_invalid_locator ... ok
+test red_p3_05_invalid_inputs_rejected ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\page_ownership_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/5338d98717c69b42\out\page_ownership_regressions-5338d98717c69b42.exe)
+
+running 10 tests
+test red_p3_06_removed_page_id_can_be_reregistered_with_fresh_epoch ... ok
+test red_p3_06_duplicate_page_across_spaces_conflict ... ok
+test red_p3_06_agent_cannot_release_other_agents_page ... ok
+test red_p3_06_space_agent_bound_and_deterministic ... ok
+test red_p3_06_pages_in_space_sorted_deterministic ... ok
+test red_p3_06_unknown_source_page_is_user_owned_and_protected ... ok
+test red_p3_06_release_increments_epoch_and_invalidates_old_handle ... ok
+test red_p3_06_unknown_space_or_page_rejected ... ok
+test red_p3_06_agent_cannot_close_user_page ... ok
+test red_p3_06_user_close_requires_current_epoch ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\page_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/9f85bd1f034d1fb1\out\page_regressions-9f85bd1f034d1fb1.exe)
+
+running 7 tests
+test cross_page_event_comparison_is_rejected ... ok
+test cross_tenant_resolve_is_unauthorized ... ok
+test destroyed_page_handle_is_expired_and_stale_epoch_is_rejected ... ok
+test document_replacement_bumps_epoch_but_not_page_generation ... ok
+test single_page_microtasks_run_before_macrotasks_with_fifo_per_class ... ok
+test navigation_invalidates_old_handle_and_bumps_page_generation ... ok
+test one_thousand_page_lifetimes_never_reuse_realm_tokens ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\r0_r1_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/99b2b7c6e8d09213\out\r0_r1_regressions-99b2b7c6e8d09213.exe)
+
+running 6 tests
+test red_r1_action_status_never_claims_business_success_from_transport ... ok
+test red_r1_capability_gate_rejects_unsupported_without_fallback ... ok
+test red_r1_task_state_orthogonal_to_effect_state ... ok
+test red_r1_pure_read_cancelled_is_retry_safe ... ok
+test red_r1_uncertain_effect_cannot_be_upgraded_without_proof ... ok
+test red_r1_cancel_tree_preserves_child_uncertain_effects ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\red_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/7cd085a1de35b045\out\red_regressions-7cd085a1de35b045.exe)
+
+running 14 tests
+test red_dd_012_monotonic_clock_boot_id_blocks_reuse ... ok
+test red_dd_011_old_cursor_must_report_gap ... ok
+test red_dd_006_cross_frame_atomic_claim_is_not_supported ... ok
+test red_bd_024_identity_cannot_cross_channel ... ok
+test red_dd_003_revoked_lease_cannot_authorize_outbound ... ok
+test red_bd_028_cancel_does_not_erase_uncertain_effect ... ok
+test red_dd_009_redirect_requires_new_target_approval ... ok
+test red_dd_007_dynamic_locator_replacement_and_uniqueness ... ok
+test red_dd_008_http_200_not_business_confirmation ... ok
+test red_dd_015_capacity_rejection ... ok
+test red_dd_001_form_revision_stale_cas ... ok
+test red_dd_002_multiple_effects_per_action_never_conflated ... ok
+test red_bd_023_idempotency_key_is_tenant_scoped ... ok
+test red_dd_010_five_readers_two_writers_conflict_free ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\snapshot_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/a3752cb336be92f7\out\snapshot_regressions-a3752cb336be92f7.exe)
+
+running 8 tests
+test diff_across_boot_is_expired ... ok
+test equal_version_diff_is_empty ... ok
+test diff_across_page_or_epoch_is_rejected ... ok
+test concurrent_versions_conflict_without_total_order ... ok
+test read_footprint_detects_double_write ... ok
+test reverse_order_diff_is_invalid_precondition ... ok
+test diff_across_page_generation_is_rejected ... ok
+test ordered_diff_reports_added_removed_changed_deterministically ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\storage_key_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/728b09b8331adc21\out\storage_key_regressions-728b09b8331adc21.exe)
+
+running 5 tests
+test empty_partition_key_rejected ... ok
+test destroyed_partition_leaves_zero_residual ... ok
+test stale_context_generation_cannot_read ... ok
+test cross_site_isolation ... ok
+test cross_tenant_read_rejected ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\stress_fixture.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/950cac9e9f07f7e9\out\stress_fixture-950cac9e9f07f7e9.exe)
+
+running 2 tests
+test fixture_1000_context_lifetimes ... ignored, fixture-only context loop; run explicitly, do not count as OS sandbox ST
+test fixture_8_16_32_reader_concurrency ... ignored, fixture-only parallel reads; not browser concurrency performance evidence
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\types_ports_regressions.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiweb-core/7afa4028b65c22e7\out\types_ports_regressions-7afa4028b65c22e7.exe)
+
+running 6 tests
+test generation_is_monotonic ... ok
+test empty_identifiers_are_rejected ... ok
+test cross_boot_clock_readings_are_rejected ... ok
+test version_vector_merge_is_incremental_max ... ok
+test fixture_adapters_are_injectable_through_trait_objects ... ok
+test version_vector_strict_partial_order_and_concurrent ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\main.rs (F:/XINGTIAN_wt/_targets/main\debug\build\aiwebctl/6674334bc3c2c8e4\out\aiwebctl-6674334bc3c2c8e4.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,17 @@
+[PASS] A-1 cross-tenant drop: target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] A-2 empty context identity: target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] A-3 Unauthorized -> 401: target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] B-1 uncertain effect retry_safe when reconciled: target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] A-4 resume past barrier: target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] C-1 cross-page event order fabricated: target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] C-2 concurrent snapshot diff silently ordered: target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] C-3 stale locator reused after mutation: target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P2-03 clock lease expiry boundary relaxed: target=clock_lease_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P2-04 uncertain effect marked retry_safe: target=effect_journal_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P2-08 sensitive key not redacted: target=audit_trail_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P3-02 A2A terminal states can be escaped: target=a2a_task_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P3-03 stale epoch accepted after handoff: target=handoff_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P3-04 compaction drops pinned items: target=context_budget_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P3-05 stale snapshot reference accepted: target=observation_ref_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+
+Matrix written to tests\results\red_green_matrix.json

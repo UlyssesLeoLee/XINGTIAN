@@ -1,0 +1,6 @@
+=== tampered v1.0 by appending newline; expect validator rc=1 ===
+FAIL: v1.0 catalog SHA-256 mismatch for docs\design\SEC_Negative_Catalog_v1.0.md: expected 3a8f7a735b18af81ddf744505e9eb81aa505753956df6923d78041dc5c518f5d, got 2adb02b56ebdd5b42fc2b7f6fb6ef3b932d1abad6385e32092aad8ebbcfd5b97 (historical file must stay unmodified)
+tampered_rc=1
+=== restored v1.0; expect validator rc=0 ===
+OK: SEC negative catalog v1.2 covers 7 P3 fixtures, 50 scenarios, 66 distinct guard tests, all resolved
+restored_rc=0

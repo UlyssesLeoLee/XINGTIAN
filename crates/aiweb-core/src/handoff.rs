@@ -5,6 +5,8 @@
 //! It performs no I/O, spawns no threads, reads no clock, uses no randomness, touches no
 //! network and touches no filesystem. Passing these tests is an internal semantic-model check
 //! and is **not** a compatibility, safety or security acceptance result.
+//! It is a controlled in-process fixture only and is **not** protocol, browser, sandbox,
+//! storage or network acceptance evidence.
 //!
 //! # Semantic model
 //!
@@ -58,8 +60,8 @@
 //! 5. epoch overflow (`checked_add(1)`) → [`EngineError::ResourceExhausted`]
 //!
 //! On success: `owner = User`, `handoff_reason = Some(reason)`, `epoch += 1`, returns the new
-//! epoch. Every failure leaves `owner`, `epoch`, `handoff_reason`, `finished` and
-//! `handoff_reasons` untouched.
+//! epoch. Every failure leaves `owner`, `epoch`, `finished`, `handoff_reason` and
+//! `user_takeovers` untouched.
 //!
 //! [`HandoffSession::user_takeover`] (user action; needs no epoch):
 //!
@@ -132,6 +134,33 @@ pub struct HandoffSession {
 }
 
 impl HandoffSession {
+    fn ensure_live(&self) -> EngineResult<()> {
+        if self.finished {
+            return Err(EngineError::InvalidTransition);
+        }
+        Ok(())
+    }
+
+    fn ensure_epoch(&self, epoch: u64) -> EngineResult<()> {
+        if epoch != self.epoch {
+            return Err(EngineError::StaleLease);
+        }
+        Ok(())
+    }
+
+    fn ensure_agent_owner(&self) -> EngineResult<()> {
+        if self.owner != ControlOwner::Agent {
+            return Err(EngineError::Unauthorized);
+        }
+        Ok(())
+    }
+
+    fn next_epoch(&self) -> EngineResult<u64> {
+        self.epoch
+            .checked_add(1)
+            .ok_or(EngineError::ResourceExhausted)
+    }
+
     /// Creates a session for `task_id`, owned by the agent at epoch 1, not finished.
     ///
     /// Blank (empty or whitespace-only) `task_id` is
@@ -187,15 +216,9 @@ impl HandoffSession {
     /// `owner != Agent` → `Unauthorized`; blank `action` → `InvalidPrecondition`. On success
     /// returns `Ok(())` without changing state or epoch.
     pub fn agent_step(&mut self, epoch: u64, action: &str) -> EngineResult<()> {
-        if self.finished {
-            return Err(EngineError::InvalidTransition);
-        }
-        if epoch != self.epoch {
-            return Err(EngineError::StaleLease);
-        }
-        if self.owner != ControlOwner::Agent {
-            return Err(EngineError::Unauthorized);
-        }
+        self.ensure_live()?;
+        self.ensure_epoch(epoch)?;
+        self.ensure_agent_owner()?;
         if action.trim().is_empty() {
             return Err(EngineError::InvalidPrecondition);
         }
@@ -209,22 +232,13 @@ impl HandoffSession {
     /// overflow → `ResourceExhausted`. On success sets `owner = User`,
     /// `handoff_reason = Some(reason)`, bumps `epoch` by 1 and returns the new epoch.
     pub fn handoff_to_user(&mut self, epoch: u64, reason: &str) -> EngineResult<u64> {
-        if self.finished {
-            return Err(EngineError::InvalidTransition);
-        }
-        if epoch != self.epoch {
-            return Err(EngineError::StaleLease);
-        }
-        if self.owner != ControlOwner::Agent {
-            return Err(EngineError::Unauthorized);
-        }
+        self.ensure_live()?;
+        self.ensure_epoch(epoch)?;
+        self.ensure_agent_owner()?;
         if reason.trim().is_empty() {
             return Err(EngineError::InvalidPrecondition);
         }
-        let next_epoch = self
-            .epoch
-            .checked_add(1)
-            .ok_or(EngineError::ResourceExhausted)?;
+        let next_epoch = self.next_epoch()?;
         self.owner = ControlOwner::User;
         self.handoff_reason = Some(reason.to_string());
         self.epoch = next_epoch;
@@ -238,16 +252,11 @@ impl HandoffSession {
     /// `handoff_reason = Some("user_takeover")`, bumps `epoch` by 1, increments
     /// `user_takeovers` by 1 and returns the new epoch.
     pub fn user_takeover(&mut self) -> EngineResult<u64> {
-        if self.finished {
-            return Err(EngineError::InvalidTransition);
-        }
+        self.ensure_live()?;
         if self.owner == ControlOwner::User {
             return Err(EngineError::Conflict);
         }
-        let next_epoch = self
-            .epoch
-            .checked_add(1)
-            .ok_or(EngineError::ResourceExhausted)?;
+        let next_epoch = self.next_epoch()?;
         let next_takeovers = self
             .user_takeovers
             .checked_add(1)
@@ -266,16 +275,11 @@ impl HandoffSession {
     /// `handoff_reason = None`, bumps `epoch` by 1 and returns the new epoch, which is the
     /// only epoch the agent may use afterwards.
     pub fn user_release(&mut self) -> EngineResult<u64> {
-        if self.finished {
-            return Err(EngineError::InvalidTransition);
-        }
+        self.ensure_live()?;
         if self.owner != ControlOwner::User {
             return Err(EngineError::InvalidTransition);
         }
-        let next_epoch = self
-            .epoch
-            .checked_add(1)
-            .ok_or(EngineError::ResourceExhausted)?;
+        let next_epoch = self.next_epoch()?;
         self.owner = ControlOwner::Agent;
         self.handoff_reason = None;
         self.epoch = next_epoch;
@@ -287,9 +291,7 @@ impl HandoffSession {
     /// After success every method on this session returns `InvalidTransition` and changes
     /// nothing.
     pub fn finish(&mut self) -> EngineResult<()> {
-        if self.finished {
-            return Err(EngineError::InvalidTransition);
-        }
+        self.ensure_live()?;
         self.finished = true;
         Ok(())
     }

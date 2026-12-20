@@ -4,7 +4,8 @@
 //! persistence, no threads, no clock, no randomness, no filesystem. These tests
 //! are NOT browser, compatibility, security, or A2A protocol acceptance
 //! evidence; they pin the explicit transition table, terminal absorption, and
-//! the argument-before-state check order.
+//! the argument-before-state check order. They are also NOT sandbox, storage
+//! or network acceptance evidence.
 use aiweb_core::a2a_task::{A2aState, A2aTask, TaskBoard};
 use aiweb_core::EngineError;
 

@@ -1,11 +1,14 @@
 # P3 并行执行证据 — A2A / 上下文管理 / 协作语义夹具
 
+- 文档 ID：`AIPWE-EVIDENCE-2026-12-19-P3`
 - 日期：2026-12-19
 - 阶段文档：`docs/WBS_Phase3_v1.0.md`（`AIPWE-WBS-P3-001`，10 个工作包 / 4 道门槛）
 - 索引：`tests/results/wbs_phase3_index.json`
 - 规划提交：`491673d`（P3 计划、索引与校验器、主 WBS 状态回填、ego(lite) 能力对齐备忘录、`run_all.sh` 接入 `validate_wbs_phase3.py`）
 
 > **性质声明**：P3 交付物全部为**受控进程内语义夹具 / 只读文档与工具**。不是 A2A 协议实现，不是浏览器引擎，无 DOM/JS/网络/沙箱/分词器/持久化能力；不构成浏览器兼容、协议一致性、安全验收或竞品对等结论。所有 ADR/DEC 与 LICENSE 决策仍未签署；56 项群组计划测试逐项保持“未执行”；`release_gate.py` 保持 rc=4（BLOCKED）。
+>
+> **诚实修订说明（2026-12-19）**：本文件为 P3 初版批次记录（保留原并行过程、特性提交/合并提交与 15/15 门禁重跑历史）。后续代码评审修订的完整执行元数据（run_id、source SHA、环境 digest、退出码与原始日志）见 `evidence/execution_2026-12-19_p3_review_fix.md`。本文件中的数字（`experience.rs` 单测数、SEC 负例目录 v1.2 场景/守卫数与校验器输出）已按评审修订同步；初版运行未单独落盘原始日志，不补造。
 
 ## 1. 本轮范围与结论
 
@@ -28,7 +31,7 @@
 | 5 | P3-05 | `wp-p3-05-obsref` | `ebafa69` | `e0af7b8` | `observation_ref_regressions` 10 passed |
 | 6 | P3-02 | `wp-p3-02-a2atask` | `c7b6b94` | `c726e36` | `a2a_task_regressions` 8 passed |
 | 7 | P3-06 | `wp-p3-06-pageown` | `d449794` | `6391f69` | `page_ownership_regressions` 10 passed |
-| 8 | P3-08 | `wp-p3-08-seccatalog` | `eee1707` | `bc32f33`；接入 `run_all.sh` `ef8fef1` | `validate_sec_catalog_v12.py` rc=0（49 场景 / 65 守卫） |
+| 8 | P3-08 | `wp-p3-08-seccatalog` | `eee1707` | `bc32f33`；接入 `run_all.sh` `ef8fef1` | `validate_sec_catalog_v12.py` rc=0（50 场景 / 66 守卫，评审修订后基线） |
 | 9 | P3-09 | `wp-p3-09-gate15` | `5952b8d`、`5beb64e` | `fbbab51` | 主工作区独立复跑门禁 15/15，rc=0 |
 | 10 | P3-10 | （规划提交） | `491673d` | — | `validate_wbs_phase3.py` rc=0（研究备忘录未签署） |
 
@@ -42,7 +45,7 @@
 | `context_budget.rs` | P3-04 | 14 | 10 | `compact()` 改为丢弃全部项（含 pinned）→ `red_p3_04_compaction_never_drops_pinned` 红 rc=101 |
 | `observation_ref.rs` | P3-05 | 9 | 10 | `resolve()` 版本相等放宽为 `<=` → `red_p3_05_stale_snapshot_ref_rejected` 红 rc=101 |
 | `page_ownership.rs` | P3-06 | 17 | 10 | 未知来源归 Agent 且不受保护 / 释放不递增 epoch → 对应红测红 rc=101 |
-| `experience.rs` | P3-07 | 10 | 10 | `save` 放行 Failed → `red_p3_07_failed_or_canceled_run_cannot_be_distilled` 红 rc=101 |
+| `experience.rs` | P3-07 | 9 | 10 | `save` 放行 Failed → `red_p3_07_failed_or_canceled_run_cannot_be_distilled` 红 rc=101 |
 | 合计 | — | **70** | **66** | 全部恢复后 rc=0 且 `git diff` 干净 |
 
 统一验证（独立 `CARGO_TARGET_DIR=F:/XINGTIAN_wt/_targets/main`）：
@@ -64,10 +67,10 @@
 
 ## 5. SEC 负例目录 v1.2
 
-- `docs/design/SEC_Negative_Catalog_v1.2.md`（`AIPWE-SEC-CAT-003`，`FIXTURE_COVERAGE_MAP_NOT_SECURITY_ACCEPTANCE`）：7 个 P3 模块各 7 条，共 **49 条场景**；引用去重后 **65 个真实存在的 `red_p3_*` 守卫测试名**（每模块 8–10 个）。
-- `tests/scripts/validate_sec_catalog_v12.py`：只读、仅标准库、不调用 git；主工作区复跑 rc=0，输出 `OK: SEC negative catalog v1.2 covers 7 P3 fixtures, 49 scenarios, 65 distinct guard tests, all resolved`。
+- `docs/design/SEC_Negative_Catalog_v1.2.md`（`AIPWE-SEC-CAT-003`，`FIXTURE_COVERAGE_MAP_NOT_SECURITY_ACCEPTANCE`）：7 个 P3 模块共 **50 条场景**（`observation_ref` 模块 8 条，含新增 P3-SEC-05-08 覆盖 `red_p3_05_pages_are_isolated`；其余模块各 7 条）；引用去重后 **66 个真实存在的 `red_p3_*` 守卫测试名**（`observation_ref` 模块 10 个，其余每模块 8–10 个）；`red_p3_07_duplicate_params_or_steps_rejected` 已重命名为 `red_p3_07_duplicate_params_and_blank_steps_rejected`。
+- `tests/scripts/validate_sec_catalog_v12.py`：只读、仅标准库、不调用 git；对 `SEC_Negative_Catalog_v1.0.md` 与 `v1.1.md` 做整文件 SHA-256 校验（未改），并以完整语义短语校验诚实锚点；主工作区复跑 rc=0，输出 `OK: SEC negative catalog v1.2 covers 7 P3 fixtures, 50 scenarios, 66 distinct guard tests, all resolved`。
 - 负例自检（子代理）：改错一个守卫名 → rc=1 并打印缺失名；恢复后 rc=0。
-- `SEC_Negative_Catalog_v1.0.md`（`AIPWE-SEC-CAT-001`）与 `v1.1.md`（`AIPWE-SEC-CAT-002`）零改动。
+- `SEC_Negative_Catalog_v1.0.md`（`AIPWE-SEC-CAT-001`）与 `v1.1.md`（`AIPWE-SEC-CAT-002`）零改动（整文件 SHA-256 与 `document_id` 均保持）。评审修订后的完整执行元数据见 `evidence/execution_2026-12-19_p3_review_fix.md`。
 
 ## 6. 统一门禁
 

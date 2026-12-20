@@ -24,7 +24,7 @@
       "track": "CONSOLE",
       "parent_wps": ["WP-4.01", "WP-8.03"],
       "scope": "fixture_only",
-      "status": "planned",
+      "status": "fixture_tests_passed",
       "blocking_decisions": ["DEC-10", "ADR-DD-016"],
       "estimate_days": [2, 4],
       "owner_role": "kernel-dev",
@@ -36,7 +36,7 @@
       "track": "CONSOLE",
       "parent_wps": ["WP-4.02", "WP-8.03"],
       "scope": "fixture_only",
-      "status": "planned",
+      "status": "fixture_tests_passed",
       "blocking_decisions": ["DEC-10"],
       "estimate_days": [1, 3],
       "owner_role": "frontend-dev",
@@ -48,7 +48,7 @@
       "track": "GOVERNANCE",
       "parent_wps": ["WP-7.01", "WP-7.03"],
       "scope": "fixture_only",
-      "status": "planned",
+      "status": "fixture_tests_passed",
       "blocking_decisions": ["DEC-12"],
       "estimate_days": [1, 2],
       "owner_role": "security-reviewer",
@@ -60,7 +60,7 @@
       "track": "GOVERNANCE",
       "parent_wps": ["WP-7.01", "WP-1.02"],
       "scope": "fixture_only",
-      "status": "planned",
+      "status": "fixture_tests_passed",
       "blocking_decisions": ["DEC-12"],
       "estimate_days": [1, 2],
       "owner_role": "qa-lead",
@@ -72,7 +72,7 @@
       "track": "GOVERNANCE",
       "parent_wps": ["WP-7.01", "WP-1.02"],
       "scope": "fixture_only",
-      "status": "planned",
+      "status": "delivery_synced",
       "blocking_decisions": ["DEC-12"],
       "estimate_days": [1, 3],
       "owner_role": "qa-lead",
@@ -86,5 +86,5 @@
     {"id": "G-P6-4", "name": "P6 出关评审", "achieved": false, "evidence_file": null}
   ],
   "notes": "P6 extends the localhost fixture console with a scenario workbench. verified_execution.json remains absent; release gate stays BLOCKED; no status implies browser compatibility, headless-browser implementation or security acceptance; real DOM/JS/network/sandbox implementation remains prohibited until P1 gates pass.",
-  "integration_note": "基线提交（2026-12-20）：新增 docs/WBS_Phase6_v1.0.md、wbs_phase6_index.json、validate_wbs_phase6.py 与占位 scenarios.rs。后续 P6-01..P6-05 由独立 worktree/子代理并行实现并逐个合并。所有门槛保持 achieved=false。"
+  "integration_note": "P6 基于计划基线 a222939，由独立 worktree/分支并行实现并逐个合并：P6-01（分支 wp-p6-01，实现 d81b96a，合并 6914961，交付 scenarios.rs 8 场景、api.rs GET /api/scenarios 与 POST /api/run、scenario_runner_regressions 10 测试、console_scenarios_regressions 10 测试）；P6-02（分支 wp-p6-02，实现 0893cb2，合并 ea262af，交付 ui.rs 场景面板扩展与 ui_scenarios_regressions 8 测试）；P6-03（分支 wp-p6-03，实现 4c91720，合并 babe072，交付 SEC 负例目录 v1.4 AIPWE-SEC-CAT-005 3 节 28 场景/28 守卫、validate_sec_catalog_v14.py、run_all.sh 追加 v14 校验行，v1.0..v1.3 整文件 SHA-256 固定未改）；P6-04（分支 wp-p6-04，实现 1b3a0a8，合并 5923bfd，run_red_green_gate.py 支持可选 package 字段并新增变异 #20 unknown scenario→200、#21 unknown invoke command accepted、#22 nosniff 响应头被删、#23 请求大小上限被移除）；P6-05 为本同步交付提交。本 worktree（F:/XINGTIAN_wt/p6-05，分支 wp-p6-05，独立 CARGO_TARGET_DIR=F:/XINGTIAN_wt/targets/p6-05）实测：cargo fmt --all -- --check rc=0；cargo test --workspace --all-targets --quiet rc=0，37 个测试目标合计 667 passed / 0 failed / 2 ignored（2 项 stress 按设计 ignored，非 ST 证据）；cargo clippy --workspace --all-targets -- -D warnings rc=0；13 个离线校验器（validate_traceability、validate_wbs、validate_wbs_phase1..phase6、validate_supply_chain、validate_sec_catalog、validate_sec_catalog_v12/v13/v14）全部 rc=0；release_gate.py rc=4（BLOCKED：无 verified_execution.json）。较 P4 515 → P5 554 → P6 667 的 +113 来自控制台新增测试目标与经 #[path] 引入的模块单测：scenario_runner_regressions 22（10 自身 + 12 scenarios 模块）、console_scenarios_regressions 40（10 自身 + 30 模块）、ui_scenarios_regressions 19（8 自身 + 11 ui 模块）、console_api_regressions 41（11 自身 + 30 模块）、aiweb-console 二进制单测 30（http 7 + scenarios 12 + ui 11）；core 单测保持 265。红绿门禁 23/23（P6-04 在隔离 worktree 实测，矩阵 tests/results/red_green_matrix.json 共 23 条且 all_passed=true，新增 4 项均 red=test_failed rc=101、green=ok rc=0）。布局事实：aiweb-console 无 lib target，cargo test -p aiweb-console --lib 返回 rc=101 属 N/A 而非失败，控制台测试经 --bin aiweb-console 或 --workspace --all-targets 执行。未达成项：G-P6-1..G-P6-4 全部 achieved=false；verified_execution.json 缺失；56 项群组计划保持未执行；ADR/DEC 与 LICENSE 决策未签署；本阶段不宣称浏览器兼容、无头浏览器/DOM/JS 实现、安全验收、沙箱可用或需求覆盖。"
 }

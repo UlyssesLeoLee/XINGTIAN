@@ -3718,5 +3718,40 @@
       "script": "apps/aiweb-console/src/ui.rs",
       "coverage": "仅内嵌页面与回环绑定断言；非浏览器兼容或安全验收；不计入 56 项群组计划"
     }
+  ],
+  "p6_workbench_red_targets": [
+    {
+      "id": "P6-01-SCENARIO-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "8 个受控场景（origin-isolation、ssrf-guard、credential-broker、resource-limits、network-broker、sandbox-admission、handoff、page-ownership）按固定顺序编排既有进程内夹具，每场景至少 6 步且步骤结果与预期一致（含预期 rejected 步骤）",
+      "oracle": "进程内确定性夹具运行器只调用既有 aiweb-core 夹具并返回固定步骤；无网络/文件/时钟/线程/随机数；非浏览器/无头浏览器实现、非安全验收",
+      "evidence": "cargo test -p aiweb-console --test scenario_runner_regressions（10 项自身红测；该目标含 scenarios 模块单测共 22 项）；cargo test --workspace --all-targets --quiet rc=0；见 evidence/execution_2026-12-20_p6_workbench.md",
+      "status": "fixture_red_tests_passed",
+      "script": "apps/aiweb-console/tests/scenario_runner_regressions.rs",
+      "coverage": "仅夹具场景编排与确定性步骤断言；非真实 DOM/JS/网络/沙箱；不计入 56 项群组计划"
+    },
+    {
+      "id": "P6-01-API-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "GET /api/scenarios 与 POST /api/run 契约：返回 8 个场景与步骤结果；未知或缺失场景 400；统一响应头；JSON 转义；超长请求拒绝；既有路由保持不变",
+      "oracle": "进程内 std-only 控制台夹具按文档化契约返回 JSON 与固定响应头；非浏览器兼容、非安全验收",
+      "evidence": "cargo test -p aiweb-console --test console_scenarios_regressions（10 项自身红测；该目标含 API/http/scenarios/ui 模块单测共 40 项）；cargo test --workspace --all-targets --quiet rc=0；见 evidence/execution_2026-12-20_p6_workbench.md",
+      "status": "fixture_red_tests_passed",
+      "script": "apps/aiweb-console/tests/console_scenarios_regressions.rs",
+      "coverage": "仅本地回环控制台 API 层断言；非真实 DOM/JS/网络/沙箱；不计入 56 项群组计划"
+    },
+    {
+      "id": "P6-02-UI-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "内嵌场景面板静态契约：8 个 data-scenario 入口、仅通过 POST /api/run 触发、textContent 渲染、无外部资源、无 eval/innerHTML，且保留 P5 既有命令与边界横幅",
+      "oracle": "内嵌 HTML/JS 文本经静态断言核对；非浏览器渲染、非 DOM/JS 引擎执行、非 WPT 兼容、非安全证据",
+      "evidence": "cargo test -p aiweb-console --test ui_scenarios_regressions（8 项自身红测；该目标含 ui 模块单测共 19 项）；cargo test --workspace --all-targets --quiet rc=0；见 evidence/execution_2026-12-20_p6_workbench.md",
+      "status": "fixture_red_tests_passed",
+      "script": "apps/aiweb-console/tests/ui_scenarios_regressions.rs",
+      "coverage": "仅内嵌场景面板静态契约断言；非真实无头浏览器/浏览器兼容或安全验收；不计入 56 项群组计划"
+    }
   ]
 }

@@ -15,7 +15,8 @@
 //!   fixed per-page, per-document or per-model token constant. Budgets are
 //!   whatever `max_tokens` the caller passes in; nothing here is a statement
 //!   about real model windows or real pages.
-//! - **NOT** browser, security or web-compatibility acceptance evidence, and
+//! - **NOT** protocol, browser, sandbox, storage or network acceptance
+//!   evidence, **NOT** security or web-compatibility acceptance evidence, and
 //!   NOT evidence of parity with any external system. There is no clock, no
 //!   thread, no randomness, no network and no file-system access: every
 //!   result is a pure deterministic function of the inputs.
@@ -65,9 +66,8 @@
 //!   retired-id set and can never be appended again (it yields `Conflict`),
 //!   nor pinned/unpinned (it is unknown to `pin`/`unpin` ->
 //!   `InvalidPrecondition`).
-//! - `compact()` returns `EngineResult` only for API consistency; this
-//!   fixture has no failure path inside compaction and currently always
-//!   returns `Ok(report)`.
+//! - `compact()` is infallible and returns [`CompactionReport`] directly; it
+//!   has no failure path inside compaction.
 //!
 //! # Pin / unpin semantics
 //!
@@ -238,17 +238,25 @@ impl ContextLedger {
         &self.items
     }
 
-    /// Mark a live item as pinned so compaction can never drop it. Unknown or
-    /// empty ids (including retired ids) -> `InvalidPrecondition`. Pinning an
-    /// already-pinned item is an idempotent `Ok(())`.
-    pub fn pin(&mut self, id: &str) -> EngineResult<()> {
+    /// Shared implementation of `pin` / `unpin`: finds a live item by id and
+    /// sets its `pinned` flag. Unknown, empty or retired ids are not live, so
+    /// they yield `InvalidPrecondition`; setting an already-held value is a
+    /// no-op.
+    fn set_pinned(&mut self, id: &str, pinned: bool) -> EngineResult<()> {
         let item = self
             .items
             .iter_mut()
             .find(|item| item.id.as_str() == id)
             .ok_or(EngineError::InvalidPrecondition)?;
-        item.pinned = true;
+        item.pinned = pinned;
         Ok(())
+    }
+
+    /// Mark a live item as pinned so compaction can never drop it. Unknown or
+    /// empty ids (including retired ids) -> `InvalidPrecondition`. Pinning an
+    /// already-pinned item is an idempotent `Ok(())`.
+    pub fn pin(&mut self, id: &str) -> EngineResult<()> {
+        self.set_pinned(id, true)
     }
 
     /// Clear the pinned flag of a live item so the next compaction may drop
@@ -256,22 +264,15 @@ impl ContextLedger {
     /// `InvalidPrecondition`. Unpinning an already-unpinned item is an
     /// idempotent `Ok(())`.
     pub fn unpin(&mut self, id: &str) -> EngineResult<()> {
-        let item = self
-            .items
-            .iter_mut()
-            .find(|item| item.id.as_str() == id)
-            .ok_or(EngineError::InvalidPrecondition)?;
-        item.pinned = false;
-        Ok(())
+        self.set_pinned(id, false)
     }
 
     /// Explicitly compact the ledger: drop every unpinned item (of any
     /// [`ContextKind`]), keep every pinned item, and report exactly what was
-    /// dropped and what was preserved. Pure in-memory and deterministic.
-    /// Currently never returns `Err`; the `EngineResult` wrapper is for API
-    /// consistency. Repeating `compact()` is a no-op with an empty
+    /// dropped and what was preserved. Pure in-memory, deterministic and
+    /// infallible. Repeating `compact()` is a no-op with an empty
     /// `dropped_ids` and `tokens_before == tokens_after`.
-    pub fn compact(&mut self) -> EngineResult<CompactionReport> {
+    pub fn compact(&mut self) -> CompactionReport {
         let tokens_before = self.used_tokens();
         let previous = std::mem::take(&mut self.items);
         let mut kept: Vec<ContextItem> = Vec::with_capacity(previous.len());
@@ -290,12 +291,12 @@ impl ContextLedger {
 
         self.items = kept;
         let tokens_after = self.used_tokens();
-        Ok(CompactionReport {
+        CompactionReport {
             dropped_ids,
             preserved_pinned,
             tokens_before,
             tokens_after,
-        })
+        }
     }
 }
 
@@ -376,7 +377,7 @@ mod tests {
             .unwrap();
         ledger.pin("keep").unwrap();
 
-        let report = ledger.compact().unwrap();
+        let report = ledger.compact();
         assert_eq!(report.dropped_ids, vec!["drop".to_string()]);
         assert_eq!(report.preserved_pinned, vec!["keep".to_string()]);
         assert_eq!(report.tokens_before, 18);
@@ -399,7 +400,7 @@ mod tests {
         ledger.unpin("item").unwrap();
         assert!(!ledger.items()[0].pinned());
 
-        let report = ledger.compact().unwrap();
+        let report = ledger.compact();
         assert_eq!(report.dropped_ids, vec!["item".to_string()]);
         assert!(report.preserved_pinned.is_empty());
         assert_eq!(report.tokens_before, 9);
@@ -429,7 +430,7 @@ mod tests {
                 .unwrap();
         }
 
-        let report = ledger.compact().unwrap();
+        let report = ledger.compact();
         assert_eq!(report.dropped_ids.len(), kinds.len());
         assert_eq!(report.preserved_pinned.len(), kinds.len());
         assert_eq!(ledger.len(), kinds.len());
@@ -449,7 +450,7 @@ mod tests {
     #[test]
     fn compacting_empty_ledger_is_empty_no_op() {
         let mut ledger = ContextLedger::new(10).unwrap();
-        let report = ledger.compact().unwrap();
+        let report = ledger.compact();
         assert!(report.is_empty());
         assert!(report.dropped_ids.is_empty());
         assert!(report.preserved_pinned.is_empty());
@@ -464,7 +465,7 @@ mod tests {
         ledger
             .append("gone", ContextKind::Observation, 4, "drop me", false)
             .unwrap();
-        ledger.compact().unwrap();
+        ledger.compact();
 
         assert_eq!(
             ledger.append("gone", ContextKind::Task, 1, "new body", true),
@@ -494,7 +495,7 @@ mod tests {
             .unwrap();
         let before_ids = ["a", "b", "c", "d"];
 
-        let report = ledger.compact().unwrap();
+        let report = ledger.compact();
         assert_eq!(report.dropped_ids, vec!["b".to_string(), "d".to_string()]);
         assert_eq!(
             report.preserved_pinned,

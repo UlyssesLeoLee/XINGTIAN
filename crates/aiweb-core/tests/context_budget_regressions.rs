@@ -83,7 +83,7 @@ fn red_p3_04_over_budget_append_rejected_without_mutation() {
     // Rejection must not retire the rejected id: once there is room again
     // (after an explicit compaction) a fresh id works, and the rejected id
     // was never recorded as live or retired.
-    let report = ledger.compact().unwrap();
+    let report = ledger.compact();
     assert_eq!(report.dropped_ids, vec!["a".to_string()]);
     assert!(ledger.is_empty());
     ledger
@@ -111,7 +111,7 @@ fn red_p3_04_compaction_never_drops_pinned() {
         loose_ids.push(loose_id);
     }
 
-    let report = ledger.compact().unwrap();
+    let report = ledger.compact();
 
     assert_eq!(report.preserved_pinned, pinned_ids);
     assert_eq!(report.dropped_ids, loose_ids);
@@ -131,7 +131,7 @@ fn red_p3_04_compaction_never_drops_pinned() {
     assert_eq!(ledger.used_tokens(), 60);
 
     // Compacting again still keeps every pinned item.
-    let again = ledger.compact().unwrap();
+    let again = ledger.compact();
     assert!(again.dropped_ids.is_empty());
     assert_eq!(again.preserved_pinned, pinned_ids);
     assert_eq!(snapshot_ids(&ledger), pinned_ids);
@@ -162,7 +162,7 @@ fn red_p3_04_compaction_report_lists_every_dropped_item() {
     let pre_ids = snapshot_ids(&ledger);
     assert_eq!(pre_ids.len(), 6);
 
-    let report = ledger.compact().unwrap();
+    let report = ledger.compact();
 
     assert_eq!(
         report.dropped_ids,
@@ -209,7 +209,7 @@ fn red_p3_04_compaction_is_idempotent() {
         .append("d2", ContextKind::Observation, 9, "also droppable", false)
         .unwrap();
 
-    let first = ledger.compact().unwrap();
+    let first = ledger.compact();
     assert_eq!(first.dropped_ids, vec!["d1".to_string(), "d2".to_string()]);
     assert_eq!(
         first.preserved_pinned,
@@ -219,7 +219,7 @@ fn red_p3_04_compaction_is_idempotent() {
     assert_eq!(first.tokens_after, 12);
 
     let after_first = ledger.clone();
-    let second = ledger.compact().unwrap();
+    let second = ledger.compact();
     assert!(second.dropped_ids.is_empty());
     assert!(second.is_empty());
     assert_eq!(second.preserved_pinned, first.preserved_pinned);
@@ -227,7 +227,7 @@ fn red_p3_04_compaction_is_idempotent() {
     assert_eq!(second.tokens_after, first.tokens_after);
     assert_eq!(ledger, after_first);
 
-    let third = ledger.compact().unwrap();
+    let third = ledger.compact();
     assert!(third.dropped_ids.is_empty());
     assert_eq!(third.tokens_before, third.tokens_after);
     assert_eq!(ledger, after_first);
@@ -310,7 +310,7 @@ fn red_p3_04_budget_never_exceeded_after_operations() {
 
         if step % 11 == 10 {
             let pre_count = ledger.len();
-            let report = ledger.compact().unwrap();
+            let report = ledger.compact();
             assert_eq!(
                 report.dropped_ids.len() + report.preserved_pinned.len(),
                 pre_count
@@ -380,7 +380,7 @@ fn red_p3_04_pin_unpin_behavior_and_unknown_id() {
     ledger.unpin("loose").unwrap();
     assert!(!ledger.items()[1].pinned());
 
-    let report = ledger.compact().unwrap();
+    let report = ledger.compact();
     assert_eq!(report.dropped_ids, vec!["loose".to_string()]);
     assert_eq!(report.preserved_pinned, vec!["keep".to_string()]);
     assert_eq!(snapshot_ids(&ledger), vec!["keep".to_string()]);
@@ -391,7 +391,7 @@ fn red_p3_04_pin_unpin_behavior_and_unknown_id() {
 
     // Unpinning the pinned item makes it droppable.
     ledger.unpin("keep").unwrap();
-    let second = ledger.compact().unwrap();
+    let second = ledger.compact();
     assert_eq!(second.dropped_ids, vec!["keep".to_string()]);
     assert!(second.preserved_pinned.is_empty());
     assert!(ledger.is_empty());
@@ -470,7 +470,7 @@ fn red_p3_04_retired_id_cannot_be_reused_after_compaction() {
         .append("stay", ContextKind::System, 2, "pinned", true)
         .unwrap();
 
-    let report = ledger.compact().unwrap();
+    let report = ledger.compact();
     assert_eq!(report.dropped_ids, vec!["temp".to_string()]);
     assert_eq!(report.preserved_pinned, vec!["stay".to_string()]);
 

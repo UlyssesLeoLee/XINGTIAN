@@ -136,3 +136,16 @@ P7-01..P7-04 由独立 worktree/分支并行实现并按序合并到 `dev`，P7-
 
 测试计数演进：P4 515 → P5 554 → P6 667 → P7 **823**（较 P6 +156，来自 3 个新红测目标及 `session.rs` 模块单测与既有控制台测试目标的模块单测增量）。主工作区独立复跑结果与 P7-05 隔离 worktree 实测一致，无冲突或回归。
 
+### 8.1 主工作区实机验证（P7 控制台，`127.0.0.1:8787`）
+
+在 HEAD `b934c2c` 启动 `cargo run -p aiweb-console`（`CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target`）后对本地回环端点实测：
+
+- `GET /api/health` → `{"status":"ok","engine":"fixture-console","acceptance":"fixture_only"}`。
+- `POST /api/run-batch {"all":true}` → HTTP 200，`ok:true`、`batch_id:"batch-1"`、`count:8`，8 个场景 id 顺序与清单一致且全部 `ok:true`。
+- `GET /api/runs` → 1 条 `kind:"batch"` 记录：`seq:1`、`scenario:"__batch__"`、`step_count:77`、`rejected_count:38`、`unexpected_count:0`。
+- `GET /api/report` → `fixture_only:true`、`acceptance:"fixture_only"`、`total_runs:1`、`passed_runs:1`、`step_total:77`、`expected_rejected_total:38`、`unexpected_total:0`，`boundary` 明确“进程内存、重启即丢失、非持久化审计证据 / in-process memory only, lost on restart, NOT durable audit evidence”。
+- `POST /api/run-batch {"scenarios":["origin-isolation","nope"]}` → HTTP 400 `{"ok":false,"error":"unknown_scenario"}`（整批拒绝，不部分执行）。
+- `POST /api/reset {}` → `{"ok":true,"reset":true}`，随后 `GET /api/runs` 返回 `[]`。
+- `GET /` → 内嵌页面包含 `btn-run-batch`、`btn-runs`、`btn-report`、`btn-reset` 四个 P7 按钮及 8 个 `data-scenario` 场景按钮，端点区列出 `/api/run-batch`。
+
+上述仅为进程内夹具的本地回环调用与展示，不构成浏览器兼容、安全验收、持久化审计或沙箱可用证明。

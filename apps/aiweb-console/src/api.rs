@@ -5,6 +5,7 @@
 
 use crate::http::{json_escape, parse_request, Response};
 use crate::scenarios;
+use crate::session;
 use aiweb_core::action::FixturePage;
 use aiweb_core::action_status::ActionStatus;
 use aiweb_core::capability_manifest::CapabilityManifest;
@@ -52,6 +53,10 @@ pub fn handle_request(raw: &str) -> Response {
         ("POST", "/api/invoke") => invoke(&request.body),
         ("GET", "/api/scenarios") => scenarios_list_json(),
         ("POST", "/api/run") => run_scenario_route(&request.body),
+        ("POST", "/api/run-batch") => run_batch_route(&request.body),
+        ("GET", "/api/runs") => runs_json(),
+        ("GET", "/api/report") => report_json(),
+        ("POST", "/api/reset") => reset_route(),
         _ => error_response(404, "Not Found", "not_found"),
     }
 }
@@ -97,6 +102,7 @@ fn run_scenario_route(body: &str) -> Response {
     let Some(result) = scenarios::run_scenario(&scenario) else {
         return error_response(400, "Bad Request", "unknown_scenario");
     };
+    session::record_single(&result);
     let steps: Vec<String> = result
         .steps
         .iter()
@@ -153,22 +159,19 @@ fn parse_command(body: &str) -> Option<String> {
     None
 }
 
-fn parse_string_field(body: &str, key: &str) -> Option<String> {
-    let quoted_key = format!("\"{key}\"");
-    let mut rest = &body[body.find(&quoted_key)? + quoted_key.len()..];
-    rest = rest.trim_start().strip_prefix(':')?.trim_start();
-    rest = rest.strip_prefix('"')?;
+fn parse_json_string(rest: &str) -> Option<(String, &str)> {
+    let rest = rest.strip_prefix('"')?;
     let mut out = String::new();
-    let mut chars = rest.chars();
-    while let Some(c) = chars.next() {
+    let mut chars = rest.char_indices();
+    while let Some((idx, c)) = chars.next() {
         match c {
             '"' => {
                 if out.is_empty() {
                     return None;
                 }
-                return Some(out);
+                return Some((out, &rest[idx + 1..]));
             }
-            '\\' => match chars.next()? {
+            '\\' => match chars.next()?.1 {
                 '"' => out.push('"'),
                 '\\' => out.push('\\'),
                 'n' => out.push('\n'),
@@ -181,6 +184,172 @@ fn parse_string_field(body: &str, key: &str) -> Option<String> {
         }
     }
     None
+}
+
+fn parse_string_field(body: &str, key: &str) -> Option<String> {
+    let quoted_key = format!("\"{key}\"");
+    let mut rest = &body[body.find(&quoted_key)? + quoted_key.len()..];
+    rest = rest.trim_start().strip_prefix(':')?.trim_start();
+    parse_json_string(rest).map(|(value, _)| value)
+}
+
+fn valid_array_tail(after_close: &str) -> bool {
+    let tail = after_close.trim();
+    if tail.is_empty() || tail == "}" {
+        return true;
+    }
+    if let Some(rest) = tail.strip_prefix(',') {
+        let rest = rest.trim_start();
+        return rest.starts_with('"') && rest.contains(':');
+    }
+    false
+}
+
+fn parse_string_array_field(body: &str, key: &str) -> Option<Vec<String>> {
+    let quoted_key = format!("\"{key}\"");
+    let mut rest = &body[body.find(&quoted_key)? + quoted_key.len()..];
+    rest = rest
+        .trim_start()
+        .strip_prefix(':')?
+        .trim_start()
+        .strip_prefix('[')?;
+    let mut items = Vec::new();
+    let mut expect_item = true;
+    loop {
+        rest = rest.trim_start();
+        if let Some(after_close) = rest.strip_prefix(']') {
+            if !valid_array_tail(after_close) || (!items.is_empty() && expect_item) {
+                return None;
+            }
+            return Some(items);
+        }
+        if !expect_item {
+            rest = rest.strip_prefix(',')?;
+            expect_item = true;
+            continue;
+        }
+        let (item, tail) = parse_json_string(rest)?;
+        items.push(item);
+        rest = tail;
+        expect_item = false;
+    }
+}
+
+fn parse_bool_field(body: &str, key: &str) -> Option<bool> {
+    let quoted_key = format!("\"{key}\"");
+    let mut rest = &body[body.find(&quoted_key)? + quoted_key.len()..];
+    rest = rest.trim_start().strip_prefix(':')?.trim_start();
+    for (literal, value) in [("true", true), ("false", false)] {
+        if let Some(after) = rest.strip_prefix(literal) {
+            let after = after.trim_start();
+            if after.is_empty() || after.starts_with(',') || after.starts_with('}') {
+                return Some(value);
+            }
+        }
+    }
+    None
+}
+
+fn scenario_entry_json(result: &scenarios::ScenarioResult) -> String {
+    let steps: Vec<String> = result
+        .steps
+        .iter()
+        .map(|step| {
+            format!(
+                "{{\"step\":\"{}\",\"expected\":\"{}\",\"outcome\":\"{}\",\"detail\":\"{}\"}}",
+                json_escape(&step.step),
+                json_escape(step.expected),
+                json_escape(step.outcome),
+                json_escape(&step.detail)
+            )
+        })
+        .collect();
+    format!(
+        "{{\"scenario\":\"{}\",\"title\":\"{}\",\"ok\":{},\"steps\":[{}]}}",
+        json_escape(&result.scenario),
+        json_escape(&result.title),
+        result.all_expected,
+        steps.join(",")
+    )
+}
+
+fn run_record_json(record: &session::RunRecord) -> String {
+    format!(
+        "{{\"seq\":{},\"kind\":\"{}\",\"scenario\":\"{}\",\"ok\":{},\"step_count\":{},\"rejected_count\":{},\"unexpected_count\":{}}}",
+        record.seq,
+        json_escape(record.kind),
+        json_escape(&record.scenario),
+        record.ok,
+        record.step_count,
+        record.rejected_count,
+        record.unexpected_count
+    )
+}
+
+fn run_batch_route(body: &str) -> Response {
+    let ids = if parse_bool_field(body, "all") == Some(true) {
+        scenarios::scenario_ids()
+            .iter()
+            .map(|id| (*id).to_string())
+            .collect()
+    } else {
+        let Some(ids) = parse_string_array_field(body, "scenarios") else {
+            return error_response(400, "Bad Request", "invalid_scenario");
+        };
+        ids
+    };
+    let ids = match session::validate_batch_ids(&ids) {
+        Ok(ids) => ids,
+        Err(code) => return error_response(400, "Bad Request", code),
+    };
+    let mut results = Vec::with_capacity(ids.len());
+    for id in &ids {
+        if let Some(result) = scenarios::run_scenario(id) {
+            results.push(result);
+        }
+    }
+    let record = session::record_batch(&results);
+    let entries: Vec<String> = results.iter().map(scenario_entry_json).collect();
+    json_response(
+        200,
+        "OK",
+        format!(
+            "{{\"ok\":true,\"batch_id\":\"batch-{}\",\"count\":{},\"results\":[{}]}}",
+            record.seq,
+            results.len(),
+            entries.join(",")
+        ),
+    )
+}
+
+fn runs_json() -> Response {
+    let entries: Vec<String> = session::records().iter().map(run_record_json).collect();
+    json_response(200, "OK", format!("[{}]", entries.join(",")))
+}
+
+fn report_json() -> Response {
+    let report = session::report();
+    let entries: Vec<String> = report.records.iter().map(run_record_json).collect();
+    json_response(
+        200,
+        "OK",
+        format!(
+            r#"{{"fixture_only":true,"acceptance":"{}","boundary":"{}","total_runs":{},"passed_runs":{},"step_total":{},"expected_rejected_total":{},"unexpected_total":{},"records":[{}]}}"#,
+            json_escape(report.acceptance),
+            json_escape(report.boundary),
+            report.total_runs,
+            report.passed_runs,
+            report.step_total,
+            report.expected_rejected_total,
+            report.unexpected_total,
+            entries.join(",")
+        ),
+    )
+}
+
+fn reset_route() -> Response {
+    session::reset();
+    json_response(200, "OK", "{\"ok\":true,\"reset\":true}".into())
 }
 
 fn invoke(body: &str) -> Response {

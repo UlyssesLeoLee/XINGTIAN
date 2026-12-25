@@ -12,6 +12,8 @@ mod api;
 mod http;
 #[path = "../src/scenarios.rs"]
 mod scenarios;
+#[path = "../src/session.rs"]
+mod session;
 #[path = "../src/ui.rs"]
 mod ui;
 

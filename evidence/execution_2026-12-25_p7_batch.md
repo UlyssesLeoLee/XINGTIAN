@@ -4,11 +4,11 @@
 - **日期**: 2026-12-25
 - **计划基线**: `377c3650ae084042d403bec6ccaeb0a0ba9b8a93`（`plan: add Phase 7 batch console baseline`）
 - **源 SHA（本 worktree 基线）**: `b4151e11cf460331ab1a2b10b1f7576fb5c37aac`（`merge P7-04 red-green gate 27 into dev`，已含 P7-01..P7-04 全部合并）
-- **最终 SHA（本同步提交）**: 本同步提交（`docs: sync P7 batch console delivery and evidence`，见 `git log`；由主会话合并到 `dev` 的最终 SHA 亦由主会话补充）
-- **隔离 worktree**: `F:/XINGTIAN_wt/p7-05`，分支 `wp-p7-05`（基于 `b4151e1`，未 rebase / 未 merge）
+- **最终 SHA（P7 合并提交）**: `f8e7568f67efc2d5f7908e1a79a533b649173342`（`merge P7-05 delivery sync into dev`；本文件后续补充提交见 `git log`）
+- **隔离 worktree**: `F:/XINGTIAN_wt/p7-05`，分支 `wp-p7-05`（基于 `b4151e1`，已 rebase 到 `dev` 并 `--no-ff` 合并为 `f8e7568`，临时 worktree 已清理）
 - **独立 CARGO_TARGET_DIR**: `F:/XINGTIAN_wt/targets/p7-05`
 - **工具链**: cargo 1.100.1 / rustc 1.100.1 / Python 3.13.14
-- **说明**：本文件只记录真实执行的命令、退出码与计数，不编造日志；本 worktree 的验证独立复跑，不采信子代理自报。**主工作区最终 HEAD 的独立复跑（含 `run_red_green_gate.py`、`run_all.sh`）由主会话另行补充**，本 worktree 未重复运行这两项以避免共享路径 `F:/XINGTIAN_wt/mutation` 并发冲突。
+- **说明**：本文件只记录真实执行的命令、退出码与计数，不编造日志；本 worktree 的验证独立复跑，不采信子代理自报。本 worktree 未重复运行 `run_red_green_gate.py` 与 `run_all.sh`（避免共享路径 `F:/XINGTIAN_wt/mutation` 并发冲突）；主工作区最终 HEAD 的独立复跑（含两项）见第 8 节。
 - **状态语义**：“交付/通过”仅表示交付物存在且可复现执行，不等于浏览器兼容、无头浏览器实现、安全验收、OS 沙箱可用、持久化审计、需求覆盖或门禁达成。
 
 ## 1. 并行 worktree、分支、提交与合并
@@ -21,7 +21,7 @@ P7-01..P7-04 由独立 worktree/分支并行实现并按序合并到 `dev`，P7-
 | P7-02 | `wp-p7-02` | `5ba85ffb32c5cb8ad5445616a86dd2e1d3667905` | `d2917f34dd140b04cf40b766b93cfc22177099a6` | `apps/aiweb-console/src/ui.rs` 批量与会话面板扩展、`tests/ui_batch_regressions.rs`（8 红测） |
 | P7-03 | `wp-p7-03` | `d2a89ffacab11941f7f577c46ff93607ed8cdbab` | `3aab3e89ffd170d46c891e4eadfca036237abfb2` | `docs/design/SEC_Negative_Catalog_v1.5.md`（AIPWE-SEC-CAT-006，v1.5.0，3 节 24 场景 / 24 守卫）、`tests/scripts/validate_sec_catalog_v15.py`，`run_all.sh` 追加 v15 校验行；v1.0..v1.4 整文件 SHA-256 固定未改 |
 | P7-04 | `wp-p7-04` | `5237061171af58055dcbe2ceed07d83364cf1f66` | `b4151e11cf460331ab1a2b10b1f7576fb5c37aac` | `tests/scripts/run_red_green_gate.py` 新增 4 项控制台变异（#24..#27），红绿门禁 23→27 |
-| P7-05 | `wp-p7-05` | 本同步提交（见 `git log`） | 待主会话合并 | `docs/WBS_Phase7_v1.0.md`、`tests/results/wbs_phase7_index.json`、`tests/results/test_registry.json`、`README.md`、`README.zh-CN.md`、`evidence/execution_2026-12-25_p7_batch.md` |
+| P7-05 | `wp-p7-05` | `78f1381f23d568ff37d767f67614e248b7ae7e19` | `f8e7568f67efc2d5f7908e1a79a533b649173342` | `docs/WBS_Phase7_v1.0.md`、`tests/results/wbs_phase7_index.json`、`tests/results/test_registry.json`、`README.md`、`README.zh-CN.md`、`evidence/execution_2026-12-25_p7_batch.md` |
 
 合并顺序：`bd50018`（P7-01）→ `d2917f3`（P7-02）→ `3aab3e8`（P7-03）→ `b4151e1`（P7-04）。
 
@@ -94,7 +94,7 @@ P7-01..P7-04 由独立 worktree/分支并行实现并按序合并到 `dev`，P7-
 ## 5. 红绿门禁 23→27（27/27）
 
 - `tests/results/red_green_matrix.json`：**27 条**变异，`all_passed=true`。
-- **27/27 红→绿由 P7-04 在隔离 worktree 实测**；本 worktree 未重复运行 `run_red_green_gate.py`，避免与共享路径 `F:/XINGTIAN_wt/mutation` 并发冲突。
+- **27/27 红→绿由 P7-04 在隔离 worktree 实测，并在主工作区 HEAD `f8e7568` 独立复跑确认**（见第 8 节）；本 worktree 未重复运行 `run_red_green_gate.py`，避免与共享路径 `F:/XINGTIAN_wt/mutation` 并发冲突。
 - P7-04 新增 4 项变异（均 `package=aiweb-console`、`test_target=console_batch_regressions`，red=`test_failed` rc=101、green=`ok` rc=0）：
 
 | # | 变异 | 守卫测试 |
@@ -119,3 +119,20 @@ P7-01..P7-04 由独立 worktree/分支并行实现并按序合并到 `dev`，P7-
 - 控制台仅监听 `127.0.0.1`，不发起出站连接，不读写文件系统，不引入第三方 crate；批量只编排既有 `aiweb-core` 夹具，不新增安全语义。
 - 会话记录仅驻留进程内存、进程重启即丢失、有界淘汰 64、seq 不复用，**不是持久化审计证据**。
 - **红线**：本次交付是本地回环夹具控制台的批量调用与展示层，**不是**真实浏览器 / 无头浏览器 / DOM / JS 引擎 / OS 沙箱 / 网络实现，**不构成**浏览器兼容证据、安全验收、持久化审计或沙箱可用证明。测试通过、15 个校验器 rc=0 与 27/27 门禁均不得写成任何门槛达成，也不得替代真实 Linux 沙箱执行证据。
+
+## 8. 主工作区独立复跑记录（合并后 HEAD `f8e7568`）
+
+主工作区 `F:/XINGTIAN`、`CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target`，在 P7-05 合并后的 HEAD `f8e7568f67efc2d5f7908e1a79a533b649173342` 上独立复跑全部质量门，不采信子代理自报。原始日志：`evidence/logs/2026-12-25_p7_main_verify.log`、`evidence/logs/2026-12-25_p7_test_full.log`、`evidence/logs/2026-12-25_p7_gate.log`、`evidence/logs/2026-12-25_p7_runall.log`。
+
+| 检查 | 结果 |
+| --- | --- |
+| `cargo fmt --all -- --check` | rc=0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | rc=0 |
+| `cargo test --workspace --all-targets --quiet` | rc=0；40 个测试目标合计 **823 passed / 0 failed / 2 ignored**（2 项 stress 按设计 ignored，非 ST 证据） |
+| 15 个离线校验器（traceability、WBS 主、phase1..phase7、supply_chain、SEC v1.0/v1.2/v1.3/v1.4/v1.5） | 全部 rc=0 |
+| `python3 tests/scripts/run_red_green_gate.py` | rc=0，**27/27 PASS**（红 rc=101 `test_failed`、绿 rc=0 `ok`；矩阵 `tests/results/red_green_matrix.json` 27 条且 `all_passed=true`） |
+| `bash tests/scripts/run_all.sh` | rc=0（Chromium oracle 默认跳过，非原生兼容结论） |
+| `python3 tests/scripts/release_gate.py` | rc=4（BLOCKED：无 `verified_execution.json`） |
+
+测试计数演进：P4 515 → P5 554 → P6 667 → P7 **823**（较 P6 +156，来自 3 个新红测目标及 `session.rs` 模块单测与既有控制台测试目标的模块单测增量）。主工作区独立复跑结果与 P7-05 隔离 worktree 实测一致，无冲突或回归。
+

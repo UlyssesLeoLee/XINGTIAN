@@ -400,8 +400,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -440,7 +440,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },
@@ -448,6 +448,86 @@
       "defect": "console request-size cap removed",
       "guard_test": "red_p6_01_api_oversized_request_rejected",
       "test_target": "console_scenarios_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P7-01 unknown batch scenario accepted",
+      "guard_test": "red_p7_01_api_batch_unknown_scenario_400",
+      "test_target": "console_batch_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P7-01 report drops fixture-only boundary flag",
+      "guard_test": "red_p7_01_api_runs_and_report_shape",
+      "test_target": "console_batch_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P7-01 session reset is a no-op",
+      "guard_test": "red_p7_01_api_reset_clears_records",
+      "test_target": "console_batch_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P7-01 single run not appended to session log",
+      "guard_test": "red_p7_01_api_run_appends_record",
+      "test_target": "console_batch_regressions",
       "package": "aiweb-console",
       "green_baseline_rc": 0,
       "red_mutant_rc": 101,

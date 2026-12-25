@@ -42,7 +42,9 @@ body {
 main { max-width: 980px; margin: 0 auto; padding: 18px; }
 h1 { margin: 0 0 8px; font-size: 1.55rem; }
 h2 { margin: 0 0 12px; font-size: 1.1rem; color: #9ecbff; }
+h3 { margin: 0 0 8px; font-size: .98rem; color: #9ecbff; }
 p { line-height: 1.6; color: #c9d1d9; }
+.log-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
 .panel {
   margin: 14px 0;
   padding: 14px;
@@ -79,6 +81,22 @@ code { padding: 2px 6px; border-radius: 5px; background: #0d1424; color: #a5d6ff
 pre#output {
   min-height: 320px;
   max-height: 52vh;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  background: #070b14;
+  color: #d6e4ff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+pre#runs, pre#report {
+  min-height: 120px;
+  max-height: 40vh;
   overflow: auto;
   margin: 0;
   padding: 12px;
@@ -163,6 +181,30 @@ footer#status {
     <div id="steps" class="steps"><p class="hint">尚未运行场景 / no scenario run yet。</p></div>
   </section>
 
+  <section class="panel" id="batch-panel">
+    <h2>批量与会话记录 / Batch &amp; session log</h2>
+    <p class="hint">批量只编排既有夹具，不构成安全验收、不加载真实网页。</p>
+    <p class="hint">Batch only orchestrates existing fixtures; not security acceptance, and no real page is loaded.</p>
+    <p class="hint">会话记录仅驻留进程内存，进程重启即丢失，不是持久化审计证据（非持久化审计证据）。</p>
+    <p class="hint">Session records live in process memory only and are lost on process restart; they are not persistent audit evidence.</p>
+    <div class="buttons">
+      <button id="btn-run-batch" type="button" data-batch-action="run-batch">Run all scenarios</button>
+      <button id="btn-runs" type="button" data-batch-action="runs">Runs</button>
+      <button id="btn-report" type="button" data-batch-action="report">Report</button>
+      <button id="btn-reset" type="button" data-batch-action="reset">Reset</button>
+    </div>
+    <div class="log-grid">
+      <div>
+        <h3>运行记录 / Runs</h3>
+        <pre id="runs">no runs yet / 暂无运行记录</pre>
+      </div>
+      <div>
+        <h3>批量报告 / Report</h3>
+        <pre id="report">no report yet / 暂无报告</pre>
+      </div>
+    </div>
+  </section>
+
   <section class="panel">
     <h2>JSON 输出</h2>
     <pre id="output">fixture console ready
@@ -172,20 +214,23 @@ footer#status {
 
   <section class="panel">
     <h2>本地端点</h2>
-    <p class="endpoints"><code>GET /</code> <code>GET /api/health</code> <code>GET /api/capabilities</code> <code>POST /api/invoke</code> <code>GET /api/scenarios</code> <code>POST /api/run</code></p>
+    <p class="endpoints"><code>GET /</code> <code>GET /api/health</code> <code>GET /api/capabilities</code> <code>POST /api/invoke</code> <code>GET /api/scenarios</code> <code>POST /api/run</code> <code>POST /api/run-batch</code> <code>GET /api/runs</code> <code>GET /api/report</code> <code>POST /api/reset</code></p>
   </section>
 </main>
 <footer id="status" role="status" aria-live="polite">HTTP 状态：idle</footer>
 <script>
 (function () {
   'use strict';
-  var ENDPOINTS = ['/', '/api/health', '/api/capabilities', '/api/invoke', '/api/scenarios', '/api/run'];
+  var ENDPOINTS = ['/', '/api/health', '/api/capabilities', '/api/invoke', '/api/scenarios', '/api/run', '/api/run-batch', '/api/runs', '/api/report', '/api/reset'];
+  var BATCH_ENDPOINTS = ['/api/run-batch', '/api/runs', '/api/report', '/api/reset'];
   var ALLOWED = ['capabilities', 'demo', 'task-demo', 'status-demo'];
   var SCENARIOS = ['origin-isolation', 'ssrf-guard', 'credential-broker', 'resource-limits', 'network-broker', 'sandbox-admission', 'handoff', 'page-ownership'];
   var output = document.getElementById('output');
   var status = document.getElementById('status');
   var input = document.getElementById('command');
   var stepsContainer = document.getElementById('steps');
+  var runs = document.getElementById('runs');
+  var report = document.getElementById('report');
 
   function setStatus(text) {
     status.textContent = 'HTTP 状态：' + text;
@@ -371,6 +416,70 @@ footer#status {
     }
   }
 
+  async function runBatch(body) {
+    setStatus('Batch requesting');
+    try {
+      var response = await fetch('/api/run-batch', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: body
+      });
+      var data = await readBody(response);
+      render(data);
+      setStatus('Batch -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      output.textContent = String(err);
+      setStatus('Batch request failed');
+    }
+  }
+
+  async function loadRuns() {
+    setStatus('Runs requesting');
+    try {
+      var response = await fetch('/api/runs');
+      var data = await readBody(response);
+      runs.textContent = JSON.stringify(data, null, 2);
+      setStatus('Runs -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      runs.textContent = String(err);
+      setStatus('Runs request failed');
+    }
+  }
+
+  async function loadReport() {
+    setStatus('Report requesting');
+    try {
+      var response = await fetch('/api/report');
+      var data = await readBody(response);
+      report.textContent = JSON.stringify(data, null, 2);
+      setStatus('Report -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      report.textContent = String(err);
+      setStatus('Report request failed');
+    }
+  }
+
+  async function resetSession() {
+    setStatus('Reset requesting');
+    try {
+      var response = await fetch('/api/reset', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: '{}'
+      });
+      var data = await readBody(response);
+      runs.textContent = '';
+      report.textContent = '';
+      render(data);
+      setStatus('Reset -> ' + response.status + ' ' + response.statusText + ' (in-memory session cleared)');
+    } catch (err) {
+      runs.textContent = '';
+      report.textContent = '';
+      output.textContent = String(err);
+      setStatus('Reset request failed');
+    }
+  }
+
   document.getElementById('btn-health').addEventListener('click', function () { health(); });
   document.getElementById('btn-capabilities').addEventListener('click', function () { capabilities(); });
   document.getElementById('btn-demo').addEventListener('click', function () { invoke('demo'); });
@@ -383,13 +492,19 @@ footer#status {
       runScenario(button.getAttribute('data-scenario'));
     });
   });
+  document.getElementById('btn-run-batch').addEventListener('click', function () {
+    runBatch(JSON.stringify({all: true}));
+  });
+  document.getElementById('btn-runs').addEventListener('click', function () { loadRuns(); });
+  document.getElementById('btn-report').addEventListener('click', function () { loadReport(); });
+  document.getElementById('btn-reset').addEventListener('click', function () { resetSession(); });
   input.addEventListener('keydown', function (event) {
     if (event.key === 'Enter') {
       invoke(input.value.trim());
     }
   });
 
-  render({fixture:'ready', endpoints:ENDPOINTS, allowed:ALLOWED});
+  render({fixture:'ready', endpoints:ENDPOINTS, batchEndpoints:BATCH_ENDPOINTS, allowed:ALLOWED});
   setStatus('idle');
 }());
 </script>
@@ -575,5 +690,77 @@ mod tests {
         assert!(html.contains("listScenarios()"));
         assert!(html.contains("不是安全验收"));
         assert!(html.contains("不加载真实网页"));
+    }
+
+    #[test]
+    fn unit_batch_panel_actions_present() {
+        let html = page_html();
+        assert!(html.contains("批量与会话记录 / Batch &amp; session log"));
+        for id in [
+            "btn-run-batch",
+            "btn-runs",
+            "btn-report",
+            "btn-reset",
+            "runs",
+            "report",
+        ] {
+            let attr = format!("id=\"{id}\"");
+            assert!(html.contains(&attr), "missing {}", attr);
+        }
+        assert!(html.contains("Run all scenarios"));
+        assert!(html.contains(
+            "var BATCH_ENDPOINTS = ['/api/run-batch', '/api/runs', '/api/report', '/api/reset'];"
+        ));
+        assert!(html.contains("POST /api/run-batch"));
+        assert!(html.contains("GET /api/runs"));
+        assert!(html.contains("GET /api/report"));
+        assert!(html.contains("POST /api/reset"));
+    }
+
+    #[test]
+    fn unit_batch_uses_run_batch_endpoint() {
+        let html = page_html();
+        assert!(html.contains("async function runBatch(body)"));
+        assert!(html.contains("var response = await fetch('/api/run-batch', {"));
+        assert!(html.contains("method: 'POST',"));
+        assert!(html.contains("headers: {'Content-Type': 'application/json'},"));
+        assert!(html.contains("body: body"));
+        assert!(html.contains("render(data);"));
+        assert!(html.contains("setStatus('Batch -> '"));
+        assert!(html.contains("runBatch(JSON.stringify({all: true}))"));
+        assert!(html.contains("async function loadRuns()"));
+        assert!(html.contains("fetch('/api/runs')"));
+        assert!(html.contains("runs.textContent = JSON.stringify(data, null, 2);"));
+        assert!(html.contains("async function loadReport()"));
+        assert!(html.contains("fetch('/api/report')"));
+        assert!(html.contains("report.textContent = JSON.stringify(data, null, 2);"));
+        assert!(html.contains("async function resetSession()"));
+        assert!(html.contains("fetch('/api/reset', {"));
+        assert!(html.contains("runs.textContent = ''"));
+        assert!(html.contains("report.textContent = ''"));
+    }
+
+    #[test]
+    fn unit_session_records_non_durable_notice() {
+        let html = page_html();
+        assert!(html.contains("进程内存"));
+        assert!(html.contains("重启即丢失"));
+        assert!(html.contains("非持久化审计证据"));
+        assert!(html.contains("不是持久化审计证据"));
+        assert!(html.contains("process memory only"));
+        assert!(html.contains("lost on process restart"));
+        assert!(html.contains("批量只编排既有夹具"));
+        assert!(html.contains("不构成安全验收"));
+        assert!(html.contains("不加载真实网页"));
+    }
+
+    #[test]
+    fn unit_batch_buttons_wired_to_handlers() {
+        let html = page_html();
+        assert!(html.contains("addEventListener('click'"));
+        assert!(html.contains("runBatch("));
+        assert!(html.contains("loadRuns("));
+        assert!(html.contains("loadReport("));
+        assert!(html.contains("resetSession("));
     }
 }

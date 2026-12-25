@@ -6,7 +6,7 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
-The gate covers 23 mutations. Unlike the original 8 (all guarding
+The gate covers 27 mutations. Unlike the original 8 (all guarding
 `adversarial_regressions`), each entry may name its own regression test binary
 via the optional `"target"` key (e.g. the P2 fixture regressions
 `clock_lease_regressions`, `effect_journal_regressions`,
@@ -19,7 +19,9 @@ target defaults to `adversarial_regressions`. A `"target"` is the `--test
 Each entry may also name its cargo package via the optional `"package"` key;
 when omitted the package defaults to `aiweb-core`. The P6 additions (from
 mutation 20 onward) guard the console crate and use `"package":
-"aiweb-console"` together with `--test <name>` integration targets.
+"aiweb-console"` together with `--test <name>` integration targets. The P7
+additions (mutations 24..27) guard the P7 console batch/session guards with
+`"package": "aiweb-console"` and `--test console_batch_regressions`.
 
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
@@ -392,6 +394,42 @@ MUTATIONS = [
         "mutant": """    if false {
         return None;
     }""",
+    },
+    {
+        "defect": "P7-01 unknown batch scenario accepted",
+        "file": "apps/aiweb-console/src/session.rs",
+        "test": "red_p7_01_api_batch_unknown_scenario_400",
+        "target": "console_batch_regressions",
+        "package": "aiweb-console",
+        "fixed": "            return Err(\"unknown_scenario\");",
+        "mutant": "            continue;",
+    },
+    {
+        "defect": "P7-01 report drops fixture-only boundary flag",
+        "file": "apps/aiweb-console/src/api.rs",
+        "test": "red_p7_01_api_runs_and_report_shape",
+        "target": "console_batch_regressions",
+        "package": "aiweb-console",
+        "fixed": "\"fixture_only\":true",
+        "mutant": "\"fixture_only\":false",
+    },
+    {
+        "defect": "P7-01 session reset is a no-op",
+        "file": "apps/aiweb-console/src/api.rs",
+        "test": "red_p7_01_api_reset_clears_records",
+        "target": "console_batch_regressions",
+        "package": "aiweb-console",
+        "fixed": "    session::reset();",
+        "mutant": "    let _ = session::records();",
+    },
+    {
+        "defect": "P7-01 single run not appended to session log",
+        "file": "apps/aiweb-console/src/api.rs",
+        "test": "red_p7_01_api_run_appends_record",
+        "target": "console_batch_regressions",
+        "package": "aiweb-console",
+        "fixed": "    session::record_single(&result);",
+        "mutant": "    let _ = &result;",
     },
 ]
 

@@ -13,9 +13,9 @@
 - LICENSE(MIT) 与 Cargo.toml(MIT OR Apache-2.0) 不一致属权利人法律决策，代理不擅自改动。
 
 ## 质量门
-- 交付前：`cargo fmt --check`、`cargo clippy -D warnings`、`cargo test`、13 个离线校验器（traceability/WBS 主/P1..P6/supply-chain/SEC v1.1/v1.2/v1.3/v1.4）、红绿变异门禁（现 23 项，脚本支持 `package` 字段）、`run_all.sh`。
-- 基线（2026-12-20 dev `3d7f2f4`，P6 交付后）：667 passed / 0 failed（37 套件，2 stress ignored），23/23 变异红→绿，Chromium oracle 2/2（仅参考，非兼容结论），13 校验器 rc=0，SEC v1.2 50 场景/66 守卫、v1.3 6 夹具/48 场景/48 守卫、v1.4 3 套件/28 场景/28 守卫，`release_gate` rc=4。
-- 新增守卫必须做变异证伪（红 rc=101 → 绿 rc=0）后再固化；P3/P4 只做语义参照夹具；P5/P6 只做本地回环夹具控制台与其场景编排展示（std-only HTTP + 内嵌 HTML + JSON API，8 个场景），不宣称浏览器兼容、无头浏览器实现或安全验收。`apps/aiweb-console` 无 lib target，`--lib` 不适用，单测走 `--bin` / `--all-targets`。
+- 交付前：`cargo fmt --check`、`cargo clippy -D warnings`、`cargo test`、15 个离线校验器（traceability/WBS 主/P1..P7/supply-chain/SEC v1.1..v1.5）、红绿变异门禁（现 27 项，脚本支持 `package` 字段）、`run_all.sh`。
+- 基线（2026-12-25 dev `351b6df`，P7 交付后）：823 passed / 0 failed（40 套件，2 stress ignored），27/27 变异红→绿，Chromium oracle 2/2（仅参考，非兼容结论），15 校验器 rc=0，SEC v1.2 50 场景/66 守卫、v1.3 6 夹具/48 场景/48 守卫、v1.4 3 套件/28 场景/28 守卫、v1.5 3 套件/24 场景/24 守卫，`release_gate` rc=4。
+- 新增守卫必须做变异证伪（红 rc=101 → 绿 rc=0）后再固化；P3/P4 只做语义参照夹具；P5/P6/P7 只做本地回环夹具控制台、场景编排展示与批量/会话记录（std-only HTTP + 内嵌 HTML + JSON API，8 个场景，进程内存有界记录非持久化审计），不宣称浏览器兼容、无头浏览器实现或安全验收。`apps/aiweb-console` 无 lib target，`--lib` 不适用，单测走 `--bin` / `--all-targets`。
 
 ## 文档/证据
 - 每轮交付写 `evidence/execution_<date>_*.md`，并更新 WBS 状态列/索引与 README 双语数字。

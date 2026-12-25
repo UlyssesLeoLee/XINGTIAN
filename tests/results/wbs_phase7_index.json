@@ -25,7 +25,7 @@
       "track": "CONSOLE",
       "parent_wps": ["WP-4.01", "WP-8.03"],
       "scope": "fixture_only",
-      "status": "planned",
+      "status": "fixture_tests_passed",
       "blocking_decisions": ["DEC-10", "ADR-DD-016"],
       "estimate_days": [2, 4],
       "owner_role": "kernel-dev",
@@ -37,7 +37,7 @@
       "track": "CONSOLE",
       "parent_wps": ["WP-4.02", "WP-8.03"],
       "scope": "fixture_only",
-      "status": "planned",
+      "status": "fixture_tests_passed",
       "blocking_decisions": ["DEC-10"],
       "estimate_days": [1, 3],
       "owner_role": "frontend-dev",
@@ -49,7 +49,7 @@
       "track": "GOVERNANCE",
       "parent_wps": ["WP-7.01", "WP-7.03"],
       "scope": "fixture_only",
-      "status": "planned",
+      "status": "fixture_tests_passed",
       "blocking_decisions": ["DEC-12"],
       "estimate_days": [1, 2],
       "owner_role": "security-reviewer",
@@ -61,7 +61,7 @@
       "track": "GOVERNANCE",
       "parent_wps": ["WP-7.01", "WP-1.02"],
       "scope": "fixture_only",
-      "status": "planned",
+      "status": "fixture_tests_passed",
       "blocking_decisions": ["DEC-12"],
       "estimate_days": [1, 2],
       "owner_role": "qa-lead",
@@ -73,7 +73,7 @@
       "track": "GOVERNANCE",
       "parent_wps": ["WP-7.01", "WP-1.02"],
       "scope": "fixture_only",
-      "status": "planned",
+      "status": "delivery_synced",
       "blocking_decisions": ["DEC-12"],
       "estimate_days": [1, 3],
       "owner_role": "qa-lead",
@@ -87,5 +87,5 @@
     {"id": "G-P7-4", "name": "P7 出关评审", "achieved": false, "evidence_file": null}
   ],
   "notes": "P7 extends the localhost fixture console with batch scenario execution and in-process session records. Records are lost on process restart and are NOT durable audit evidence. verified_execution.json remains absent; release gate stays BLOCKED; no status implies browser compatibility, headless-browser implementation or security acceptance; real DOM/JS/network/sandbox implementation remains prohibited until P1 gates pass.",
-  "integration_note": "P7 plan baseline pending implementation."
+  "integration_note": "Plan baseline 377c365 (plan: add Phase 7 batch console baseline). Sequential dev merges: P7-01 branch wp-p7-01 impl 78c9628 merge bd50018 (session.rs, api.rs, session_log_regressions.rs 8 red tests, console_batch_regressions.rs 8 red tests); P7-02 branch wp-p7-02 impl 5ba85ff merge d2917f3 (ui.rs, ui_batch_regressions.rs 8 red tests); P7-03 branch wp-p7-03 impl d2a89ff merge 3aab3e8 (SEC_Negative_Catalog_v1.5.md AIPWE-SEC-CAT-006 v1.5.0 3 sections/24 scenarios/24 guards, validate_sec_catalog_v15.py, v1.0..v1.4 whole-file SHA-256 unchanged); P7-04 branch wp-p7-04 impl 5237061 merge b4151e1 (4 new mutations #24..#27, red-green gate 23->27 measured 27/27 PASS in P7-04 isolated worktree, red_green_matrix.json 27 entries and all_passed=true); P7-05 branch wp-p7-05 this delivery sync commit (see git log; see evidence/execution_2026-12-25_p7_batch.md). Verified in worktree F:/XINGTIAN_wt/p7-05 with independent CARGO_TARGET_DIR=F:/XINGTIAN_wt/targets/p7-05: cargo fmt --all -- --check rc=0; cargo test --workspace --all-targets --quiet rc=0 with 823 passed / 0 failed / 2 ignored across 40 test targets; cargo clippy --workspace --all-targets -- -D warnings rc=0; all 15 offline validators rc=0; release_gate.py rc=4 (BLOCKED, verified_execution.json absent); red-green matrix 27 entries all_passed=true. Layout fact: aiweb-console has no lib target, so cargo test -p aiweb-console --lib returns rc=101 (N/A), not a failure. Session records live only in process memory, are lost on process restart, are bounded to 64 with oldest eviction, seq starts at 1 and is never reused after reset, batch cap is 8 and any unknown id rejects the whole batch with 400 unknown_scenario; they are NOT durable audit evidence. Unachieved: G-P7-1..G-P7-4 all achieved=false with evidence_file=null, verified_execution.json missing, 56 planned group cases remain unexecuted, ADR/DEC and LICENSE decisions unsigned (not signed by agent). No claim of browser compatibility, headless-browser/DOM/JS implementation, security acceptance, durable audit evidence, requirement coverage or gate achievement."
 }

@@ -1,0 +1,91 @@
+{
+  "project": "AIPWE",
+  "document_id": "AIPWE-WBS-P7-001",
+  "version": "1.0.0",
+  "date": "2026-12-25",
+  "parent_document": "AIPWE-WBS-001 v1.0",
+  "predecessor_document": "AIPWE-WBS-P6-001 v1.0",
+  "status_semantics": "completion means deliverable exists and is reproducibly executable; NOT browser compatibility, headless-browser implementation, security acceptance, durable audit evidence, ADR/DEC signature, or public-internet deployability",
+  "mapping_note": "P7 extends the localhost fixture console with batch scenario execution and in-process session records for AI invocation and display. It is reference tooling only; parent_wps and design IDs claim no new or covered FR/NFR. Any formal requirement addition needs the committee change process.",
+  "not_in_scope": [
+    "real headless browser, DOM/JS engine, layout, rendering or tokenizer",
+    "new security-boundary semantics in aiweb-core; batch only orchestrates existing fixtures",
+    "public internet access, DNS, outbound HTTP/WebSocket or arbitrary URL loading",
+    "real OS sandbox, namespace/cgroup/seccomp or process reaping",
+    "durable audit log, database or filesystem persistence of session records",
+    "third-party crates, npm packages or external web assets",
+    "signing any DEC/ADR or license decision by the agent",
+    "modifying LICENSE or Cargo.toml license declaration",
+    "marking 56 planned group cases as passed or claiming AC-01..AC-04 achievement"
+  ],
+  "work_packages": [
+    {
+      "id": "P7-01",
+      "name": "会话记录与批量执行 API",
+      "track": "CONSOLE",
+      "parent_wps": ["WP-4.01", "WP-8.03"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-10", "ADR-DD-016"],
+      "estimate_days": [2, 4],
+      "owner_role": "kernel-dev",
+      "exit_evidence": ["cargo test -p aiweb-console --test session_log_regressions", "cargo test -p aiweb-console --test console_batch_regressions"]
+    },
+    {
+      "id": "P7-02",
+      "name": "批量与会话记录面板 UI",
+      "track": "CONSOLE",
+      "parent_wps": ["WP-4.02", "WP-8.03"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-10"],
+      "estimate_days": [1, 3],
+      "owner_role": "frontend-dev",
+      "exit_evidence": ["cargo test -p aiweb-console --test ui_batch_regressions"]
+    },
+    {
+      "id": "P7-03",
+      "name": "SEC 负例目录 v1.5 与批量守卫映射",
+      "track": "GOVERNANCE",
+      "parent_wps": ["WP-7.01", "WP-7.03"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-12"],
+      "estimate_days": [1, 2],
+      "owner_role": "security-reviewer",
+      "exit_evidence": ["python3 tests/scripts/validate_sec_catalog_v15.py"]
+    },
+    {
+      "id": "P7-04",
+      "name": "红绿门禁 23→27",
+      "track": "GOVERNANCE",
+      "parent_wps": ["WP-7.01", "WP-1.02"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-12"],
+      "estimate_days": [1, 2],
+      "owner_role": "qa-lead",
+      "exit_evidence": ["python3 tests/scripts/run_red_green_gate.py"]
+    },
+    {
+      "id": "P7-05",
+      "name": "测试、WBS/索引、注册表、双语 README、证据同步",
+      "track": "GOVERNANCE",
+      "parent_wps": ["WP-7.01", "WP-1.02"],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": ["DEC-12"],
+      "estimate_days": [1, 3],
+      "owner_role": "qa-lead",
+      "exit_evidence": ["python3 tests/scripts/validate_wbs_phase7.py"]
+    }
+  ],
+  "gates": [
+    {"id": "G-P7-1", "name": "批量与会话记录可复现", "achieved": false, "evidence_file": null},
+    {"id": "G-P7-2", "name": "零依赖与供应链一致", "achieved": false, "evidence_file": null},
+    {"id": "G-P7-3", "name": "交付同步", "achieved": false, "evidence_file": null},
+    {"id": "G-P7-4", "name": "P7 出关评审", "achieved": false, "evidence_file": null}
+  ],
+  "notes": "P7 extends the localhost fixture console with batch scenario execution and in-process session records. Records are lost on process restart and are NOT durable audit evidence. verified_execution.json remains absent; release gate stays BLOCKED; no status implies browser compatibility, headless-browser implementation or security acceptance; real DOM/JS/network/sandbox implementation remains prohibited until P1 gates pass.",
+  "integration_note": "P7 plan baseline pending implementation."
+}

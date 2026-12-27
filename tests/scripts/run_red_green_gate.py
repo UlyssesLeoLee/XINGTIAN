@@ -6,7 +6,7 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
-The gate covers 27 mutations. Unlike the original 8 (all guarding
+The gate covers 34 mutations. Unlike the original 8 (all guarding
 `adversarial_regressions`), each entry may name its own regression test binary
 via the optional `"target"` key (e.g. the P2 fixture regressions
 `clock_lease_regressions`, `effect_journal_regressions`,
@@ -21,7 +21,11 @@ when omitted the package defaults to `aiweb-core`. The P6 additions (from
 mutation 20 onward) guard the console crate and use `"package":
 "aiweb-console"` together with `--test <name>` integration targets. The P7
 additions (mutations 24..27) guard the P7 console batch/session guards with
-`"package": "aiweb-console"` and `--test console_batch_regressions`.
+`"package": "aiweb-console"` and `--test console_batch_regressions`. The P8
+additions (mutations 28..34) guard the P8-01 contract/transcript and P8-04
+contract API routes with `"package": "aiweb-console"` and the
+`contract_regressions`, `transcript_regressions` and
+`console_contract_regressions` integration targets.
 
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
@@ -430,6 +434,98 @@ MUTATIONS = [
         "package": "aiweb-console",
         "fixed": "    session::record_single(&result);",
         "mutant": "    let _ = &result;",
+    },
+    {
+        "defect": "P8-01 contract drops fixture-only boundary flag",
+        "file": "apps/aiweb-console/src/contract.rs",
+        "test": "red_p8_01_contract_fixture_only_boundary",
+        "target": "contract_regressions",
+        "package": "aiweb-console",
+        "fixed": 'r#"{{"fixture_only":true,"acceptance":"fixture_only","boundary":"{}","version":"{}","digest_algorithm":"sha256","digest_scope":"{}"',
+        "mutant": 'r#"{{"fixture_only":false,"acceptance":"fixture_only","boundary":"{}","version":"{}","digest_algorithm":"sha256","digest_scope":"{}"',
+    },
+    {
+        "defect": "P8-01 sha256 replaced with fixed digest",
+        "file": "apps/aiweb-console/src/contract.rs",
+        "test": "red_p8_01_sha256_known_vectors",
+        "target": "contract_regressions",
+        "package": "aiweb-console",
+        "fixed": """pub fn sha256_hex(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut padded = Vec::with_capacity(((bytes.len() + 9) / 64 + 1) * 64);
+    padded.extend_from_slice(bytes);
+    padded.push(0x80);
+    while padded.len() % 64 != 56 {
+        padded.push(0);
+    }
+    let bit_len = (bytes.len() as u64).wrapping_mul(8);
+    padded.extend_from_slice(&bit_len.to_be_bytes());
+    let mut state = INITIAL_STATE;
+    for block in padded.as_chunks::<64>().0 {
+        compress(&mut state, block);
+    }
+    let mut out = String::with_capacity(64);
+    for word in state {
+        out.push_str(&format!("{word:08x}"));
+    }
+    out
+}""",
+        "mutant": """pub fn sha256_hex(_input: &str) -> String {
+    "0".repeat(64)
+}""",
+    },
+    {
+        "defect": "P8-01 transcript drops durable-audit boundary",
+        "file": "apps/aiweb-console/src/transcript.rs",
+        "test": "red_p8_01_transcript_boundary_and_shape",
+        "target": "transcript_regressions",
+        "package": "aiweb-console",
+        "fixed": """        json_escape(CONTRACT_BOUNDARY),
+        json_escape(DIGEST_SCOPE),
+        json_escape(&digest),""",
+        "mutant": """        json_escape("fixture_only"),
+        json_escape("digest"),
+        json_escape(&digest),""",
+    },
+    {
+        "defect": "P8-01 compare ignores expected digest",
+        "file": "apps/aiweb-console/src/transcript.rs",
+        "test": "red_p8_01_compare_json_match_and_mismatch",
+        "target": "transcript_regressions",
+        "package": "aiweb-console",
+        "fixed": "    let matched = expected_digest == actual;",
+        "mutant": "    let matched = true;",
+    },
+    {
+        "defect": "P8-01 runs query accepts unknown parameter",
+        "file": "apps/aiweb-console/src/transcript.rs",
+        "test": "red_p8_01_runs_query_filter_and_reject",
+        "target": "transcript_regressions",
+        "package": "aiweb-console",
+        "fixed": "            _ => return Err(\"invalid_query\"),",
+        "mutant": "            _ => {}",
+    },
+    {
+        "defect": "P8-04 contract and transcript routes missing",
+        "file": "apps/aiweb-console/src/api.rs",
+        "test": "red_p8_04_contract_route_shape",
+        "target": "console_contract_regressions",
+        "package": "aiweb-console",
+        "fixed": """        ("GET", "/api/contract") => json_response(200, "OK", contract::contract_json()),
+        ("GET", "/api/transcript") => json_response(200, "OK", transcript::transcript_json()),
+""",
+        "mutant": "",
+    },
+    {
+        "defect": "P8-04 invalid runs query silently serves all runs",
+        "file": "apps/aiweb-console/src/api.rs",
+        "test": "red_p8_04_runs_query_invalid_400",
+        "target": "console_contract_regressions",
+        "package": "aiweb-console",
+        "fixed": """    let Ok((kind, limit)) = transcript::parse_runs_query(path) else {
+        return error_response(400, "Bad Request", "invalid_query");
+    };""",
+        "mutant": """    let (kind, limit) = transcript::parse_runs_query(path).unwrap_or((None, None));""",
     },
 ]
 

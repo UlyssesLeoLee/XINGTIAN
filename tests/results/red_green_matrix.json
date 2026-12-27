@@ -541,7 +541,147 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P8-01 contract drops fixture-only boundary flag",
+      "guard_test": "red_p8_01_contract_fixture_only_boundary",
+      "test_target": "contract_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
         "green_restored": 2
+      }
+    },
+    {
+      "defect": "P8-01 sha256 replaced with fixed digest",
+      "guard_test": "red_p8_01_sha256_known_vectors",
+      "test_target": "contract_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P8-01 transcript drops durable-audit boundary",
+      "guard_test": "red_p8_01_transcript_boundary_and_shape",
+      "test_target": "transcript_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P8-01 compare ignores expected digest",
+      "guard_test": "red_p8_01_compare_json_match_and_mismatch",
+      "test_target": "transcript_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P8-01 runs query accepts unknown parameter",
+      "guard_test": "red_p8_01_runs_query_filter_and_reject",
+      "test_target": "transcript_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P8-04 contract and transcript routes missing",
+      "guard_test": "red_p8_04_contract_route_shape",
+      "test_target": "console_contract_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P8-04 invalid runs query silently serves all runs",
+      "guard_test": "red_p8_04_runs_query_invalid_400",
+      "test_target": "console_contract_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
       }
     }
   ],

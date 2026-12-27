@@ -3,9 +3,13 @@
 //! Boundary: controlled in-process fixture; NOT browser / headless browser /
 //! sandbox / security acceptance; loopback-only listener for AI invocation display.
 
+#[cfg(not(test))]
+use crate::contract;
 use crate::http::{json_escape, parse_request, Response};
 use crate::scenarios;
 use crate::session;
+#[cfg(not(test))]
+use crate::transcript;
 use aiweb_core::action::FixturePage;
 use aiweb_core::action_status::ActionStatus;
 use aiweb_core::capability_manifest::CapabilityManifest;
@@ -54,9 +58,13 @@ pub fn handle_request(raw: &str) -> Response {
         ("GET", "/api/scenarios") => scenarios_list_json(),
         ("POST", "/api/run") => run_scenario_route(&request.body),
         ("POST", "/api/run-batch") => run_batch_route(&request.body),
+        ("GET", path) if path.starts_with("/api/runs?") => runs_query_json(path),
         ("GET", "/api/runs") => runs_json(),
         ("GET", "/api/report") => report_json(),
         ("POST", "/api/reset") => reset_route(),
+        ("GET", "/api/contract") => json_response(200, "OK", contract::contract_json()),
+        ("GET", "/api/transcript") => json_response(200, "OK", transcript::transcript_json()),
+        ("POST", "/api/compare") => compare_route(&request.body),
         _ => error_response(404, "Not Found", "not_found"),
     }
 }
@@ -327,6 +335,39 @@ fn runs_json() -> Response {
     json_response(200, "OK", format!("[{}]", entries.join(",")))
 }
 
+fn runs_query_json(path: &str) -> Response {
+    let Ok((kind, limit)) = transcript::parse_runs_query(path) else {
+        return error_response(400, "Bad Request", "invalid_query");
+    };
+    let Ok(records) = transcript::filter_runs(kind, limit) else {
+        return error_response(400, "Bad Request", "invalid_query");
+    };
+    let entries: Vec<String> = records.iter().map(run_record_json).collect();
+    json_response(200, "OK", format!("[{}]", entries.join(",")))
+}
+
+fn parse_compare_digest(body: &str) -> Option<String> {
+    let digest = parse_string_field(body, "digest")?;
+    let quoted_key = "\"digest\"";
+    let mut rest = &body[body.find(quoted_key)? + quoted_key.len()..];
+    rest = rest.trim_start().strip_prefix(':')?.trim_start();
+    let (_, tail) = parse_json_string(rest)?;
+    if !valid_array_tail(tail) {
+        return None;
+    }
+    Some(digest)
+}
+
+fn compare_route(body: &str) -> Response {
+    let Some(digest) = parse_compare_digest(body) else {
+        return error_response(400, "Bad Request", "invalid_digest");
+    };
+    if !contract::is_sha256_hex(&digest) {
+        return error_response(400, "Bad Request", "invalid_digest");
+    }
+    json_response(200, "OK", transcript::compare_json(&digest))
+}
+
 fn report_json() -> Response {
     let report = session::report();
     let entries: Vec<String> = report.records.iter().map(run_record_json).collect();
@@ -466,5 +507,144 @@ fn status_demo_lines() -> Vec<String> {
     match ActionStatus::from_effect(&effect, "aiweb-native") {
         Ok(status) => vec![status.to_json()],
         Err(err) => vec![format!("status_demo_error={err:?}")],
+    }
+}
+
+// Integration-test crates include this file via `#[path]` without declaring root
+// `contract` / `transcript` modules. Under `cfg(test)` we therefore bind those
+// names inside `api` itself (reusing contract.rs verbatim; transcript mirrors
+// src/transcript.rs with `super::contract` instead of `crate::contract`).
+#[cfg(test)]
+#[allow(clippy::duplicate_mod)]
+#[path = "contract.rs"]
+mod contract;
+
+#[cfg(test)]
+mod transcript {
+    #![allow(dead_code)]
+
+    use super::contract::{sha256_hex, CONTRACT_BOUNDARY, CONTRACT_VERSION};
+    use crate::http::json_escape;
+    use crate::session::{records, RunRecord};
+
+    const DIGEST_SCOPE: &str =
+        "reproducibility checksum of in-process session; NOT durable audit evidence";
+
+    fn run_record_json(record: &RunRecord) -> String {
+        format!(
+            "{{\"seq\":{},\"kind\":\"{}\",\"scenario\":\"{}\",\"ok\":{},\"step_count\":{},\"rejected_count\":{},\"unexpected_count\":{}}}",
+            record.seq,
+            json_escape(record.kind),
+            json_escape(&record.scenario),
+            record.ok,
+            record.step_count,
+            record.rejected_count,
+            record.unexpected_count
+        )
+    }
+
+    pub fn canonical_payload() -> String {
+        let entries: Vec<String> = records().iter().map(run_record_json).collect();
+        format!(
+            r#"{{"contract_version":"{}","records":[{}]}}"#,
+            json_escape(CONTRACT_VERSION),
+            entries.join(",")
+        )
+    }
+
+    pub fn transcript_digest() -> String {
+        sha256_hex(&canonical_payload())
+    }
+
+    pub fn transcript_json() -> String {
+        let records = records();
+        let record_count = records.len();
+        let entries: Vec<String> = records.iter().map(run_record_json).collect();
+        let canonical = canonical_payload();
+        let digest = sha256_hex(&canonical);
+        format!(
+            r#"{{"fixture_only":true,"acceptance":"fixture_only","boundary":"{}","digest_algorithm":"sha256","digest_scope":"{}","digest":"{}","canonical":"{}","record_count":{},"records":[{}]}}"#,
+            json_escape(CONTRACT_BOUNDARY),
+            json_escape(DIGEST_SCOPE),
+            json_escape(&digest),
+            json_escape(&canonical),
+            record_count,
+            entries.join(",")
+        )
+    }
+
+    pub fn compare_json(expected_digest: &str) -> String {
+        let actual = transcript_digest();
+        let matched = expected_digest == actual;
+        format!(
+            r#"{{"fixture_only":true,"boundary":"{}","expected":"{}","actual":"{}","match":{}}}"#,
+            json_escape(CONTRACT_BOUNDARY),
+            json_escape(expected_digest),
+            json_escape(&actual),
+            matched
+        )
+    }
+
+    pub fn parse_runs_query(path: &str) -> Result<(Option<&str>, Option<usize>), &'static str> {
+        if path == "/api/runs" {
+            return Ok((None, None));
+        }
+        let query = path.strip_prefix("/api/runs?").ok_or("invalid_query")?;
+        if query.is_empty() {
+            return Err("invalid_query");
+        }
+        let mut kind: Option<&str> = None;
+        let mut limit: Option<usize> = None;
+        for part in query.split('&') {
+            let (key, value) = part.split_once('=').ok_or("invalid_query")?;
+            if value.is_empty() {
+                return Err("invalid_query");
+            }
+            match key {
+                "kind" => {
+                    if kind.is_some() || (value != "single" && value != "batch") {
+                        return Err("invalid_query");
+                    }
+                    kind = Some(value);
+                }
+                "limit" => {
+                    if limit.is_some()
+                        || value.starts_with('0')
+                        || !value.bytes().all(|b| b.is_ascii_digit())
+                    {
+                        return Err("invalid_query");
+                    }
+                    let parsed = value.parse::<usize>().map_err(|_| "invalid_query")?;
+                    if !(1..=64).contains(&parsed) {
+                        return Err("invalid_query");
+                    }
+                    limit = Some(parsed);
+                }
+                _ => return Err("invalid_query"),
+            }
+        }
+        Ok((kind, limit))
+    }
+
+    pub fn filter_runs(
+        kind: Option<&str>,
+        limit: Option<usize>,
+    ) -> Result<Vec<RunRecord>, &'static str> {
+        if let Some(kind) = kind {
+            if kind != "single" && kind != "batch" {
+                return Err("invalid_query");
+            }
+        }
+        let mut result: Vec<RunRecord> = records()
+            .into_iter()
+            .filter(|record| match kind {
+                Some(expected) => record.kind == expected,
+                None => true,
+            })
+            .collect();
+        if let Some(limit) = limit {
+            result.truncate(limit);
+        }
+        Ok(result)
     }
 }

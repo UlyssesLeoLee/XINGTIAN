@@ -6,9 +6,11 @@
 //! HTML page and a small JSON API over 127.0.0.1 using only the Rust stdlib.
 
 mod api;
+mod contract;
 mod http;
 mod scenarios;
 mod session;
+mod transcript;
 mod ui;
 
 use std::env;

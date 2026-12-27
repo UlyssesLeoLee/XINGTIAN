@@ -8,12 +8,16 @@
 
 #[path = "../src/api.rs"]
 mod api;
+#[path = "../src/contract.rs"]
+mod contract;
 #[path = "../src/http.rs"]
 mod http;
 #[path = "../src/scenarios.rs"]
 mod scenarios;
 #[path = "../src/session.rs"]
 mod session;
+#[path = "../src/transcript.rs"]
+mod transcript;
 #[path = "../src/ui.rs"]
 mod ui;
 

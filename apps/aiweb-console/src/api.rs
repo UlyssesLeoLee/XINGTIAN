@@ -3,9 +3,11 @@
 //! Boundary: controlled in-process fixture; NOT browser / headless browser /
 //! sandbox / security acceptance; loopback-only listener for AI invocation display.
 
+use crate::contract;
 use crate::http::{json_escape, parse_request, Response};
 use crate::scenarios;
 use crate::session;
+use crate::transcript;
 use aiweb_core::action::FixturePage;
 use aiweb_core::action_status::ActionStatus;
 use aiweb_core::capability_manifest::CapabilityManifest;
@@ -54,9 +56,13 @@ pub fn handle_request(raw: &str) -> Response {
         ("GET", "/api/scenarios") => scenarios_list_json(),
         ("POST", "/api/run") => run_scenario_route(&request.body),
         ("POST", "/api/run-batch") => run_batch_route(&request.body),
+        ("GET", path) if path.starts_with("/api/runs?") => runs_query_json(path),
         ("GET", "/api/runs") => runs_json(),
         ("GET", "/api/report") => report_json(),
         ("POST", "/api/reset") => reset_route(),
+        ("GET", "/api/contract") => json_response(200, "OK", contract::contract_json()),
+        ("GET", "/api/transcript") => json_response(200, "OK", transcript::transcript_json()),
+        ("POST", "/api/compare") => compare_route(&request.body),
         _ => error_response(404, "Not Found", "not_found"),
     }
 }
@@ -325,6 +331,39 @@ fn run_batch_route(body: &str) -> Response {
 fn runs_json() -> Response {
     let entries: Vec<String> = session::records().iter().map(run_record_json).collect();
     json_response(200, "OK", format!("[{}]", entries.join(",")))
+}
+
+fn runs_query_json(path: &str) -> Response {
+    let Ok((kind, limit)) = transcript::parse_runs_query(path) else {
+        return error_response(400, "Bad Request", "invalid_query");
+    };
+    let Ok(records) = transcript::filter_runs(kind, limit) else {
+        return error_response(400, "Bad Request", "invalid_query");
+    };
+    let entries: Vec<String> = records.iter().map(run_record_json).collect();
+    json_response(200, "OK", format!("[{}]", entries.join(",")))
+}
+
+fn parse_compare_digest(body: &str) -> Option<String> {
+    let digest = parse_string_field(body, "digest")?;
+    let quoted_key = "\"digest\"";
+    let mut rest = &body[body.find(quoted_key)? + quoted_key.len()..];
+    rest = rest.trim_start().strip_prefix(':')?.trim_start();
+    let (_, tail) = parse_json_string(rest)?;
+    if !valid_array_tail(tail) {
+        return None;
+    }
+    Some(digest)
+}
+
+fn compare_route(body: &str) -> Response {
+    let Some(digest) = parse_compare_digest(body) else {
+        return error_response(400, "Bad Request", "invalid_digest");
+    };
+    if !contract::is_sha256_hex(&digest) {
+        return error_response(400, "Bad Request", "invalid_digest");
+    }
+    json_response(200, "OK", transcript::compare_json(&digest))
 }
 
 fn report_json() -> Response {

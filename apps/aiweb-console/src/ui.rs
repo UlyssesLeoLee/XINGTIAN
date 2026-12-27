@@ -110,6 +110,22 @@ pre#runs, pre#report {
   white-space: pre-wrap;
   word-break: break-word;
 }
+pre#contract, pre#transcript {
+  min-height: 120px;
+  max-height: 40vh;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  background: #070b14;
+  color: #d6e4ff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
 .steps { display: flex; flex-direction: column; gap: 8px; }
 .steps .hint { margin: 0; }
 .step-row {
@@ -205,6 +221,32 @@ footer#status {
     </div>
   </section>
 
+  <section class="panel" id="contract-panel">
+    <h2>AI 契约与可复现快照 / AI contract &amp; transcript</h2>
+    <p class="hint">可复现摘要（reproducibility checksum）仅是当前进程内会话的可复现性校验值，驻留进程内存，进程重启即丢失，NOT durable audit evidence，不是持久化审计证据（非持久化审计证据）。</p>
+    <p class="hint">The digest is a reproducibility checksum for the current in-process session only; it lives in process memory, is lost on restart, and is NOT durable audit evidence. No real page is loaded.</p>
+    <p class="endpoints"><code>GET /api/contract</code> <code>GET /api/transcript</code> <code>POST /api/compare</code> <code>GET /api/runs?kind=single|batch&limit=N</code></p>
+    <div class="buttons">
+      <button id="btn-contract" type="button">Contract</button>
+      <button id="btn-transcript" type="button">Transcript</button>
+    </div>
+    <div class="invoke-row">
+      <label for="compare-digest">Compare digest (64 lowercase hex)</label>
+      <input id="compare-digest" type="text" autocomplete="off" spellcheck="false" placeholder="64 lowercase hex digest">
+      <button id="btn-verify" type="button">Verify digest</button>
+    </div>
+    <div class="log-grid">
+      <div>
+        <h3>AI 契约 / Contract</h3>
+        <pre id="contract">no contract yet / 暂无契约</pre>
+      </div>
+      <div>
+        <h3>可复现快照 / Transcript</h3>
+        <pre id="transcript">no transcript yet / 暂无快照</pre>
+      </div>
+    </div>
+  </section>
+
   <section class="panel">
     <h2>JSON 输出</h2>
     <pre id="output">fixture console ready
@@ -223,6 +265,7 @@ footer#status {
   'use strict';
   var ENDPOINTS = ['/', '/api/health', '/api/capabilities', '/api/invoke', '/api/scenarios', '/api/run', '/api/run-batch', '/api/runs', '/api/report', '/api/reset'];
   var BATCH_ENDPOINTS = ['/api/run-batch', '/api/runs', '/api/report', '/api/reset'];
+  var CONTRACT_ENDPOINTS = ['/api/contract', '/api/transcript', '/api/compare'];
   var ALLOWED = ['capabilities', 'demo', 'task-demo', 'status-demo'];
   var SCENARIOS = ['origin-isolation', 'ssrf-guard', 'credential-broker', 'resource-limits', 'network-broker', 'sandbox-admission', 'handoff', 'page-ownership'];
   var output = document.getElementById('output');
@@ -231,6 +274,8 @@ footer#status {
   var stepsContainer = document.getElementById('steps');
   var runs = document.getElementById('runs');
   var report = document.getElementById('report');
+  var contract = document.getElementById('contract');
+  var transcript = document.getElementById('transcript');
 
   function setStatus(text) {
     status.textContent = 'HTTP 状态：' + text;
@@ -480,6 +525,60 @@ footer#status {
     }
   }
 
+  async function loadContract() {
+    setStatus('Contract requesting');
+    try {
+      var response = await fetch('/api/contract', {
+        method: 'GET',
+        headers: {'Accept': 'application/json'}
+      });
+      var data = await readBody(response);
+      contract.textContent = JSON.stringify(data, null, 2);
+      setStatus('Contract -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      contract.textContent = String(err);
+      setStatus('Contract request failed');
+    }
+  }
+
+  async function loadTranscript() {
+    setStatus('Transcript requesting');
+    try {
+      var response = await fetch('/api/transcript', {
+        method: 'GET',
+        headers: {'Accept': 'application/json'}
+      });
+      var data = await readBody(response);
+      transcript.textContent = JSON.stringify(data, null, 2);
+      setStatus('Transcript -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      transcript.textContent = String(err);
+      setStatus('Transcript request failed');
+    }
+  }
+
+  async function verifyDigest() {
+    var digest = document.getElementById('compare-digest').value.trim();
+    if (!/^[0-9a-f]{64}$/.test(digest)) {
+      setStatus('Compare rejected: digest must be 64 lowercase hex characters');
+      return;
+    }
+    setStatus('Compare requesting');
+    try {
+      var response = await fetch('/api/compare', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({digest: digest}),
+      });
+      var data = await readBody(response);
+      render(data);
+      setStatus('Compare -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      output.textContent = String(err);
+      setStatus('Compare request failed');
+    }
+  }
+
   document.getElementById('btn-health').addEventListener('click', function () { health(); });
   document.getElementById('btn-capabilities').addEventListener('click', function () { capabilities(); });
   document.getElementById('btn-demo').addEventListener('click', function () { invoke('demo'); });
@@ -498,13 +597,16 @@ footer#status {
   document.getElementById('btn-runs').addEventListener('click', function () { loadRuns(); });
   document.getElementById('btn-report').addEventListener('click', function () { loadReport(); });
   document.getElementById('btn-reset').addEventListener('click', function () { resetSession(); });
+  document.getElementById('btn-contract').addEventListener('click', function () { loadContract(); });
+  document.getElementById('btn-transcript').addEventListener('click', function () { loadTranscript(); });
+  document.getElementById('btn-verify').addEventListener('click', function () { verifyDigest(); });
   input.addEventListener('keydown', function (event) {
     if (event.key === 'Enter') {
       invoke(input.value.trim());
     }
   });
 
-  render({fixture:'ready', endpoints:ENDPOINTS, batchEndpoints:BATCH_ENDPOINTS, allowed:ALLOWED});
+  render({fixture:'ready', endpoints:ENDPOINTS, batchEndpoints:BATCH_ENDPOINTS, contractEndpoints:CONTRACT_ENDPOINTS, allowed:ALLOWED});
   setStatus('idle');
 }());
 </script>
@@ -762,5 +864,70 @@ mod tests {
         assert!(html.contains("loadRuns("));
         assert!(html.contains("loadReport("));
         assert!(html.contains("resetSession("));
+    }
+
+    #[test]
+    fn unit_contract_panel_controls_present() {
+        let html = page_html();
+        assert!(html.contains("AI 契约与可复现快照 / AI contract &amp; transcript"));
+        for id in [
+            "btn-contract",
+            "btn-transcript",
+            "btn-verify",
+            "compare-digest",
+            "contract",
+            "transcript",
+        ] {
+            let attr = format!("id=\"{id}\"");
+            assert!(html.contains(&attr), "missing {}", attr);
+        }
+        assert!(html.contains(
+            "var CONTRACT_ENDPOINTS = ['/api/contract', '/api/transcript', '/api/compare'];"
+        ));
+        assert!(html.contains("GET /api/contract"));
+        assert!(html.contains("GET /api/transcript"));
+        assert!(html.contains("POST /api/compare"));
+        assert!(html.contains("GET /api/runs?kind=single|batch&limit=N"));
+        assert!(html.contains("可复现摘要"));
+        assert!(html.contains("reproducibility checksum"));
+        assert!(html.contains("NOT durable audit evidence"));
+    }
+
+    #[test]
+    fn unit_contract_handlers_use_expected_endpoints() {
+        let html = page_html();
+        assert!(html.contains("async function loadContract()"));
+        assert!(html.contains("var response = await fetch('/api/contract', {"));
+        assert!(html.contains("setStatus('Contract -> '"));
+        assert!(html.contains("async function loadTranscript()"));
+        assert!(html.contains("var response = await fetch('/api/transcript', {"));
+        assert!(html.contains("setStatus('Transcript -> '"));
+        assert!(html.contains("async function verifyDigest()"));
+        assert!(html.contains("var response = await fetch('/api/compare', {"));
+        assert!(html.contains("body: JSON.stringify({digest: digest}),"));
+        assert!(html.contains("setStatus('Compare -> '"));
+        assert!(html.contains("document.getElementById('compare-digest').value.trim()"));
+        assert!(html.contains("/^[0-9a-f]{64}$/.test(digest)"));
+    }
+
+    #[test]
+    fn unit_contract_render_and_bindings_are_text_only() {
+        let html = page_html();
+        assert!(html.contains("contract.textContent = JSON.stringify(data, null, 2);"));
+        assert!(html.contains("transcript.textContent = JSON.stringify(data, null, 2);"));
+        assert!(html.contains("document.getElementById('btn-contract').addEventListener('click'"));
+        assert!(html.contains("document.getElementById('btn-transcript').addEventListener('click'"));
+        assert!(html.contains("document.getElementById('btn-verify').addEventListener('click'"));
+        assert!(html.contains("loadContract()"));
+        assert!(html.contains("loadTranscript()"));
+        assert!(html.contains("verifyDigest()"));
+        let forbidden = [
+            ["inner", "HTML"].concat(),
+            ["ev", "al"].concat(),
+            ["document", ".write"].concat(),
+        ];
+        for needle in forbidden {
+            assert!(!html.contains(needle.as_str()), "unsafe token present");
+        }
     }
 }

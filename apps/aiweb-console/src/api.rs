@@ -9,12 +9,7 @@ use crate::scenarios;
 use crate::session;
 use crate::transcript;
 
-#[cfg(not(test))]
 use crate::trace;
-#[allow(clippy::duplicate_mod)]
-#[cfg(test)]
-#[path = "trace.rs"]
-mod trace;
 use aiweb_core::action::FixturePage;
 use aiweb_core::action_status::ActionStatus;
 use aiweb_core::capability_manifest::CapabilityManifest;

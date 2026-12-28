@@ -16,6 +16,8 @@ mod http;
 mod scenarios;
 #[path = "../src/session.rs"]
 mod session;
+#[path = "../src/trace.rs"]
+mod trace;
 #[path = "../src/transcript.rs"]
 mod transcript;
 #[path = "../src/ui.rs"]

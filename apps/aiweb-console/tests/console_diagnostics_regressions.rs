@@ -18,7 +18,6 @@ mod http;
 mod scenarios;
 #[path = "../src/session.rs"]
 mod session;
-#[allow(clippy::duplicate_mod)]
 #[path = "../src/trace.rs"]
 mod trace;
 #[path = "../src/transcript.rs"]

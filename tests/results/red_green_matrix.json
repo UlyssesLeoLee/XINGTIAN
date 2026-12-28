@@ -560,7 +560,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 2
       }
     },
@@ -640,7 +640,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 1
       }
     },
@@ -668,6 +668,26 @@
       "defect": "P8-04 invalid runs query silently serves all runs",
       "guard_test": "red_p8_04_runs_query_invalid_400",
       "test_target": "console_contract_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P8-07 HTTP request reader stops after first read",
+      "guard_test": "red_p8_07_chunked_post_body_complete",
+      "test_target": "http_framing_regressions",
       "package": "aiweb-console",
       "green_baseline_rc": 0,
       "red_mutant_rc": 101,

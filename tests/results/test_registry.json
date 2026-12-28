@@ -3634,7 +3634,7 @@
       "phase": "R1",
       "stimulus": "跨 origin/tenant 读取、过期 generation 读取与分区销毁均拒绝",
       "oracle": "进程内确定性夹具按文档化顺序短路并返回对应 EngineError/AdmissionDecision；非安全验收",
-      "evidence": "cargo test -p aiweb-core --test origin_isolation_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json" ,
+      "evidence": "cargo test -p aiweb-core --test origin_isolation_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json",
       "status": "fixture_red_tests_passed",
       "script": "crates/aiweb-core/tests/origin_isolation_regressions.rs",
       "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
@@ -3645,7 +3645,7 @@
       "phase": "R1",
       "stimulus": "非白名单 scheme/userinfo/私网地址/重定向逐跳校验，默认拒绝",
       "oracle": "进程内确定性夹具按文档化顺序短路并返回对应 EngineError/AdmissionDecision；非安全验收",
-      "evidence": "cargo test -p aiweb-core --test ssrf_guard_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json" ,
+      "evidence": "cargo test -p aiweb-core --test ssrf_guard_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json",
       "status": "fixture_red_tests_passed",
       "script": "crates/aiweb-core/tests/ssrf_guard_regressions.rs",
       "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
@@ -3656,7 +3656,7 @@
       "phase": "R1",
       "stimulus": "句柄过期、跨租户/来源/动作、摘要不符、故障关闭一律拒绝",
       "oracle": "进程内确定性夹具按文档化顺序短路并返回对应 EngineError/AdmissionDecision；非安全验收",
-      "evidence": "cargo test -p aiweb-core --test credential_broker_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json" ,
+      "evidence": "cargo test -p aiweb-core --test credential_broker_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json",
       "status": "fixture_red_tests_passed",
       "script": "crates/aiweb-core/tests/credential_broker_regressions.rs",
       "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
@@ -3667,7 +3667,7 @@
       "phase": "R1",
       "stimulus": "内存超限额、口径分歧、pid/cpu 超限保守拒绝，等于上限放行",
       "oracle": "进程内确定性夹具按文档化顺序短路并返回对应 EngineError/AdmissionDecision；非安全验收",
-      "evidence": "cargo test -p aiweb-core --test resource_limits_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json" ,
+      "evidence": "cargo test -p aiweb-core --test resource_limits_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json",
       "status": "fixture_red_tests_passed",
       "script": "crates/aiweb-core/tests/resource_limits_regressions.rs",
       "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
@@ -3678,7 +3678,7 @@
       "phase": "R1",
       "stimulus": "出站双重权限门缺失即拒、重定向逐跳判定、效果意图先落盘",
       "oracle": "进程内确定性夹具按文档化顺序短路并返回对应 EngineError/AdmissionDecision；非安全验收",
-      "evidence": "cargo test -p aiweb-core --test network_broker_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json" ,
+      "evidence": "cargo test -p aiweb-core --test network_broker_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json",
       "status": "fixture_red_tests_passed",
       "script": "crates/aiweb-core/tests/network_broker_regressions.rs",
       "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
@@ -3689,7 +3689,7 @@
       "phase": "R1",
       "stimulus": "任一必需能力缺失 fail-closed 返回 UnsupportedFeature",
       "oracle": "进程内确定性夹具按文档化顺序短路并返回对应 EngineError/AdmissionDecision；非安全验收",
-      "evidence": "cargo test -p aiweb-core --test sandbox_admission_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json" ,
+      "evidence": "cargo test -p aiweb-core --test sandbox_admission_regressions；红绿门禁变异矩阵 tests/results/red_green_matrix.json",
       "status": "fixture_red_tests_passed",
       "script": "crates/aiweb-core/tests/sandbox_admission_regressions.rs",
       "coverage": "仅 Fixture 层部分断言；未覆盖真实内核/安全/网络；不计入 56 项群组计划"
@@ -3833,6 +3833,19 @@
       "status": "fixture_red_tests_passed",
       "script": "apps/aiweb-console/tests/console_contract_regressions.rs",
       "coverage": "仅本地回环控制台 API 层断言；非真实 DOM/JS/网络/沙箱、非持久化审计证据；不计入 56 项群组计划"
+    }
+  ],
+  "p8_07_http_framing_red_targets": [
+    {
+      "id": "P8-07-HTTP-FRAMING-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "本地回环 HTTP/1.1 Content-Length 请求分帧：read_request 以 4096 字节缓冲循环读取至声明 body 收齐或 EOF，头部结束定位先 \r\n\r\n 再 \n\n，Content-Length 大小写不敏感且仅十进制非负整数、缺失视为 0、重复或非法拒绝、声明超过 MAX_RAW_LEN-header_end 或累计超过 65536 拒绝、EOF 截断拒绝，parse_request 契约不变；main.rs 改用 http::read_request",
+      "oracle": "确定性分块 Read 模拟器下 4 项红测与 5 项 unit_* 单测；实机 urllib POST /api/compare 对当前 digest 返回 200 match:true；仅夹具级分帧断言，非浏览器/沙箱/安全或持久化审计证据",
+      "evidence": "cargo test -p aiweb-console --test http_framing_regressions（4 项红测，含 api/contract/http/scenarios/session/transcript/ui 模块 #[path] 单测）；cargo test --workspace --all-targets --quiet rc=0（45 个测试目标合计 1074 passed / 0 failed / 2 ignored）；35/35 红绿门禁（变异 #35 守卫 red_p8_07_chunked_post_body_complete）；见 evidence/execution_2026-12-27_p8_contract.md §9",
+      "status": "fixture_red_tests_passed",
+      "script": "apps/aiweb-console/tests/http_framing_regressions.rs",
+      "coverage": "仅进程内夹具 HTTP 分帧断言；不计入 56 项群组计划，非持久化审计证据"
     }
   ]
 }

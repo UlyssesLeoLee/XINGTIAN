@@ -25,6 +25,7 @@ predecessor: AIPWE-WBS-P7-001 v1.0（docs/WBS_Phase7_v1.0.md，5/5 交付、4 �
 | P8-04 | 契约 / 抄本 / 比对 / runs 查询 API 接线 | `apps/aiweb-console/src/api.rs`、`src/main.rs`、`apps/aiweb-console/tests/console_contract_regressions.rs` | 已交付（索引 token：`fixture_tests_passed`） |
 | P8-05 | 红绿门禁 27→34 | `tests/scripts/run_red_green_gate.py`（新增 7 项 P8 变异 #28..#34）、`tests/results/red_green_matrix.json` | 已交付（索引 token：`fixture_tests_passed`） |
 | P8-06 | 测试、WBS/索引、注册表、双语 README、证据同步 | `docs/WBS_Phase8_v1.0.md`、`tests/results/wbs_phase8_index.json`、`tests/scripts/validate_wbs_phase8.py`、`tests/results/test_registry.json`、`README.md`、`README.zh-CN.md`、`docs/WBS_v1.0.md`（§11.4）、`tests/scripts/run_all.sh`（phase8 行）、`evidence/execution_2026-12-27_p8_contract.md` | 已交付（索引 token：`delivery_synced`） |
+| P8-07 | 本地回环 HTTP Content-Length 分帧修复与第 35 项变异守卫 | `apps/aiweb-console/src/http.rs`、`src/main.rs`、`apps/aiweb-console/tests/http_framing_regressions.rs`、`tests/scripts/run_red_green_gate.py`、`tests/results/red_green_matrix.json`、交付同步文档/索引/注册表/证据 | 已交付（索引 token：`fixture_tests_passed`） |
 
 **明确不做**：不实现真实 DOM/JS/布局/渲染；不启动不可信网页；不创建 namespace/cgroup/seccomp；不做 DNS/网络出站；不落盘审计日志或引入数据库；不引入任何第三方 crate；不新增 `aiweb-core` 安全边界语义；不修改 `LICENSE`/`Cargo.toml` 授权声明；不代签 ADR/DEC；不把夹具通过写成浏览器兼容、安全验收或持久化审计合规。
 
@@ -54,14 +55,14 @@ predecessor: AIPWE-WBS-P7-001 v1.0（docs/WBS_Phase7_v1.0.md，5/5 交付、4 �
 
 | 门槛 | 名称 | 判据 | 当前判定 |
 | --- | --- | --- | --- |
-| G-P8-1 | AI 契约与可复现快照可复现 | 契约/抄本/UI/API 四组红测全绿、变异证伪（27→34） | 未达成（夹具红测与 34/34 门禁已实测，门槛未评审） |
+| G-P8-1 | AI 契约与可复现快照可复现 | 契约/抄本/UI/API 四组红测全绿、变异证伪（27→35） | 未达成（夹具红测与 35/35 门禁已实测，门槛未评审） |
 | G-P8-2 | 零依赖与供应链一致 | 供应链校验器 rc=0、Cargo.lock 仍仅三个本地包 | 未达成（供应链 rc=0，门槛未评审） |
 | G-P8-3 | 交付同步 | 索引/注册表/双语 README/证据齐备、17 个离线校验器 rc=0 | 未达成（交付已同步，门槛未评审） |
 | G-P8-4 | P8 出关评审 | G-P8-1..3 + 真实 Linux 沙箱证据 + ADR/DEC 签署 | 未达成（`verified_execution.json` 缺失） |
 
 ## 4. 验证
 
-交付前：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --all-targets --quiet`、17 个离线校验器（含 `validate_wbs_phase8.py` 与 `validate_sec_catalog_v16.py`）、红绿门禁 34 项、`run_all.sh`、`release_gate.py`（预期 rc=4）。主工作区独立复跑，不采信子代理自报。本阶段不重复运行 `run_red_green_gate.py` 与 `run_all.sh`（避免与共享路径 `F:/XINGTIAN_wt/mutation` 并发冲突），34/34 结论采信 P8-05 隔离 worktree 实测、已落盘矩阵与主工作区 `ad63cde` 独立复跑。
+交付前：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --all-targets --quiet`、17 个离线校验器（含 `validate_wbs_phase8.py` 与 `validate_sec_catalog_v16.py`）、红绿门禁 35 项、`run_all.sh`、`release_gate.py`（预期 rc=4）。主工作区独立复跑，不采信子代理自报。P8-07 在独立 worktree `F:/XINGTIAN_wt/p8-07` 实测 35/35 门禁并落盘 35 条矩阵；主会话合并最终 HEAD 后独立复跑 `run_red_green_gate.py` 与 `run_all.sh`。
 
 ## 5. 集成记录
 
@@ -71,4 +72,5 @@ predecessor: AIPWE-WBS-P7-001 v1.0（docs/WBS_Phase7_v1.0.md，5/5 交付、4 �
 - **主工作区复跑（合并后 HEAD `ad63cde`，独立 `CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target`）**：`cargo fmt --all -- --check` rc=0；`cargo clippy --workspace --all-targets -- -D warnings` rc=0；`cargo test --workspace --all-targets --quiet` rc=0，**44 个测试目标合计 982 passed / 0 failed / 2 ignored**（2 项 stress 按设计 ignored，非 ST 证据；日志 `evidence/logs/2026-12-27_p8_pre_sync_test.log`）。当前已注册 16 个离线校验器（traceability、WBS 主、phase1..phase7、supply_chain、SEC v1.0/v1.2/v1.3/v1.4/v1.5/v1.6）全部 rc=0，`release_gate.py` rc=4（BLOCKED）；本 P8-06 新增 `validate_wbs_phase8.py` 后为 **17 个离线校验器**。主工作区最终 HEAD 的独立复跑由主会话合并后补充。
 - **本 worktree 独立实测**（`CARGO_TARGET_DIR=F:/XINGTIAN_wt/targets/p8-06`）：按第 4 节执行 fmt/clippy/test、17 个离线校验器与 `release_gate.py`，结果见 `evidence/execution_2026-12-27_p8_contract.md` §3。本 worktree 未重复运行 `run_red_green_gate.py` 与 `run_all.sh`（共享 mutation 路径留给主会话独立复跑）。
 - **布局事实**：`aiweb-console` crate 仅有 `main.rs` 二进制入口，无 lib target，`cargo test -p aiweb-console --lib` 返回 rc=101 属 N/A，不是失败；控制台测试由 `--workspace --all-targets` 覆盖。
-- **未达成项与红线**：G-P8-1、G-P8-2、G-P8-3、G-P8-4 全部未达成（索引中 `achieved=false`、`evidence_file=null`）；`tests/results/verified_execution.json` 缺失，`release_gate.py` 保持 rc=4；56 项群组计划逐项保持“未执行”；ADR/DEC 与 LICENSE 决策未签署，本轮不代签任何 ADR/DEC/LICENSE。控制台仅监听 `127.0.0.1`，是本地回环夹具的调用/展示层，**不是**真实浏览器 / 无头浏览器 / DOM / JS 引擎 / OS 沙箱 / 网络实现，**不构成**浏览器兼容证据、安全验收、持久化审计或需求覆盖结论；测试通过、17 个校验器 rc=0 与 34/34 门禁均不代表任何门槛达成。详见 `evidence/execution_2026-12-27_p8_contract.md`。
+- **P8-07（HTTP 请求分帧修复与第 35 项变异守卫）**：在独立 worktree `F:/XINGTIAN_wt/p8-07`（分支 `wp-p8-07`，基线 `c11e6df`）修复 `apps/aiweb-console/src/http.rs` 单次 `stream.read` 不遵守 `Content-Length` 的缺陷：新增 `read_request<R: Read>` 以 4096 字节缓冲循环读取至声明 body 收齐或 EOF，严格校验 `Content-Length`（大小写不敏感、仅十进制非负整数、重复/非法拒绝）、按 `MAX_RAW_LEN=65536` 截断超限并拒绝截断 body；`src/main.rs` 改用 `let Some(request) = http::read_request(&mut stream) else { continue };`，保留 127.0.0.1 监听、默认 8787、`AIWEB_CONSOLE_PORT` 与全部固定响应头不变。新增 5 个 `unit_*` 单测与 `tests/http_framing_regressions.rs` 4 个确定性分块 `Read` 红测；`run_red_green_gate.py` 由 34→35（新增变异 #35 `P8-07 HTTP request reader stops after first read`，守卫 `red_p8_07_chunked_post_body_complete`），`tests/results/red_green_matrix.json` 35 条 `all_passed=true`、**35/35 PASS**（red 均 `test_failed` rc=101、green 均 `ok` rc=0）。主工作区合并前基线复跑（HEAD `ad63cde`，`CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target`）：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --all-targets --quiet` 均 rc=0，**44 个测试目标合计 982 passed / 0 failed / 2 ignored**（日志 `evidence/logs/2026-12-27_p8_pre_sync_test.log`）；P8-07 独立 worktree 实测 **45 个测试目标合计 1074 passed / 0 failed / 2 ignored**（新增 `http_framing_regressions` 目标及相关 `#[path]` 模块单测），实机 urllib `GET /api/transcript` 取当前 digest 后 `POST /api/compare` 返回 200 `"match":true`。主工作区合并最终 HEAD 后的独立复跑由主会话补充。
+- **未达成项与红线**：G-P8-1、G-P8-2、G-P8-3、G-P8-4 全部未达成（索引中 `achieved=false`、`evidence_file=null`）；`tests/results/verified_execution.json` 缺失，`release_gate.py` 保持 rc=4；56 项群组计划逐项保持“未执行”；ADR/DEC 与 LICENSE 决策未签署，本轮不代签任何 ADR/DEC/LICENSE。控制台仅监听 `127.0.0.1`，是本地回环夹具的调用/展示层，**不是**真实浏览器 / 无头浏览器 / DOM / JS 引擎 / OS 沙箱 / 网络实现，**不构成**浏览器兼容证据、安全验收、持久化审计或需求覆盖结论；测试通过、17 个校验器 rc=0 与 35/35 门禁均不代表任何门槛达成。详见 `evidence/execution_2026-12-27_p8_contract.md`。

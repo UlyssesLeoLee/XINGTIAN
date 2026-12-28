@@ -26,8 +26,18 @@ mod ui;
 use api::handle_request;
 use http::render_response;
 
+fn begin() -> std::sync::MutexGuard<'static, ()> {
+    let guard = session::TEST_LOCK
+        .lock()
+        .unwrap_or_else(|err| err.into_inner());
+    session::reset();
+    session::reset_seq_for_test();
+    guard
+}
+
 #[test]
 fn red_p5_01_health_ok() {
+    let _guard = begin();
     let response = handle_request("GET /api/health HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
     assert_eq!(response.status, 200);
     assert_eq!(response.reason, "OK");
@@ -40,6 +50,7 @@ fn red_p5_01_health_ok() {
 
 #[test]
 fn red_p5_01_unknown_command_400() {
+    let _guard = begin();
     let response =
         handle_request("POST /api/invoke HTTP/1.1\r\n\r\n{\"command\":\"no-such-command\"}");
     assert_eq!(response.status, 400);
@@ -52,6 +63,7 @@ fn red_p5_01_unknown_command_400() {
 
 #[test]
 fn red_p5_01_invalid_command_400() {
+    let _guard = begin();
     let missing = handle_request("POST /api/invoke HTTP/1.1\r\n\r\n{\"other\":1}");
     assert_eq!(missing.status, 400);
     assert_eq!(missing.body, "{\"ok\":false,\"error\":\"invalid_command\"}");
@@ -63,6 +75,7 @@ fn red_p5_01_invalid_command_400() {
 
 #[test]
 fn red_p5_01_capabilities_json_shape() {
+    let _guard = begin();
     let response = handle_request("GET /api/capabilities HTTP/1.1\r\n\r\n");
     assert_eq!(response.status, 200);
     assert_eq!(response.content_type, "application/json; charset=utf-8");
@@ -88,6 +101,7 @@ fn red_p5_01_capabilities_json_shape() {
 
 #[test]
 fn red_p5_01_capabilities_command_output() {
+    let _guard = begin();
     let response =
         handle_request("POST /api/invoke HTTP/1.1\r\n\r\n{\"command\":\"capabilities\"}");
     assert_eq!(response.status, 200);
@@ -100,6 +114,7 @@ fn red_p5_01_capabilities_command_output() {
 
 #[test]
 fn red_p5_01_demo_dispatch_count() {
+    let _guard = begin();
     let response = handle_request("POST /api/invoke HTTP/1.1\r\n\r\n{\"command\":\"demo\"}");
     assert_eq!(response.status, 200);
     assert!(response.body.contains("\"command\":\"demo\""));
@@ -111,6 +126,7 @@ fn red_p5_01_demo_dispatch_count() {
 
 #[test]
 fn red_p5_01_task_demo_lifecycle() {
+    let _guard = begin();
     let response = handle_request("POST /api/invoke HTTP/1.1\r\n\r\n{\"command\":\"task-demo\"}");
     assert_eq!(response.status, 200);
     assert!(response.body.contains("\"command\":\"task-demo\""));
@@ -122,6 +138,7 @@ fn red_p5_01_task_demo_lifecycle() {
 
 #[test]
 fn red_p5_01_status_demo_json() {
+    let _guard = begin();
     let response = handle_request("POST /api/invoke HTTP/1.1\r\n\r\n{\"command\":\"status-demo\"}");
     assert_eq!(response.status, 200);
     assert!(response.body.contains("\"command\":\"status-demo\""));
@@ -135,6 +152,7 @@ fn red_p5_01_status_demo_json() {
 
 #[test]
 fn red_p5_01_malformed_request_rejected() {
+    let _guard = begin();
     for raw in [
         "",
         "\r\n\r\n",
@@ -156,6 +174,7 @@ fn red_p5_01_malformed_request_rejected() {
 
 #[test]
 fn red_p5_01_response_headers() {
+    let _guard = begin();
     let response = handle_request("GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
     assert_eq!(response.status, 200);
     assert_eq!(response.reason, "OK");
@@ -174,6 +193,7 @@ fn red_p5_01_response_headers() {
 
 #[test]
 fn red_p5_01_not_found_404() {
+    let _guard = begin();
     let response = handle_request("GET /api/unknown HTTP/1.1\r\n\r\n");
     assert_eq!(response.status, 404);
     assert_eq!(response.reason, "Not Found");

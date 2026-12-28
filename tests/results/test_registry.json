@@ -3847,5 +3847,40 @@
       "script": "apps/aiweb-console/tests/http_framing_regressions.rs",
       "coverage": "仅进程内夹具 HTTP 分帧断言；不计入 56 项群组计划，非持久化审计证据"
     }
+  ],
+  "p9_diagnostics_red_targets": [
+    {
+      "id": "P9-01-TRACE-SNAPSHOT-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "步骤级轨迹与可复现快照核心：session.rs MAX_TRACE_ENTRIES=512、StepTraceEntry、trace_entries() 与 restore_snapshot()，transcript.rs canonical_payload_for/digest_for 既有输出逐字节不变，trace.rs 纯 std 递归下降 JSON 解析（parse_json/JsonValue，最大深度 64）、规范轨迹与快照固定字段顺序、session/trace/snapshot 三 SHA-256 摘要严格重算，parse_snapshot/verify_json/import_json/diff_json/extension_contract_json 与边界文案",
+      "oracle": "进程内确定性夹具轨迹/快照/三摘要断言；仅可复现性校验和，非浏览器/沙箱/持久化审计或安全验收证据",
+      "evidence": "cargo test -p aiweb-console --test trace_core_regressions（7 项自身红测；含 trace/session 模块单测）；cargo test --workspace --all-targets --quiet rc=0（48 个测试目标合计 1309 passed / 0 failed / 2 ignored）；43/43 红绿门禁；见 evidence/execution_2026-12-28_p9_diagnostics.md",
+      "status": "fixture_red_tests_passed",
+      "script": "apps/aiweb-console/tests/trace_core_regressions.rs",
+      "coverage": "仅进程内夹具轨迹/快照/摘要/导入导出断言；非持久化审计证据、不计入 56 项群组计划"
+    },
+    {
+      "id": "P9-02-DIAGNOSTICS-UI-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "内嵌「快照导出与轨迹诊断 / Snapshot export & trace diagnostics」面板静态契约：btn-export/btn-trace/btn-verify-snapshot/btn-import/btn-diff（避免与 P8 btn-verify 冲突）、snapshot-input/compare-input/diagnostics、TRACE_ENDPOINTS 与 fetch 接线、仅 textContent 渲染、无外部资源/innerHTML/eval，且保留 P8 既有面板与边界横幅",
+      "oracle": "内嵌 HTML/JS 文本经静态断言核对；非浏览器渲染、非 DOM/JS 引擎执行、非 WPT 兼容、非安全证据",
+      "evidence": "cargo test -p aiweb-console --test ui_diagnostics_regressions（8 项自身红测；含 ui 模块单测）；cargo test --workspace --all-targets --quiet rc=0；见 evidence/execution_2026-12-28_p9_diagnostics.md",
+      "status": "fixture_red_tests_passed",
+      "script": "apps/aiweb-console/tests/ui_diagnostics_regressions.rs",
+      "coverage": "仅内嵌诊断面板静态契约断言；非真实无头浏览器/浏览器兼容或安全验收；不计入 56 项群组计划"
+    },
+    {
+      "id": "P9-04-DIAGNOSTICS-API-RED",
+      "type": "RED",
+      "phase": "R1",
+      "stimulus": "本地回环 API 接线：GET /api/trace、GET /api/export、POST /api/verify、POST /api/import、POST /api/diff、GET /api/contract-p9 响应形状与边界文案；严格校验非法快照 400 invalid_snapshot、非法 diff 400 invalid_diff、畸形请求 400 malformed_request；既有 P8 13 条路由语义逐字节不变",
+      "oracle": "进程内 std-only 本地回环控制台按文档化契约返回 JSON 与固定响应头；非浏览器兼容、非安全验收、非持久化审计",
+      "evidence": "cargo test -p aiweb-console --test console_diagnostics_regressions（8 项自身红测；含 api/contract/http/scenarios/session/transcript/trace/ui 模块 #[path] 单测）；cargo test --workspace --all-targets --quiet rc=0；43/43 红绿门禁；见 evidence/execution_2026-12-28_p9_diagnostics.md",
+      "status": "fixture_red_tests_passed",
+      "script": "apps/aiweb-console/tests/console_diagnostics_regressions.rs",
+      "coverage": "仅本地回环控制台 API 层断言；非真实 DOM/JS/网络/沙箱、非持久化审计证据；不计入 56 项群组计划"
+    }
   ]
 }

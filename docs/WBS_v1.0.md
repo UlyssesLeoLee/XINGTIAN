@@ -237,6 +237,14 @@ WP-3.05 → WP-3.08 → WP-3.09 → WP-7.03 → WP-7.06 → (release_gate 放行
 
 ---
 
+## 11.5 阶段状态追加（2026-12-28，P9 轨迹与可复现快照诊断交付）
+
+> 本段仅追加 P9 与 P8 收尾状态说明，不改写上文任何历史事实。`docs/WBS_Phase9_v1.0.md`（AIPWE-WBS-P9-001，6 个工作包 / 4 道门槛）的 P9-01..P9-05 由独立 worktree/分支实现并按序合并到 `dev`（计划基线 `667bb56`，最终合并 `7d70b6e`），P9-06 完成文档、索引、`validate_wbs_phase9.py`、注册表、双语 README、离线脚本/门禁同步与证据。交付内容为本地回环夹具控制台的有界步骤级轨迹（`MAX_TRACE_ENTRIES=512`）、规范轨迹与快照 SHA-256 三摘要（session / trace / snapshot）、快照导出/校验/导入/差异比对 API（6 条新路由）与诊断面板 UI，并配套 SEC 负例目录 v1.7（23 场景 / 23 守卫，`FIXTURE_COVERAGE_MAP_NOT_SECURITY_ACCEPTANCE`）及红绿门禁 43/43。主工作区独立复跑（合并后 HEAD `7d70b6e`，独立 `CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target`）：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --all-targets --quiet` 均 rc=0，**48 个测试目标合计 1309 passed / 0 failed / 2 ignored**（2 stress ignored，非 ST 证据，日志 `evidence/logs/2026-12-28_p9_pre_sync_test.log`）；新增 `validate_wbs_phase9.py` 后共 **19 个离线校验器** rc=0；红绿门禁 **43/43**（矩阵 43 条 `all_passed=true`）；`release_gate.py` 保持 **rc=4（BLOCKED）**。G-P9-1..4 全部保持未达成（索引 `achieved=false`、`evidence_file=null`）；`verified_execution.json` 仍缺失；ADR/DEC 与 LICENSE 决策未签署；56 项群组计划测试保持未执行；公网保持关闭。轨迹、快照、摘要与会话记录仅驻留进程内存、重启即丢失、非持久化审计证据；控制台不是真实浏览器 / 无头浏览器 / DOM / JS / OS 沙箱 / 网络实现，不构成浏览器兼容、安全验收或需求覆盖结论，也不解除 §8 的实现禁令。详见 `docs/WBS_Phase9_v1.0.md` §5 与 `evidence/execution_2026-12-28_p9_diagnostics.md`。
+>
+> **P8 最终口径校准**：P8 共 7 个工作包（`docs/WBS_Phase8_v1.0.md`），红绿门禁 **35/35**，主工作区最终 HEAD `667bb56` 独立 `CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target` 复跑完成：**45 个测试目标合计 1074 passed / 0 failed / 2 ignored**（2 stress ignored，非 ST 证据），18 个已注册离线校验器 rc=0，`release_gate.py` rc=4；G-P8-1..4 仍全部未达成，详见 `evidence/execution_2026-12-27_p8_contract.md` §8。
+
+---
+
 ## 12. 维护规则
 
 - 任何 WP 状态从“未开始/部分完成”改为“完成”，必须同时提交：可复现测试命令、真实退出码、代码 SHA、环境 digest，并更新 `test_registry.json` 与追踪矩阵。

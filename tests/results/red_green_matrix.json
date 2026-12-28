@@ -560,8 +560,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -621,7 +621,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -688,6 +688,166 @@
       "defect": "P8-07 HTTP request reader stops after first read",
       "guard_test": "red_p8_07_chunked_post_body_complete",
       "test_target": "http_framing_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 2
+      }
+    },
+    {
+      "defect": "P9-01 step trace not captured on record",
+      "guard_test": "red_p9_01_trace_captures_steps_and_digest",
+      "test_target": "trace_core_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P9-01 snapshot digest verification disabled",
+      "guard_test": "red_p9_01_snapshot_verify_detects_tampering",
+      "test_target": "trace_core_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 2
+      }
+    },
+    {
+      "defect": "P9-01 import skips session restore",
+      "guard_test": "red_p9_01_snapshot_import_restores_session_and_trace",
+      "test_target": "trace_core_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 2,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P9-01 diff always reports equal",
+      "guard_test": "red_p9_01_snapshot_diff_reports_differences",
+      "test_target": "trace_core_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P9-02 diagnostics endpoint list missing",
+      "guard_test": "red_p9_02_diagnostics_endpoints_listed",
+      "test_target": "ui_diagnostics_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 2,
+        "green_restored": 2
+      }
+    },
+    {
+      "defect": "P9-02 diagnostics panel buttons missing",
+      "guard_test": "red_p9_02_diagnostics_panel_buttons_present",
+      "test_target": "ui_diagnostics_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 2,
+        "green_restored": 2
+      }
+    },
+    {
+      "defect": "P9-04 diagnostics routes missing",
+      "guard_test": "red_p9_04_export_route_shape",
+      "test_target": "console_diagnostics_regressions",
+      "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P9-04 invalid snapshot accepted by verify route",
+      "guard_test": "red_p9_04_verify_route_valid_and_tampered",
+      "test_target": "console_diagnostics_regressions",
       "package": "aiweb-console",
       "green_baseline_rc": 0,
       "red_mutant_rc": 101,

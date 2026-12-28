@@ -6,7 +6,7 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
-The gate covers 35 mutations. Unlike the original 8 (all guarding
+The gate covers 43 mutations. Unlike the original 8 (all guarding
 `adversarial_regressions`), each entry may name its own regression test binary
 via the optional `"target"` key (e.g. the P2 fixture regressions
 `clock_lease_regressions`, `effect_journal_regressions`,
@@ -27,7 +27,12 @@ contract API routes with `"package": "aiweb-console"` and the
 `contract_regressions`, `transcript_regressions` and
 `console_contract_regressions` integration targets. Mutation 35 (P8-07) guards
 the local loopback HTTP `Content-Length` framing fix with `"package":
-"aiweb-console"` and the `http_framing_regressions` integration target.
+"aiweb-console"` and the `http_framing_regressions` integration target. The P9
+additions (mutations 36..43) guard the P9-01 step trace / snapshot core, P9-02
+diagnostics UI and P9-04 diagnostics API routes with `"package":
+"aiweb-console"` and the `trace_core_regressions`,
+`ui_diagnostics_regressions` and `console_diagnostics_regressions` integration
+targets.
 
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
@@ -577,6 +582,118 @@ MUTATIONS = [
         return Some(String::from_utf8_lossy(&raw[..needed]).into_owned());
     }
     None""",
+    },
+    {
+        "defect": "P9-01 step trace not captured on record",
+        "file": "apps/aiweb-console/src/session.rs",
+        "test": "red_p9_01_trace_captures_steps_and_digest",
+        "target": "trace_core_regressions",
+        "package": "aiweb-console",
+        "fixed": """    for (trace_scenario, steps) in trace_sources {
+        for step in *steps {
+            guard.trace.push_back(StepTraceEntry {
+                seq,
+                scenario: trace_scenario.clone(),
+                step: step.step.clone(),
+                expected: step.expected,
+                outcome: step.outcome,
+                detail: step.detail.clone(),
+            });
+            if guard.trace.len() > MAX_TRACE_ENTRIES {
+                guard.trace.pop_front();
+            }
+        }
+    }""",
+        "mutant": """    let _ = trace_sources;""",
+    },
+    {
+        "defect": "P9-01 snapshot digest verification disabled",
+        "file": "apps/aiweb-console/src/trace.rs",
+        "test": "red_p9_01_snapshot_verify_detects_tampering",
+        "target": "trace_core_regressions",
+        "package": "aiweb-console",
+        "fixed": """    if declared_session_digest != expected_session_digest
+        || declared_trace_digest != expected_trace_digest
+        || declared_snapshot_digest != expected_snapshot_digest
+    {
+        return Err(INVALID_SNAPSHOT);
+    }""",
+        "mutant": """    let _ = (
+        expected_session_digest,
+        expected_trace_digest,
+        expected_snapshot_digest,
+    );""",
+    },
+    {
+        "defect": "P9-01 import skips session restore",
+        "file": "apps/aiweb-console/src/trace.rs",
+        "test": "red_p9_01_snapshot_import_restores_session_and_trace",
+        "target": "trace_core_regressions",
+        "package": "aiweb-console",
+        "fixed": "    crate::session::restore_snapshot(&snapshot.records, &snapshot.entries);",
+        "mutant": "    let _ = (&snapshot.records, &snapshot.entries);",
+    },
+    {
+        "defect": "P9-01 diff always reports equal",
+        "file": "apps/aiweb-console/src/trace.rs",
+        "test": "red_p9_01_snapshot_diff_reports_differences",
+        "target": "trace_core_regressions",
+        "package": "aiweb-console",
+        "fixed": """    let equal = left_snapshot.snapshot_digest == right_snapshot.snapshot_digest
+        && session_digest_equal
+        && trace_digest_equal
+        && left_snapshot.records == right_snapshot.records
+        && left_snapshot.entries == right_snapshot.entries;""",
+        "mutant": """    let equal = true;""",
+    },
+    {
+        "defect": "P9-02 diagnostics endpoint list missing",
+        "file": "apps/aiweb-console/src/ui.rs",
+        "test": "red_p9_02_diagnostics_endpoints_listed",
+        "target": "ui_diagnostics_regressions",
+        "package": "aiweb-console",
+        "fixed": """    <p class="endpoints"><code>GET /api/trace</code> <code>GET /api/export</code> <code>POST /api/verify</code> <code>POST /api/import</code> <code>POST /api/diff</code> <code>GET /api/contract-p9</code></p>""",
+        "mutant": """    <p class="endpoints">diagnostics endpoints omitted</p>""",
+    },
+    {
+        "defect": "P9-02 diagnostics panel buttons missing",
+        "file": "apps/aiweb-console/src/ui.rs",
+        "test": "red_p9_02_diagnostics_panel_buttons_present",
+        "target": "ui_diagnostics_regressions",
+        "package": "aiweb-console",
+        "fixed": """      <button id="btn-export" type="button" data-diagnostics-action="export">Export</button>
+      <button id="btn-trace" type="button" data-diagnostics-action="trace">Trace</button>
+      <button id="btn-verify-snapshot" type="button" data-diagnostics-action="verify-snapshot">Verify snapshot</button>
+      <button id="btn-import" type="button" data-diagnostics-action="import">Import snapshot</button>
+      <button id="btn-diff" type="button" data-diagnostics-action="diff">Diff snapshots</button>""",
+        "mutant": "",
+    },
+    {
+        "defect": "P9-04 diagnostics routes missing",
+        "file": "apps/aiweb-console/src/api.rs",
+        "test": "red_p9_04_export_route_shape",
+        "target": "console_diagnostics_regressions",
+        "package": "aiweb-console",
+        "fixed": """        ("GET", "/api/trace") => json_response(200, "OK", trace::trace_json()),
+        ("GET", "/api/export") => json_response(200, "OK", trace::snapshot_json()),
+        ("POST", "/api/verify") => verify_route(&request.body),
+        ("POST", "/api/import") => import_route(&request.body),
+        ("POST", "/api/diff") => diff_route(&request.body),
+        ("GET", "/api/contract-p9") => json_response(200, "OK", trace::extension_contract_json()),
+""",
+        "mutant": "",
+    },
+    {
+        "defect": "P9-04 invalid snapshot accepted by verify route",
+        "file": "apps/aiweb-console/src/api.rs",
+        "test": "red_p9_04_verify_route_valid_and_tampered",
+        "target": "console_diagnostics_regressions",
+        "package": "aiweb-console",
+        "fixed": """    if result.contains("\\"valid\\":false") {
+        return error_response(400, "Bad Request", "invalid_snapshot");
+    }
+    json_response(200, "OK", result)""",
+        "mutant": """    json_response(200, "OK", result)""",
     },
 ]
 

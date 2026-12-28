@@ -10,6 +10,8 @@ jobs:
         with: { components: 'rustfmt, clippy' }
       - name: Run controlled-fixture gates
         run: bash tests/scripts/run_all.sh
+      - name: Run red-green mutation gate
+        run: python3 tests/scripts/run_red_green_gate.py
       - name: Preserve machine-readable test inventory
         if: always()
         uses: actions/upload-artifact@v4

@@ -115,11 +115,37 @@ P8-01..P8-05 由独立 worktree/分支并行实现并按序合并到 `dev`，P8-
 - 契约、抄本、摘要与会话记录仅驻留进程内存、进程重启即丢失、非持久化审计证据。
 - **红线**：本次交付是本地回环夹具控制台的 AI 调用契约与可复现快照调用/展示层，**不是**真实浏览器 / 无头浏览器 / DOM / JS 引擎 / OS 沙箱 / 网络实现，**不构成**浏览器兼容证据、安全验收、持久化审计或沙箱可用证明。测试通过、17 个校验器 rc=0 与 34/34 门禁均不得写成任何门槛达成，也不得替代真实 Linux 沙箱执行证据。
 
-## 8. 主工作区最终 HEAD 的独立复跑记录（由主会话合并后补充）
+## 8. 主工作区最终 HEAD 的独立复跑记录
 
-> **占位说明**：P8-06 合并到主工作区 `F:/XINGTIAN` 后，最终 HEAD 的独立复跑（含 `run_red_green_gate.py` 与 `run_all.sh`）由主会话补充，本 worktree 不编造尚未执行的命令与结果。
+主工作区 `F:/XINGTIAN`、独立 `CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target`，在 P8-07 合并后的最终 HEAD `66d0da08393b68eca3883eccd45649b0fd8565e0` 上独立复跑全部质量门，不采信子代理自报。原始日志：`evidence/logs/2026-12-27_p8_final_verify.log`、`evidence/logs/2026-12-27_p8_final_test.log`、`evidence/logs/2026-12-27_p8_final_gate.log`、`evidence/logs/2026-12-27_p8_final_runall.log`。
 
-已真实测得的主工作区合并前基线复跑（HEAD `ad63cde12a7aba68901e775e2558bb93ade8936b`，独立 `CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target`，日志 `evidence/logs/2026-12-27_p8_pre_sync_test.log`）：`cargo fmt --all -- --check` rc=0；`cargo clippy --workspace --all-targets -- -D warnings` rc=0；`cargo test --workspace --all-targets --quiet` rc=0，**44 个测试目标合计 982 passed / 0 failed / 2 ignored**（2 项 stress 按设计 ignored，非 ST 证据）；已注册 16 个离线校验器全部 rc=0（本 P8-06 新增 `validate_wbs_phase8.py` 后为 17 个）；`release_gate.py` rc=4（BLOCKED）。测试计数与本 P8-06 隔离 worktree 实测一致，无冲突或回归。
+| 检查 | 结果 |
+| --- | --- |
+| `cargo fmt --all -- --check` | rc=0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | rc=0 |
+| `cargo test --workspace --all-targets --quiet` | rc=0；**45 个测试目标合计 1074 passed / 0 failed / 2 ignored**（2 项 stress 按设计 ignored，非 ST 证据） |
+| 17 个离线校验器（traceability、WBS 主、phase1..phase8、supply_chain、SEC v1.0/v1.2/v1.3/v1.4/v1.5/v1.6） | 全部 rc=0 |
+| `python3 tests/scripts/run_red_green_gate.py` | rc=0，**35/35 PASS**（红 rc=101 `test_failed`、绿 rc=0 `ok`；矩阵 `tests/results/red_green_matrix.json` 35 条且 `all_passed=true`） |
+| `bash tests/scripts/run_all.sh` | rc=0（Chromium oracle 默认跳过，非原生兼容结论） |
+| `python3 tests/scripts/release_gate.py` | rc=4（BLOCKED：无 `verified_execution.json`） |
+
+测试计数演进：P4 515 → P5 554 → P6 667 → P7 823 → P8-06 982 → P8-07 **1074**（P8-07 增加 1 个新红测目标 `http_framing_regressions` 与 `http.rs` 分帧单元测试，并引入既有控制台模块单测增量）。合并前基线 HEAD `ad63cde` 的 44 套件 / 982 passed 复跑见 `evidence/logs/2026-12-27_p8_pre_sync_test.log`；无冲突或回归。
+
+### 8.1 主工作区实机验证（最终 HEAD `66d0da0`，`127.0.0.1:8787`）
+
+启动 `cargo run -p aiweb-console` 后对本地回环端点实测：
+
+- `GET /api/health` → `200 {"status":"ok","engine":"fixture-console","acceptance":"fixture_only"}`。
+- `GET /api/contract` → 200，`fixture_only:true`、`version:"1.0.0"`、13 端点、8 场景、8 错误码、4 示例。
+- `GET /api/transcript` → 200，空会话 `record_count:0`、`digest:"ce793d567b8e8e32f069909cefc8acb01371fd06bb0733157a5887a55c8027bf"`、`boundary` 含 `NOT durable audit evidence`。
+- `POST /api/compare` 用上述当前 digest → **200 `"match":true`**（确认 P8-07 分帧修复后 TCP 拆分不再导致 400 `invalid_digest`）；用 `0`×64 → 200 `"match":false`；用 `"BAD"` → 400 `invalid_digest`。
+- `POST /api/run {"scenario":"origin-isolation"}` → 200 `ok:true`；`POST /api/run-batch {"all":true}` → 200 `count:8`。
+- `GET /api/runs` → 2 条记录（`seq:1` single 8 步/4 预期拒绝；`seq:2` batch 77 步/38 预期拒绝；`unexpected_count:0`）；`GET /api/runs?kind=batch&limit=1` 仅返回 batch 记录；`GET /api/runs?kind=bad` → 400 `invalid_query`。
+- `GET /api/transcript` 变为 `record_count:2` 且 digest 改变；`GET /api/report` → `fixture_only:true`、`total_runs:2`、`step_total:85`、`expected_rejected_total:42`、`unexpected_total:0`。
+- `GET /` → 内嵌页面含 `btn-contract`、`btn-transcript`、`btn-verify`、`CONTRACT_ENDPOINTS`、`reproducibility checksum`、`非持久化审计证据` 与既有 `btn-run-batch`。
+- `POST /api/reset {}` → `{"ok":true,"reset":true}`，随后 `GET /api/runs` 返回 `[]`。
+
+上述仅为进程内夹具的本地回环调用与展示，不构成浏览器兼容、安全验收、持久化审计或沙箱可用证明。
 
 ## 9. P8-07 HTTP Content-Length 分帧修复与实机复验
 

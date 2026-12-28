@@ -17,6 +17,7 @@ use std::sync::{Mutex, OnceLock};
 
 pub const MAX_RECORDS: usize = 64;
 pub const MAX_BATCH_SIZE: usize = 8;
+pub const MAX_TRACE_ENTRIES: usize = 512;
 
 const BOUNDARY: &str = "进程内存、重启即丢失、非持久化审计证据 / in-process memory only, lost on restart, NOT durable audit evidence";
 
@@ -29,6 +30,18 @@ pub struct RunRecord {
     pub step_count: usize,
     pub rejected_count: usize,
     pub unexpected_count: usize,
+}
+
+/// 步骤级轨迹条目，仅驻留进程内存、非持久化审计证据。
+/// Step-level trace entry held in process memory only; NOT durable audit evidence.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StepTraceEntry {
+    pub seq: u64,
+    pub scenario: String,
+    pub step: String,
+    pub expected: &'static str,
+    pub outcome: &'static str,
+    pub detail: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,6 +60,7 @@ pub struct SessionReport {
 struct SessionLog {
     next_seq: u64,
     records: VecDeque<RunRecord>,
+    trace: VecDeque<StepTraceEntry>,
 }
 
 static LOG: OnceLock<Mutex<SessionLog>> = OnceLock::new();
@@ -69,6 +83,7 @@ fn log() -> &'static Mutex<SessionLog> {
         Mutex::new(SessionLog {
             next_seq: 1,
             records: VecDeque::new(),
+            trace: VecDeque::new(),
         })
     })
 }
@@ -92,6 +107,7 @@ fn append_record(
     step_count: usize,
     rejected_count: usize,
     unexpected_count: usize,
+    trace_sources: &[(String, &[scenarios::ScenarioStep])],
 ) -> RunRecord {
     let mut guard = log().lock().unwrap_or_else(|err| err.into_inner());
     let seq = guard.next_seq;
@@ -109,16 +125,33 @@ fn append_record(
     if guard.records.len() > MAX_RECORDS {
         guard.records.pop_front();
     }
+    for (trace_scenario, steps) in trace_sources {
+        for step in *steps {
+            guard.trace.push_back(StepTraceEntry {
+                seq,
+                scenario: trace_scenario.clone(),
+                step: step.step.clone(),
+                expected: step.expected,
+                outcome: step.outcome,
+                detail: step.detail.clone(),
+            });
+            if guard.trace.len() > MAX_TRACE_ENTRIES {
+                guard.trace.pop_front();
+            }
+        }
+    }
     record
 }
 
 pub fn reset() {
     let mut guard = log().lock().unwrap_or_else(|err| err.into_inner());
     guard.records.clear();
+    guard.trace.clear();
 }
 
 pub fn record_single(result: &scenarios::ScenarioResult) -> RunRecord {
     let (step_count, rejected_count, unexpected_count) = count_outcomes(&result.steps);
+    let trace_sources = [(result.scenario.clone(), result.steps.as_slice())];
     append_record(
         "single",
         result.scenario.clone(),
@@ -126,6 +159,7 @@ pub fn record_single(result: &scenarios::ScenarioResult) -> RunRecord {
         step_count,
         rejected_count,
         unexpected_count,
+        &trace_sources,
     )
 }
 
@@ -133,11 +167,14 @@ pub fn record_batch(results: &[scenarios::ScenarioResult]) -> RunRecord {
     let mut step_count = 0;
     let mut rejected_count = 0;
     let mut unexpected_count = 0;
+    let mut trace_sources: Vec<(String, &[scenarios::ScenarioStep])> =
+        Vec::with_capacity(results.len());
     for result in results {
         let (steps, rejected, unexpected) = count_outcomes(&result.steps);
         step_count += steps;
         rejected_count += rejected;
         unexpected_count += unexpected;
+        trace_sources.push((result.scenario.clone(), result.steps.as_slice()));
     }
     append_record(
         "batch",
@@ -146,12 +183,39 @@ pub fn record_batch(results: &[scenarios::ScenarioResult]) -> RunRecord {
         step_count,
         rejected_count,
         unexpected_count,
+        &trace_sources,
     )
 }
 
 pub fn records() -> Vec<RunRecord> {
     let guard = log().lock().unwrap_or_else(|err| err.into_inner());
     guard.records.iter().cloned().collect()
+}
+
+pub fn trace_entries() -> Vec<StepTraceEntry> {
+    let guard = log().lock().unwrap_or_else(|err| err.into_inner());
+    guard.trace.iter().cloned().collect()
+}
+
+/// 从可复现快照恢复进程内会话记录与步骤轨迹；序号单调递增，绝不复用旧 seq。
+/// Restore in-process records and step trace from a verified snapshot without reusing seq.
+pub fn restore_snapshot(records: &[RunRecord], entries: &[StepTraceEntry]) {
+    let mut guard = log().lock().unwrap_or_else(|err| err.into_inner());
+    guard.records.clear();
+    guard.trace.clear();
+    guard
+        .records
+        .extend(records.iter().take(MAX_RECORDS).cloned());
+    guard
+        .trace
+        .extend(entries.iter().take(MAX_TRACE_ENTRIES).cloned());
+    let max_imported_seq = records
+        .iter()
+        .map(|record| record.seq)
+        .chain(entries.iter().map(|entry| entry.seq))
+        .max()
+        .unwrap_or(0);
+    guard.next_seq = guard.next_seq.max(max_imported_seq.saturating_add(1));
 }
 
 pub fn report() -> SessionReport {
@@ -370,5 +434,119 @@ mod tests {
         assert!(report.boundary.contains("in-process memory only"));
         assert!(report.boundary.contains("lost on restart"));
         assert!(report.boundary.contains("NOT durable audit evidence"));
+    }
+
+    #[test]
+    fn unit_trace_captures_steps_in_order() {
+        let _guard = begin();
+        let first = scenario_result("origin-isolation");
+        let second = scenario_result("ssrf-guard");
+        let record_one = record_single(&first);
+        let record_two = record_single(&second);
+        let entries = trace_entries();
+        assert_eq!(entries.len(), first.steps.len() + second.steps.len());
+        for (step, entry) in first
+            .steps
+            .iter()
+            .zip(entries.iter().take(first.steps.len()))
+        {
+            assert_eq!(entry.seq, record_one.seq);
+            assert_eq!(entry.scenario, first.scenario);
+            assert_eq!(entry.step, step.step);
+            assert_eq!(entry.expected, step.expected);
+            assert_eq!(entry.outcome, step.outcome);
+            assert_eq!(entry.detail, step.detail);
+        }
+        for (step, entry) in second
+            .steps
+            .iter()
+            .zip(entries.iter().skip(first.steps.len()))
+        {
+            assert_eq!(entry.seq, record_two.seq);
+            assert_eq!(entry.scenario, second.scenario);
+            assert_eq!(entry.step, step.step);
+            assert_eq!(entry.expected, step.expected);
+            assert_eq!(entry.outcome, step.outcome);
+            assert_eq!(entry.detail, step.detail);
+        }
+    }
+
+    #[test]
+    fn unit_trace_batch_uses_each_result_scenario() {
+        let _guard = begin();
+        let results = vec![
+            scenario_result("handoff"),
+            scenario_result("page-ownership"),
+        ];
+        let record = record_batch(&results);
+        let entries = trace_entries();
+        assert_eq!(
+            entries.len(),
+            results.iter().map(|r| r.steps.len()).sum::<usize>()
+        );
+        let mut offset = 0;
+        for result in &results {
+            for step in &result.steps {
+                let entry = &entries[offset];
+                assert_eq!(entry.seq, record.seq);
+                assert_eq!(entry.scenario, result.scenario);
+                assert_eq!(entry.step, step.step);
+                assert_eq!(entry.expected, step.expected);
+                assert_eq!(entry.outcome, step.outcome);
+                assert_eq!(entry.detail, step.detail);
+                offset += 1;
+            }
+        }
+    }
+
+    #[test]
+    fn unit_trace_bounded_eviction() {
+        let _guard = begin();
+        let result = scenario_result("origin-isolation");
+        for _ in 0..70 {
+            record_single(&result);
+        }
+        let entries = trace_entries();
+        assert_eq!(entries.len(), MAX_TRACE_ENTRIES);
+        for pair in entries.windows(2) {
+            assert!(pair[1].seq == pair[0].seq || pair[1].seq == pair[0].seq + 1);
+        }
+        assert_eq!(entries.last().map(|entry| entry.seq), Some(70));
+        assert!(entries.first().map(|entry| entry.seq).unwrap_or(0) > 1);
+    }
+
+    #[test]
+    fn unit_reset_clears_records_and_trace() {
+        let _guard = begin();
+        let result = scenario_result("handoff");
+        let first = record_single(&result);
+        assert!(!trace_entries().is_empty());
+        reset();
+        assert!(records().is_empty());
+        assert!(trace_entries().is_empty());
+        let after = record_single(&result);
+        assert!(after.seq > first.seq);
+        assert_eq!(trace_entries().len(), result.steps.len());
+        assert_eq!(
+            trace_entries().first().map(|entry| entry.seq),
+            Some(after.seq)
+        );
+    }
+
+    #[test]
+    fn unit_restore_snapshot_keeps_seq_monotonic() {
+        let _guard = begin();
+        let result = scenario_result("handoff");
+        let record = record_single(&result);
+        let entries = trace_entries();
+        restore_snapshot(std::slice::from_ref(&record), &entries);
+        assert_eq!(records(), vec![record.clone()]);
+        assert_eq!(trace_entries(), entries);
+        let after = record_single(&result);
+        assert!(after.seq > record.seq);
+        assert_eq!(
+            trace_entries().last().map(|entry| entry.seq),
+            Some(after.seq)
+        );
     }
 }

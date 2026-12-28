@@ -244,6 +244,8 @@ WP-3.05 → WP-3.08 → WP-3.09 → WP-7.03 → WP-7.06 → (release_gate 放行
 > **P8 最终口径校准**：P8 共 7 个工作包（`docs/WBS_Phase8_v1.0.md`），红绿门禁 **35/35**，主工作区最终 HEAD `667bb56` 独立 `CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target` 复跑完成：**45 个测试目标合计 1074 passed / 0 failed / 2 ignored**（2 stress ignored，非 ST 证据），18 个已注册离线校验器 rc=0，`release_gate.py` rc=4；G-P8-1..4 仍全部未达成，详见 `evidence/execution_2026-12-27_p8_contract.md` §8。
 >
 > **P9-07 收尾说明（2026-12-28）**：独立 worktree `F:/XINGTIAN_wt/p9-07`（分支 `wp-p9-07`，基线 `6025b93`）按当前 HEAD 同步 `MANIFEST.sha256` 42 条 SHA-256（42/42 逐条一致）并校准 `docs/WBS_Phase9_v1.0.md` §5 主工作区最终 HEAD `913f67f3c84c10a04ea036157652f08ae62a5555` 独立复跑回填说明，19 个离线校验器 rc=0、`release_gate.py` 保持 rc=4；本项仅为清单与文档一致性修整，不改变任何门槛/红线状态，详见 `evidence/execution_2026-12-28_p9_diagnostics.md` §10。
+>
+> **P9-08 收尾说明（2026-12-28）**：独立 worktree `F:/XINGTIAN_wt/p9-08`（分支 `wp-p9-08`，基线 `6d77a2e`）将 `MANIFEST.sha256` 原有 42 条路径与顺序保持不变、哈希改为基于 `git show HEAD:<path>` 规范 blob 字节以消除 `core.autocrlf=true` 下的行尾漂移，在 `F:/XINGTIAN_wt/p9-08` 与 `F:/XINGTIAN` 双目录只读复核均 42/42 一致，19 个离线校验器 rc=0、`release_gate.py` 保持 rc=4；本项仅校准清单口径，不改变任何门槛/红线状态，详见 `evidence/execution_2026-12-28_p9_diagnostics.md` §10。
 
 ---
 

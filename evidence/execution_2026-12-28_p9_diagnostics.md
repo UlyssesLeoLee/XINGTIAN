@@ -138,3 +138,13 @@ P9-01..P9-05 由独立 worktree/分支实现并按序合并到 `dev`，P9-06 在
 - **P9 WBS 最终复跑口径校准**：`docs/WBS_Phase9_v1.0.md` §5 第 70 行末尾「主工作区最终 HEAD 的独立复跑由主会话合并后补充。」已校准为主工作区最终 HEAD `913f67f3c84c10a04ea036157652f08ae62a5555` 的独立复跑已由主会话完成并回填至本证据 §8（48 套件 1309 passed / 0 failed / 2 ignored、19 校验器 rc=0、43/43 门禁、`release_gate.py` rc=4）；同节其余内容逐字不变。
 - **本 worktree 复核结果**：19 个离线校验器（traceability、WBS 主、phase1..phase9、supply_chain、SEC v1.0/v1.2..v1.7）全部 rc=0；`python3 tests/scripts/release_gate.py` 保持 rc=4（BLOCKED，`verified_execution.json` 缺失）；`cargo fmt --all -- --check` rc=0；`cargo clippy --workspace --all-targets -- -D warnings` rc=0（`CARGO_TARGET_DIR=F:/XINGTIAN_wt/targets/p9-07`）。`tests/results/wbs_phase9_index.json` 无需同步，保持未改动。
 - **红线与门槛状态不变**：本项仅为清单与文档一致性修整，不改变任何门槛/红线状态；G-P9-1..G-P9-4 仍全部未达成（`achieved=false`、`evidence_file=null`），`release_gate.py` 保持 rc=4，56 项群组计划仍“未执行”，ADR/DEC 与 LICENSE 决策仍未签署；43/43 门禁与 19 校验器 rc=0 均不代表门槛达成。
+
+### P9-08 清单哈希口径校准（2026-12-28）
+
+> **缺陷现象**：本机 `core.autocrlf=true`。主工作区 `F:/XINGTIAN` 中 27 个清单文件磁盘为 CRLF、git blob 为 LF，另 13 个文件磁盘与 blob 均为 LF；新 worktree checkout 后全部 40 个文本文件磁盘均为 CRLF。P9-07 按「磁盘字节」（`hashlib.sha256(path.read_bytes()).hexdigest()`）生成的 `MANIFEST.sha256` 在主工作区 42/42 一致，但合并到新 checkout 的工作树时 13 条不匹配；反之若按新 worktree 磁盘字节生成，在主工作区有 27 条不匹配——磁盘字节口径在任何混合行尾环境中都不可复现。
+>
+> **口径修正**：`MANIFEST.sha256` 保持原有 42 条路径与顺序完全不变，每条哈希改为基于仓库中已提交的规范 git blob 字节的 `hashlib.sha256(subprocess.run(['git','show','HEAD:'+path], capture_output=True, check=True).stdout).hexdigest()`；`MANIFEST.sha256` 自身不在清单内，无需自引用。**不按工作区磁盘字节校验，以免 core.autocrlf 造成误报**。
+>
+> **双目录只读校验结果**：在 `F:/XINGTIAN_wt/p9-08`（分支 `wp-p9-08`，基线 `6d77a2e`）与 `F:/XINGTIAN` 分别仅以 `git show HEAD:<path>` 只读口径逐条比对，均为 **42/42 一致**（主工作区未改动任何文件）。可复现只读校验命令（Python 一行）：`python3 -c "import hashlib,subprocess;lines=open('MANIFEST.sha256',encoding='utf-8').read().splitlines();print(sum(1 for l in lines if l.split('  ',1)[0]==hashlib.sha256(subprocess.run(['git','show','HEAD:'+l.split('  ',1)[1]],capture_output=True,check=True).stdout).hexdigest()),'/',len(lines))"`，或逐条用 `git show HEAD:<path> | sha256sum` 与清单比对。
+>
+> **红线与门槛状态不变**：本项仅为清单哈希口径与文档一致性校准；G-P9-1..G-P9-4 仍全部未达成，`verified_execution.json` 仍缺失，`release_gate.py` 保持 rc=4（BLOCKED），未运行 `run_red_green_gate.py` 与 `run_all.sh`；19 个离线校验器 rc=0，`cargo fmt --all -- --check` 与 `cargo clippy --workspace --all-targets -- -D warnings` rc=0。

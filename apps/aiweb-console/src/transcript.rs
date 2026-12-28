@@ -29,10 +29,10 @@ fn run_record_json(record: &RunRecord) -> String {
     )
 }
 
-/// 由 seq 升序的会话记录与契约版本生成确定性单行规范 JSON，字段顺序固定。
-/// Deterministic single-line canonical JSON from seq-ordered session records.
-pub fn canonical_payload() -> String {
-    let entries: Vec<String> = records().iter().map(run_record_json).collect();
+/// 由给定的 seq 升序会话记录与契约版本生成确定性单行规范 JSON，字段顺序固定。
+/// Deterministic single-line canonical JSON from supplied seq-ordered session records.
+pub fn canonical_payload_for(records: &[RunRecord]) -> String {
+    let entries: Vec<String> = records.iter().map(run_record_json).collect();
     format!(
         r#"{{"contract_version":"{}","records":[{}]}}"#,
         json_escape(CONTRACT_VERSION),
@@ -40,10 +40,22 @@ pub fn canonical_payload() -> String {
     )
 }
 
+/// 由给定会话记录计算规范抄本的 SHA-256 小写十六进制摘要（仅用于可复现性校验）。
+/// SHA-256 lowercase hex digest of the canonical transcript for supplied records.
+pub fn digest_for(records: &[RunRecord]) -> String {
+    sha256_hex(&canonical_payload_for(records))
+}
+
+/// 由 seq 升序的会话记录与契约版本生成确定性单行规范 JSON，字段顺序固定。
+/// Deterministic single-line canonical JSON from seq-ordered session records.
+pub fn canonical_payload() -> String {
+    canonical_payload_for(&records())
+}
+
 /// 规范抄本的 SHA-256 小写十六进制摘要（仅用于可复现性校验）。
 /// SHA-256 lowercase hex digest of the canonical transcript.
 pub fn transcript_digest() -> String {
-    sha256_hex(&canonical_payload())
+    digest_for(&records())
 }
 
 /// 单行抄本 JSON；摘要不是持久化审计证据。

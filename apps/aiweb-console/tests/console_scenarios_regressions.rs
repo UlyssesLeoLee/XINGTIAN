@@ -25,6 +25,15 @@ mod ui;
 use api::handle_request;
 use http::render_response;
 
+fn begin() -> std::sync::MutexGuard<'static, ()> {
+    let guard = session::TEST_LOCK
+        .lock()
+        .unwrap_or_else(|err| err.into_inner());
+    session::reset();
+    session::reset_seq_for_test();
+    guard
+}
+
 fn get_request(path: &str) -> String {
     format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
 }
@@ -43,6 +52,7 @@ fn scenario_body(id: &str) -> String {
 
 #[test]
 fn red_p6_01_api_scenarios_list_shape() {
+    let _guard = begin();
     let response = handle_request(&get_request("/api/scenarios"));
     assert_eq!(response.status, 200);
     assert_eq!(response.reason, "OK");
@@ -65,6 +75,7 @@ fn red_p6_01_api_scenarios_list_shape() {
 
 #[test]
 fn red_p6_01_api_run_origin_isolation_ok() {
+    let _guard = begin();
     let response = handle_request(&post_request(
         "/api/run",
         "{\"scenario\":\"origin-isolation\"}",
@@ -86,6 +97,7 @@ fn red_p6_01_api_run_origin_isolation_ok() {
 
 #[test]
 fn red_p6_01_api_run_unknown_scenario_400() {
+    let _guard = begin();
     let response = handle_request(&post_request(
         "/api/run",
         "{\"scenario\":\"does-not-exist\"}",
@@ -100,6 +112,7 @@ fn red_p6_01_api_run_unknown_scenario_400() {
 
 #[test]
 fn red_p6_01_api_run_missing_scenario_400() {
+    let _guard = begin();
     for body in ["{}", "{\"scenario\":\"\"}", "{\"other\":\"x\"}"] {
         let response = handle_request(&post_request("/api/run", body));
         assert_eq!(response.status, 400, "body {body:?}");
@@ -113,6 +126,7 @@ fn red_p6_01_api_run_missing_scenario_400() {
 
 #[test]
 fn red_p6_01_api_run_all_scenarios_ok() {
+    let _guard = begin();
     assert_eq!(scenarios::scenario_ids().len(), 8);
     for id in scenarios::scenario_ids() {
         let response = handle_request(&post_request("/api/run", &scenario_body(id)));
@@ -138,6 +152,7 @@ fn red_p6_01_api_run_all_scenarios_ok() {
 
 #[test]
 fn red_p6_01_api_run_response_headers() {
+    let _guard = begin();
     let response = handle_request(&post_request("/api/run", &scenario_body("handoff")));
     assert_eq!(response.status, 200);
     assert_eq!(response.content_type, "application/json; charset=utf-8");
@@ -165,6 +180,7 @@ fn red_p6_01_api_run_response_headers() {
 
 #[test]
 fn red_p6_01_api_run_json_escaping() {
+    let _guard = begin();
     assert_eq!(http::json_escape("a\"b\\c\n\t\r"), "a\\\"b\\\\c\\n\\t\\r");
     for id in scenarios::scenario_ids() {
         let response = handle_request(&post_request("/api/run", &scenario_body(id)));
@@ -188,6 +204,7 @@ fn red_p6_01_api_run_json_escaping() {
 
 #[test]
 fn red_p6_01_api_oversized_request_rejected() {
+    let _guard = begin();
     let mut body = String::from("{\"scenario\":\"origin-isolation\"}");
     body.push_str(&" ".repeat(70_000usize.saturating_sub(body.len())));
     let raw = format!(
@@ -207,6 +224,7 @@ fn red_p6_01_api_oversized_request_rejected() {
 
 #[test]
 fn red_p6_01_api_run_wrong_method_404() {
+    let _guard = begin();
     let get_run = handle_request(&get_request("/api/run"));
     assert_eq!(get_run.status, 404);
     assert_eq!(get_run.reason, "Not Found");
@@ -223,6 +241,7 @@ fn red_p6_01_api_run_wrong_method_404() {
 
 #[test]
 fn red_p6_01_api_run_steps_have_required_fields() {
+    let _guard = begin();
     let response = handle_request(&post_request(
         "/api/run",
         "{\"scenario\":\"origin-isolation\"}",

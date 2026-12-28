@@ -78,3 +78,7 @@
 主工作区最终 HEAD `913f67f3c84c10a04ea036157652f08ae62a5555` 的独立复跑结论（见 `evidence/execution_2026-12-28_p9_diagnostics.md` §8）：**48 套件 1309 passed / 0 failed / 2 ignored**（2 项 stress 按设计 ignored）、**19 个离线校验器 rc=0**、**43/43 红绿门禁**、`bash tests/scripts/run_all.sh` rc=0、`python3 tests/scripts/release_gate.py` rc=4（BLOCKED）。
 
 **本探针及本清单不改变任何门槛状态**：`tests/results/verified_execution.json` 仍不存在，18 项 P0 仍全部「未执行」，ADR/DEC 与 LICENSE 决策仍未签署，`release_gate` 保持 rc=4（BLOCKED）。真实放行只能由真实 Linux 沙箱执行证据与权利人签署驱动。
+
+## §6 P9-10 会话状态竞争修复（2026-12-28）
+
+> 独立 worktree `F:/XINGTIAN_wt/p9-10`（分支 `wp-p9-10`，基线 `9509159`）为 `console_api_regressions.rs`（11 项）与 `console_scenarios_regressions.rs`（10 项）补齐 `fn begin()`（获取 `session::TEST_LOCK` 并 `reset`/`reset_seq_for_test`）且在每个 `#[test]` 首行持有 `_guard`，消除同二进制 `unit_*` 单测与集成测试的全局会话状态竞争；本项仅修整测试隔离，不改变任何门槛/红线状态。

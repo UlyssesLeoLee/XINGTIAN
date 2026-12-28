@@ -15,6 +15,7 @@ python3 tests/scripts/validate_wbs_phase4.py
 python3 tests/scripts/validate_wbs_phase5.py
 python3 tests/scripts/validate_wbs_phase6.py
 python3 tests/scripts/validate_wbs_phase7.py
+python3 tests/scripts/validate_wbs_phase8.py
 python3 tests/scripts/validate_supply_chain.py
 python3 tests/scripts/validate_sec_catalog.py
 python3 tests/scripts/validate_sec_catalog_v12.py

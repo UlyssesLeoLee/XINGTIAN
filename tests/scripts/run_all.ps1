@@ -24,4 +24,6 @@ python tests/scripts/validate_sec_catalog_v14.py; if ($LASTEXITCODE -ne 0) { exi
 python tests/scripts/validate_sec_catalog_v15.py; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 python tests/scripts/validate_sec_catalog_v16.py; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 python tests/scripts/validate_sec_catalog_v17.py; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+python tests/scripts/validate_wbs_phase10.py; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+python tests/scripts/validate_sec_catalog_v18.py; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Host 'Chromium oracle is a separate test; run in tests/playwright after npm install + npx playwright install chromium.'

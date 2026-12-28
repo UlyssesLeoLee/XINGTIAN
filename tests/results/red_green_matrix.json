@@ -560,8 +560,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -640,7 +640,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },

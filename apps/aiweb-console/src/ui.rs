@@ -126,6 +126,22 @@ pre#contract, pre#transcript {
   white-space: pre-wrap;
   word-break: break-word;
 }
+pre#diagnostics {
+  min-height: 120px;
+  max-height: 40vh;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  background: #070b14;
+  color: #d6e4ff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .9rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
 .steps { display: flex; flex-direction: column; gap: 8px; }
 .steps .hint { margin: 0; }
 .step-row {
@@ -247,6 +263,30 @@ footer#status {
     </div>
   </section>
 
+  <section class="panel" id="diagnostics-panel">
+    <h2>快照导出与轨迹诊断 / Snapshot export &amp; trace diagnostics</h2>
+    <p class="hint">快照导出与步骤级轨迹（含摘要）仅是当前进程内会话的可复现性校验值（reproducibility checksum），驻留进程内存，进程重启即丢失，NOT durable audit evidence，不是持久化审计证据（非持久化审计证据）。</p>
+    <p class="hint">Exported snapshots, step-level traces and digests are reproducibility checksums for the current in-process session only; they live in process memory, are lost on restart, and are NOT durable audit evidence. No real page is loaded.</p>
+    <p class="endpoints"><code>GET /api/trace</code> <code>GET /api/export</code> <code>POST /api/verify</code> <code>POST /api/import</code> <code>POST /api/diff</code> <code>GET /api/contract-p9</code></p>
+    <div class="buttons">
+      <button id="btn-export" type="button" data-diagnostics-action="export">Export</button>
+      <button id="btn-trace" type="button" data-diagnostics-action="trace">Trace</button>
+      <button id="btn-verify-snapshot" type="button" data-diagnostics-action="verify-snapshot">Verify snapshot</button>
+      <button id="btn-import" type="button" data-diagnostics-action="import">Import snapshot</button>
+      <button id="btn-diff" type="button" data-diagnostics-action="diff">Diff snapshots</button>
+    </div>
+    <div class="invoke-row">
+      <label for="snapshot-input">Snapshot JSON</label>
+      <input id="snapshot-input" type="text" autocomplete="off" spellcheck="false" placeholder="snapshot JSON from Export">
+    </div>
+    <div class="invoke-row">
+      <label for="compare-input">Compare snapshot JSON</label>
+      <input id="compare-input" type="text" autocomplete="off" spellcheck="false" placeholder="second snapshot JSON for Diff snapshots">
+    </div>
+    <h3>轨迹诊断 / Trace diagnostics</h3>
+    <pre id="diagnostics">no diagnostics yet / 暂无诊断输出</pre>
+  </section>
+
   <section class="panel">
     <h2>JSON 输出</h2>
     <pre id="output">fixture console ready
@@ -266,6 +306,7 @@ footer#status {
   var ENDPOINTS = ['/', '/api/health', '/api/capabilities', '/api/invoke', '/api/scenarios', '/api/run', '/api/run-batch', '/api/runs', '/api/report', '/api/reset'];
   var BATCH_ENDPOINTS = ['/api/run-batch', '/api/runs', '/api/report', '/api/reset'];
   var CONTRACT_ENDPOINTS = ['/api/contract', '/api/transcript', '/api/compare'];
+  var TRACE_ENDPOINTS = ['/api/trace', '/api/export', '/api/verify', '/api/import', '/api/diff', '/api/contract-p9'];
   var ALLOWED = ['capabilities', 'demo', 'task-demo', 'status-demo'];
   var SCENARIOS = ['origin-isolation', 'ssrf-guard', 'credential-broker', 'resource-limits', 'network-broker', 'sandbox-admission', 'handoff', 'page-ownership'];
   var output = document.getElementById('output');
@@ -276,6 +317,7 @@ footer#status {
   var report = document.getElementById('report');
   var contract = document.getElementById('contract');
   var transcript = document.getElementById('transcript');
+  var diagnostics = document.getElementById('diagnostics');
 
   function setStatus(text) {
     status.textContent = 'HTTP 状态：' + text;
@@ -579,6 +621,106 @@ footer#status {
     }
   }
 
+  async function exportSnapshot() {
+    setStatus('Export requesting');
+    try {
+      var response = await fetch('/api/export', {
+        method: 'GET',
+        headers: {'Accept': 'application/json'}
+      });
+      var data = await readBody(response);
+      document.getElementById('snapshot-input').value = JSON.stringify(data, null, 2);
+      diagnostics.textContent = JSON.stringify(data, null, 2);
+      setStatus('Export -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      diagnostics.textContent = String(err);
+      setStatus('Export request failed');
+    }
+  }
+
+  async function loadTrace() {
+    setStatus('Trace requesting');
+    try {
+      var response = await fetch('/api/trace', {
+        method: 'GET',
+        headers: {'Accept': 'application/json'}
+      });
+      var data = await readBody(response);
+      diagnostics.textContent = JSON.stringify(data, null, 2);
+      setStatus('Trace -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      diagnostics.textContent = String(err);
+      setStatus('Trace request failed');
+    }
+  }
+
+  async function verifySnapshot() {
+    var snapshot = document.getElementById('snapshot-input').value.trim();
+    if (!snapshot) {
+      setStatus('Verify snapshot rejected: snapshot input is empty');
+      return;
+    }
+    setStatus('Verify snapshot requesting');
+    try {
+      var response = await fetch('/api/verify', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({snapshot: snapshot}),
+      });
+      var data = await readBody(response);
+      diagnostics.textContent = JSON.stringify(data, null, 2);
+      setStatus('Verify snapshot -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      diagnostics.textContent = String(err);
+      setStatus('Verify snapshot request failed');
+    }
+  }
+
+  async function importSnapshot() {
+    var snapshot = document.getElementById('snapshot-input').value.trim();
+    if (!snapshot) {
+      setStatus('Import snapshot rejected: snapshot input is empty');
+      return;
+    }
+    setStatus('Import snapshot requesting');
+    try {
+      var response = await fetch('/api/import', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({snapshot: snapshot}),
+      });
+      var data = await readBody(response);
+      diagnostics.textContent = JSON.stringify(data, null, 2);
+      setStatus('Import snapshot -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      diagnostics.textContent = String(err);
+      setStatus('Import snapshot request failed');
+    }
+  }
+
+  async function diffSnapshots() {
+    var snapshot = document.getElementById('snapshot-input').value.trim();
+    var compare = document.getElementById('compare-input').value.trim();
+    if (!snapshot || !compare) {
+      setStatus('Diff snapshots rejected: snapshot and compare inputs are required');
+      return;
+    }
+    setStatus('Diff snapshots requesting');
+    try {
+      var response = await fetch('/api/diff', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({left: snapshot, right: compare}),
+      });
+      var data = await readBody(response);
+      diagnostics.textContent = JSON.stringify(data, null, 2);
+      setStatus('Diff snapshots -> ' + response.status + ' ' + response.statusText);
+    } catch (err) {
+      diagnostics.textContent = String(err);
+      setStatus('Diff snapshots request failed');
+    }
+  }
+
   document.getElementById('btn-health').addEventListener('click', function () { health(); });
   document.getElementById('btn-capabilities').addEventListener('click', function () { capabilities(); });
   document.getElementById('btn-demo').addEventListener('click', function () { invoke('demo'); });
@@ -600,13 +742,18 @@ footer#status {
   document.getElementById('btn-contract').addEventListener('click', function () { loadContract(); });
   document.getElementById('btn-transcript').addEventListener('click', function () { loadTranscript(); });
   document.getElementById('btn-verify').addEventListener('click', function () { verifyDigest(); });
+  document.getElementById('btn-export').addEventListener('click', function () { exportSnapshot(); });
+  document.getElementById('btn-trace').addEventListener('click', function () { loadTrace(); });
+  document.getElementById('btn-verify-snapshot').addEventListener('click', function () { verifySnapshot(); });
+  document.getElementById('btn-import').addEventListener('click', function () { importSnapshot(); });
+  document.getElementById('btn-diff').addEventListener('click', function () { diffSnapshots(); });
   input.addEventListener('keydown', function (event) {
     if (event.key === 'Enter') {
       invoke(input.value.trim());
     }
   });
 
-  render({fixture:'ready', endpoints:ENDPOINTS, batchEndpoints:BATCH_ENDPOINTS, contractEndpoints:CONTRACT_ENDPOINTS, allowed:ALLOWED});
+  render({fixture:'ready', endpoints:ENDPOINTS, batchEndpoints:BATCH_ENDPOINTS, contractEndpoints:CONTRACT_ENDPOINTS, traceEndpoints:TRACE_ENDPOINTS, allowed:ALLOWED});
   setStatus('idle');
 }());
 </script>

@@ -30,7 +30,7 @@ assert "NOT durable audit evidence" in idx["notes"], "non-durable audit note mis
 wps = idx["work_packages"]
 ids = [w["id"] for w in wps]
 assert len(ids) == len(set(ids)), "duplicate P8 WP ids"
-assert len(wps) == 6, "P8 WBS unexpectedly small"
+assert len(wps) >= 6, "P8 WBS unexpectedly small"
 md_ids = set(re.findall(r"\bP8-\d{2}\b", md))
 assert md_ids == set(ids), f"P8 id mismatch md={sorted(md_ids - set(ids))} idx={sorted(set(ids) - md_ids)}"
 

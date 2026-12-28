@@ -14,7 +14,7 @@ mod transcript;
 mod ui;
 
 use std::env;
-use std::io::{Read, Write};
+use std::io::Write;
 use std::net::TcpListener;
 
 fn main() {
@@ -28,11 +28,9 @@ fn main() {
     eprintln!("AIWEB fixture console (NOT a browser) listening on http://{addr}");
     for stream in listener.incoming() {
         let Ok(mut stream) = stream else { continue };
-        let mut raw = Vec::new();
-        let mut buf = [0u8; 4096];
-        let read = stream.read(&mut buf).unwrap_or(0);
-        raw.extend_from_slice(&buf[..read]);
-        let request = String::from_utf8_lossy(&raw);
+        let Some(request) = http::read_request(&mut stream) else {
+            continue;
+        };
         let response = api::handle_request(&request);
         let bytes = http::render_response(&response);
         let _ = stream.write_all(bytes.as_bytes());

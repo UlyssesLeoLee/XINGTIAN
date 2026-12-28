@@ -6,7 +6,7 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
-The gate covers 34 mutations. Unlike the original 8 (all guarding
+The gate covers 35 mutations. Unlike the original 8 (all guarding
 `adversarial_regressions`), each entry may name its own regression test binary
 via the optional `"target"` key (e.g. the P2 fixture regressions
 `clock_lease_regressions`, `effect_journal_regressions`,
@@ -25,7 +25,9 @@ additions (mutations 24..27) guard the P7 console batch/session guards with
 additions (mutations 28..34) guard the P8-01 contract/transcript and P8-04
 contract API routes with `"package": "aiweb-console"` and the
 `contract_regressions`, `transcript_regressions` and
-`console_contract_regressions` integration targets.
+`console_contract_regressions` integration targets. Mutation 35 (P8-07) guards
+the local loopback HTTP `Content-Length` framing fix with `"package":
+"aiweb-console"` and the `http_framing_regressions` integration target.
 
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
@@ -526,6 +528,55 @@ MUTATIONS = [
         return error_response(400, "Bad Request", "invalid_query");
     };""",
         "mutant": """    let (kind, limit) = transcript::parse_runs_query(path).unwrap_or((None, None));""",
+    },
+    {
+        "defect": "P8-07 HTTP request reader stops after first read",
+        "file": "apps/aiweb-console/src/http.rs",
+        "test": "red_p8_07_chunked_post_body_complete",
+        "target": "http_framing_regressions",
+        "package": "aiweb-console",
+        "fixed": """    loop {
+        let read = reader.read(&mut buf).ok()?;
+        if read == 0 {
+            break;
+        }
+        raw.extend_from_slice(&buf[..read]);
+        if raw.len() > MAX_RAW_LEN {
+            return None;
+        }
+        let Some(end) = header_end(&raw) else {
+            continue;
+        };
+        let body_len = declared_content_length(&raw[..end])?;
+        if body_len > MAX_RAW_LEN - end {
+            return None;
+        }
+        let needed = end + body_len;
+        if raw.len() >= needed {
+            return Some(String::from_utf8_lossy(&raw[..needed]).into_owned());
+        }
+    }
+    None""",
+        "mutant": """    let read = reader.read(&mut buf).ok()?;
+    if read == 0 {
+        return None;
+    }
+    raw.extend_from_slice(&buf[..read]);
+    if raw.len() > MAX_RAW_LEN {
+        return None;
+    }
+    let Some(end) = header_end(&raw) else {
+        return None;
+    };
+    let body_len = declared_content_length(&raw[..end])?;
+    if body_len > MAX_RAW_LEN - end {
+        return None;
+    }
+    let needed = end + body_len;
+    if raw.len() >= needed {
+        return Some(String::from_utf8_lossy(&raw[..needed]).into_owned());
+    }
+    None""",
     },
 ]
 

@@ -10,6 +10,7 @@ mod contract;
 mod http;
 mod scenarios;
 mod session;
+mod trace;
 mod transcript;
 mod ui;
 

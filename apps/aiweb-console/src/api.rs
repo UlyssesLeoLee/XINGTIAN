@@ -8,6 +8,8 @@ use crate::http::{json_escape, parse_request, Response};
 use crate::scenarios;
 use crate::session;
 use crate::transcript;
+
+use crate::trace;
 use aiweb_core::action::FixturePage;
 use aiweb_core::action_status::ActionStatus;
 use aiweb_core::capability_manifest::CapabilityManifest;
@@ -63,6 +65,12 @@ pub fn handle_request(raw: &str) -> Response {
         ("GET", "/api/contract") => json_response(200, "OK", contract::contract_json()),
         ("GET", "/api/transcript") => json_response(200, "OK", transcript::transcript_json()),
         ("POST", "/api/compare") => compare_route(&request.body),
+        ("GET", "/api/trace") => json_response(200, "OK", trace::trace_json()),
+        ("GET", "/api/export") => json_response(200, "OK", trace::snapshot_json()),
+        ("POST", "/api/verify") => verify_route(&request.body),
+        ("POST", "/api/import") => import_route(&request.body),
+        ("POST", "/api/diff") => diff_route(&request.body),
+        ("GET", "/api/contract-p9") => json_response(200, "OK", trace::extension_contract_json()),
         _ => error_response(404, "Not Found", "not_found"),
     }
 }
@@ -364,6 +372,42 @@ fn compare_route(body: &str) -> Response {
         return error_response(400, "Bad Request", "invalid_digest");
     }
     json_response(200, "OK", transcript::compare_json(&digest))
+}
+
+fn verify_route(body: &str) -> Response {
+    let Some(snapshot) = parse_string_field(body, "snapshot") else {
+        return error_response(400, "Bad Request", "invalid_snapshot");
+    };
+    let result = trace::verify_json(&snapshot);
+    if result.contains("\"valid\":false") {
+        return error_response(400, "Bad Request", "invalid_snapshot");
+    }
+    json_response(200, "OK", result)
+}
+
+fn import_route(body: &str) -> Response {
+    let Some(snapshot) = parse_string_field(body, "snapshot") else {
+        return error_response(400, "Bad Request", "invalid_snapshot");
+    };
+    let result = trace::import_json(&snapshot);
+    if result.contains("\"ok\":false") {
+        return error_response(400, "Bad Request", "invalid_snapshot");
+    }
+    json_response(200, "OK", result)
+}
+
+fn diff_route(body: &str) -> Response {
+    let (Some(left), Some(right)) = (
+        parse_string_field(body, "left"),
+        parse_string_field(body, "right"),
+    ) else {
+        return error_response(400, "Bad Request", "invalid_diff");
+    };
+    let result = trace::diff_json(&left, &right);
+    if result.contains("\"valid\":false") {
+        return error_response(400, "Bad Request", "invalid_diff");
+    }
+    json_response(200, "OK", result)
 }
 
 fn report_json() -> Response {

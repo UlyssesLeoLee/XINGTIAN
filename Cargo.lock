@@ -14,6 +14,10 @@ name = "aiweb-core"
 version = "0.1.0"
 
 [[package]]
+name = "aiweb-ego"
+version = "0.1.0"
+
+[[package]]
 name = "aiweb-headed"
 version = "0.1.0"
 

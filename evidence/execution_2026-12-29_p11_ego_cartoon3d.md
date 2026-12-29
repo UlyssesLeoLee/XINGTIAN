@@ -35,14 +35,14 @@
 
 **已知主工作区 wave1 复跑数字（合并后基线）**：
 - `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`：rc=0。
-- `cargo test --workspace --all-targets --quiet`：**54 个测试套件 1612 passed / 0 failed / 2 ignored**（2 项 stress fixtures 按设计 ignored，非 ST 证据）。
+- `cargo test --workspace --all-targets --quiet`：**54 个测试套件 1615 passed / 0 failed / 2 ignored**（2 项 stress fixtures 按设计 ignored，非 ST 证据）。
 - SEC v1.9（`docs/design/SEC_Negative_Catalog_v1.9.md`，AIPWE-SEC-CAT-010，3 节 24 场景 / 24 守卫）：24 个守卫磁盘解析通过。
 - **23 个离线校验器中 22 个 rc=0**；`validate_supply_chain.py` 待本工作包同步。
 - `release_gate.py`：**rc=4（BLOCKED）**，原因 `BLOCKED: no verified_execution.json from actual native Linux sandbox test run`。
 - 红绿门禁已由 **49→55** 实测 **55/55 PASS**：`tests/scripts/run_red_green_gate.py` 新增 #50..#55 六项 P11 变异，覆盖 `aiweb-ego` 契约/语义/真 3D 管线与 `aiweb-console` WebGL1 深度测试；在隔离 worktree `F:/XINGTIAN_wt/mutation`（`CARGO_TARGET_DIR=F:/XINGTIAN_wt/p11-05/.mutation_target`）复跑得 `tests/results/red_green_matrix.json` 55 条 `all_passed=true`，全部 red 为 `test_failed` rc=101、green 为 `ok` rc=0。仅为夹具级变异证伪，不代表门槛达成。
 
 **本 worktree（`wp-p11-04-delivery-sync`）同步后实测**：
-- `cargo fmt --all -- --check` rc=0；`cargo clippy --workspace --all-targets -- -D warnings` rc=0；`cargo test --workspace --all-targets --quiet` rc=0，**54 suites / 1612 passed / 0 failed / 2 ignored**（与 wave1 一致）。
+- `cargo fmt --all -- --check` rc=0；`cargo clippy --workspace --all-targets -- -D warnings` rc=0；`cargo test --workspace --all-targets --quiet` rc=0，**54 suites / 1615 passed / 0 failed / 2 ignored**（与 wave1 一致）。
 - 上述 CLI 实测见 §2。
 - `python3 tests/scripts/validate_supply_chain.py` rc=0：
   - `OK: Cargo.lock has exactly five workspace packages (aiweb-core, aiwebctl, aiweb-console, aiweb-headed, aiweb-ego 0.1.0); no source entries; 0 third-party crates`
@@ -69,7 +69,7 @@
 
 ## 6. 主工作区最终 HEAD 独立复跑（2026-12-29）
 
-- 并行分支逐个 `git rebase dev` → `git merge --no-ff` 合并后，主工作区 `.audit_target` 独立复跑：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings` rc=0；`cargo test --workspace --all-targets --quiet` **54 个测试套件 1612 passed / 0 failed / 2 ignored**（2 项 stress 按设计 ignored，非 ST 证据）。
+- 并行分支逐个 `git rebase dev` → `git merge --no-ff` 合并后，主工作区 `.audit_target` 独立复跑：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings` rc=0；`cargo test --workspace --all-targets --quiet` **54 个测试套件 1615 passed / 0 failed / 2 ignored**（2 项 stress 按设计 ignored，非 ST 证据）。
 - **23/23 离线校验器 rc=0**，含 `python3 tests/scripts/validate_sec_catalog_v19.py --require-guards`（3 节 24 场景 / 24 守卫全部磁盘解析）与 `validate_wbs_phase11.py`；`bash tests/scripts/run_all.sh` rc=0；`MANIFEST.sha256` 42/42 与 HEAD git blob 一致。
 - 主工作区独立复跑 `python3 tests/scripts/run_red_green_gate.py` **55/55 PASS**（`tests/results/red_green_matrix.json` 55 条 `all_passed=true`，#50..#55 red 均 `test_failed` rc=101、green 均 `ok` rc=0；55 项 `fixed` 片段在最终 HEAD 全部唯一存在）。
 - **实机视觉缺陷修复与复验**：首轮实机截图发现相机轨道中心偏置导致 yaw 约 2.0–4.4 rad 时 Space 立方体全部落到近平面后方（画面空白），且卡通描边线深度偏置为正被正面覆盖；在 `apps/aiweb-ego/src/render3d.rs` 改为「先绕场景中心轨道旋转、再平移到相机坐标系」、`EDGE_DEPTH_BIAS=-0.02`，并新增 `unit_render3d_all_yaws_keep_space_cubes_in_front`（32 个角度采样断言）防止回归；同时修正 `contract.rs` 中 `EGO_SEMANTICS` 的重复 `handoFF` 条目。修复提交 `f286759`。

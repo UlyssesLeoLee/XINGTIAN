@@ -82,3 +82,20 @@
 ## §6 P9-10 会话状态竞争修复（2026-12-28）
 
 > 独立 worktree `F:/XINGTIAN_wt/p9-10`（分支 `wp-p9-10`，基线 `9509159`）为 `console_api_regressions.rs`（11 项）与 `console_scenarios_regressions.rs`（10 项）补齐 `fn begin()`（获取 `session::TEST_LOCK` 并 `reset`/`reset_seq_for_test`）且在每个 `#[test]` 首行持有 `_guard`，消除同二进制 `unit_*` 单测与集成测试的全局会话状态竞争；本项仅修整测试隔离，不改变任何门槛/红线状态。
+
+## §7 权利人决策入口记录（2026-12-28，P10 交付后复核）
+
+> 本节仅记录权利人在交互中表达的**意愿与未落地事项**，**不是签署、不是许可变更、不是放行证据**；`release_gate.py` 仍为 rc=4（BLOCKED），探针仍为 `verdict=BLOCKED`，7 份 ADR/DEC 与评估文档签署栏仍留空。
+
+- **解除阻塞路径**：权利人选择「由权利人本人完成签署并给出决策」，代理不得代签、不得伪造 `verified_execution.json`、不得把夹具测试写成 P0 通过。截至本节记录时，签署文件与真实 Linux 沙箱证据尚未提交。
+- **许可口径**：权利人曾输入「统一为 No License」，经确认后明确选择**暂不改动、保持待决**；因此 `LICENSE`（MIT）、`Cargo.toml`（`MIT OR Apache-2.0`）、`docs/supply_chain/LICENSE_DECISION_MEMO.md`（`DRAFT_PENDING_OWNER_SIGNATURE`，签署栏留空）与 `validate_supply_chain.py` 的差异记录逻辑**全部保持原样**，探针 `license_decision.consistent=false` 不变。
+- **待权利人逐份签署的文件**（共 7 份，另含 `docs/supply_chain/LICENSE_DECISION_MEMO.md` 权利人签署栏）：
+  1. `docs/assessment/DEC-02-03-poc-protocol.md`（冻结后方可解除「未冻结前不得实现真实 DOM/JS/布局」禁令）
+  2. `docs/adr/ADR-DD-006-action-status.md`
+  3. `docs/adr/ADR-DD-007-event-cursor.md`
+  4. `docs/adr/ADR-DD-008-clock-lease.md`
+  5. `docs/adr/ADR-RED-004-isolation.md`
+  6. `docs/adr/DEC-13-freeze-package.md`
+  7. `docs/assessment/ego-lite-capability-alignment.md`
+- **签署后仍需的真实环境工作**：在真实原生 Linux（非 WSL、非 MSYS/Cygwin）沙箱实现真实 DOM/JS/布局渲染器、网络 broker 与持久化，逐项执行 18 项 P0（`RED-DD-001..010`、`RED-BD-019..026`），由真实 CI 提供 `code_sha`、`linux_sandbox_digest`、`signed_adr_approvals` 与逐项 `passed` 证据并提升生成 `tests/results/verified_execution.json`；随后复跑 `release_gate.py`、人工安全评审与性能门禁。
+- **代理可授权开发现状**：P1–P10 夹具层与独立有头 GUI 模式已全部完成并合并于 `dev`（当前 HEAD `bdc84b5` 之前的 P10 最终验证为 `1a930df`：51 套件 1414 passed / 0 failed / 2 ignored、21/21 离线校验器 rc=0、49/49 红绿门禁、`run_all.sh` rc=0）；主 WBS 剩余未启动工作包均处于 DEC-02/03 或原生沙箱关键路径下游，代理侧无更多可安全推进的开发项。

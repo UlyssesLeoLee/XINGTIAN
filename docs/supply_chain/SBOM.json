@@ -67,6 +67,16 @@
       "dependencies": [],
       "workspace_path_dependencies": [],
       "notes": "Independent headed GUI desktop window fixture added in P10. Rust stdlib only; does not depend on aiweb-core, shares no process/session state or network listener with the headless kernel, and has no third-party crates."
+    },
+    {
+      "name": "aiweb-ego",
+      "version": "0.1.0",
+      "path": "apps/aiweb-ego",
+      "type": "binary",
+      "license": "MIT OR Apache-2.0",
+      "dependencies": [],
+      "workspace_path_dependencies": [],
+      "notes": "Independent headed Ego-style fixture added in P11: an American-cartoon true-3D desktop window fixture referencing ego(lite) public semantics (perspective projection, z-buffer, triangle rasterization, toon banded shading, thick black outlines). Pure Rust stdlib only; does not depend on aiweb-core, shares no process/session state or network listener with the headless kernel, and has no third-party crates."
     }
   ],
   "third_party_crates": [],
@@ -82,7 +92,7 @@
     "result": "pass"
   },
   "notes": [
-    "Cargo.lock contains exactly four packages: aiweb-core, aiwebctl, aiweb-console and aiweb-headed (all workspace members).",
+    "Cargo.lock contains exactly five packages: aiweb-core, aiwebctl, aiweb-console, aiweb-headed and aiweb-ego (all workspace members).",
     "No third-party crate is present, so there are no transitive third-party components in this SBOM.",
     "This SBOM must be regenerated and re-reviewed whenever a dependency is added, especially after DEC-03 (HTML parsing / Styling / Layout component selection) is frozen."
   ]

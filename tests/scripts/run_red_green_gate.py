@@ -6,7 +6,7 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
-The gate covers 49 mutations. Unlike the original 8 (all guarding
+The gate covers 55 mutations. Unlike the original 8 (all guarding
 `adversarial_regressions`), each entry may name its own regression test binary
 via the optional `"target"` key (e.g. the P2 fixture regressions
 `clock_lease_regressions`, `effect_journal_regressions`,
@@ -34,7 +34,17 @@ diagnostics UI and P9-04 diagnostics API routes with `"package":
 `ui_diagnostics_regressions` and `console_diagnostics_regressions` integration
 targets. The P10 additions (mutations 44..49) guard the `aiweb-headed`
 standalone headed GUI binary contract, CLI and model with `"package":
-"aiweb-headed"` and the `headed_contract_regressions` integration target.
+"aiweb-headed"` and the `headed_contract_regressions` integration target. The
+P11 additions (mutations 50..55) guard the `aiweb-ego` standalone headed Ego
+semantic-reference cartoon true-3D binary contract, semantics and true-3D
+pipeline with `"package": "aiweb-ego"` and the `ego_contract_regressions`
+integration target; the P11-02 WebGL console mutation uses `"package":
+"aiweb-console"` and its `ui.rs` unit-test guard. Because `red_p11_02_*` are
+`#[cfg(test)]` unit tests inside `src/ui.rs` (not integration tests), that
+entry additionally sets the optional `"bin": true` flag so `run_test` selects
+`--bin aiweb-console` (with the full `ui::tests::...` test name) instead of
+`--test <target>`, leaving the default `--test <target>` scheduling of all
+other entries unchanged.
 
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
@@ -785,14 +795,182 @@ MUTATIONS = [
     "HEADED GUI MODE (fixture) | NOT headless kernel | NOT browser/DOM/JS/sandbox";""",
         "mutant": """pub const MODE_BANNER: &str = "HEADED GUI MODE (fixture)";""",
     },
+    {
+        "defect": "P11-01 headless mode refusal removed",
+        "file": "apps/aiweb-ego/src/main.rs",
+        "test": "red_p11_01_headless_mode_refused",
+        "target": "ego_contract_regressions",
+        "package": "aiweb-ego",
+        "fixed": """    if cli.mode == Mode::Headless {
+        eprintln!(
+            "{}: {}",
+            contract::HEADLESS_MODE_REFUSED,
+            contract::HEADLESS_MODE_REFUSED
+        );
+        return 2;
+    }""",
+        # Short-circuit before the Win32 GUI message loop on Windows so the
+        # unguarded headless call returns instead of blocking the guard test.
+        "mutant": """    if false {
+        eprintln!(
+            "{}: {}",
+            contract::HEADLESS_MODE_REFUSED,
+            contract::HEADLESS_MODE_REFUSED
+        );
+        return 2;
+    }
+    if cli.mode == Mode::Headless {
+        return 0;
+    }""",
+    },
+    {
+        "defect": "P11-01 unknown space accepted",
+        "file": "apps/aiweb-ego/src/ego.rs",
+        "test": "red_p11_01_unknown_space_rejected",
+        "target": "ego_contract_regressions",
+        "package": "aiweb-ego",
+        "fixed": """            Some(id) => SPACE_IDS
+                .iter()
+                .position(|candidate| *candidate == id)
+                .ok_or(contract::UNKNOWN_SPACE)?,""",
+        "mutant": """            Some(_) => 0,""",
+    },
+    {
+        "defect": "P11-01 handoff epoch fencing removed",
+        "file": "apps/aiweb-ego/src/ego.rs",
+        "test": "red_p11_01_handoff_epoch_fencing",
+        "target": "ego_contract_regressions",
+        "package": "aiweb-ego",
+        "fixed": """        if epoch != self.current_epoch() {
+            return Err(ERR_STALE_LEASE);
+        }
+        let new_epoch = self.next_epoch;""",
+        "mutant": """        let _ = epoch;
+        let new_epoch = self.next_epoch;""",
+    },
+    {
+        "defect": "P11-01 z-buffer depth test disabled",
+        "file": "apps/aiweb-ego/src/render3d.rs",
+        "test": "red_p11_01_true_3d_uses_z_buffer_and_perspective",
+        "target": "ego_contract_regressions",
+        "package": "aiweb-ego",
+        "fixed": "    if z < zbuf[idx] {",
+        "mutant": "    if true {",
+    },
+    {
+        "defect": "P11-01 toon outline pass removed",
+        "file": "apps/aiweb-ego/src/render3d.rs",
+        "test": "red_p11_01_cartoon_toon_shading_and_outline",
+        "target": "ego_contract_regressions",
+        "package": "aiweb-ego",
+        "fixed": """    // 背面外扩（inverted hull）：先画放大壳的背面黑色描边，正面由后续彩色面覆盖。
+    if outline {
+        let hull = expanded_vertices(vertices, HULL_SCALE);
+        for face in &FACES {
+            if face_front_facing(&hull, face, yaw, pitch) {
+                continue;
+            }
+            let p0 = perspective_project(hull[face[0]], yaw, pitch, width, height);
+            let p1 = perspective_project(hull[face[1]], yaw, pitch, width, height);
+            let p2 = perspective_project(hull[face[2]], yaw, pitch, width, height);
+            let p3 = perspective_project(hull[face[3]], yaw, pitch, width, height);
+            if let (Some(a), Some(b), Some(c), Some(d)) = (p0, p1, p2, p3) {
+                rasterize_triangle(
+                    a,
+                    b,
+                    c,
+                    OUTLINE,
+                    pixels,
+                    zbuf,
+                    width,
+                    height,
+                    HULL_DEPTH_BIAS,
+                );
+                rasterize_triangle(
+                    a,
+                    c,
+                    d,
+                    OUTLINE,
+                    pixels,
+                    zbuf,
+                    width,
+                    height,
+                    HULL_DEPTH_BIAS,
+                );
+            }
+        }
+    }
+
+    // 正面三角形：2~3 段卡通平涂色阶 + 逐像素深度测试。
+    for face in &FACES {
+        if !face_front_facing(vertices, face, yaw, pitch) {
+            continue;
+        }
+        let color = toon_shade(base, face_normal(vertices, face));
+        let p0 = perspective_project(vertices[face[0]], yaw, pitch, width, height);
+        let p1 = perspective_project(vertices[face[1]], yaw, pitch, width, height);
+        let p2 = perspective_project(vertices[face[2]], yaw, pitch, width, height);
+        let p3 = perspective_project(vertices[face[3]], yaw, pitch, width, height);
+        if let (Some(a), Some(b), Some(c), Some(d)) = (p0, p1, p2, p3) {
+            rasterize_triangle(a, b, c, color, pixels, zbuf, width, height, 0.0);
+            rasterize_triangle(a, c, d, color, pixels, zbuf, width, height, 0.0);
+            if outline {
+                for edge in [(a, b), (b, c), (c, d), (d, a)] {
+                    draw_thick_line(
+                        edge.0,
+                        edge.1,
+                        3,
+                        pixels,
+                        zbuf,
+                        width,
+                        height,
+                        EDGE_DEPTH_BIAS,
+                    );
+                }
+            }
+        }
+    }""",
+        # Remove both the inverted-hull and thick-edge outline passes; flatten
+        # toon bands so the cartoon guard sees the missing shading bands too.
+        "mutant": """    // 正面三角形：平涂，无 inverted hull / 黑色粗描边 / 分段 toon 色阶。
+    for face in &FACES {
+        if !face_front_facing(vertices, face, yaw, pitch) {
+            continue;
+        }
+        let color = base;
+        let p0 = perspective_project(vertices[face[0]], yaw, pitch, width, height);
+        let p1 = perspective_project(vertices[face[1]], yaw, pitch, width, height);
+        let p2 = perspective_project(vertices[face[2]], yaw, pitch, width, height);
+        let p3 = perspective_project(vertices[face[3]], yaw, pitch, width, height);
+        if let (Some(a), Some(b), Some(c), Some(d)) = (p0, p1, p2, p3) {
+            rasterize_triangle(a, b, c, color, pixels, zbuf, width, height, 0.0);
+            rasterize_triangle(a, c, d, color, pixels, zbuf, width, height, 0.0);
+        }
+    }""",
+    },
+    {
+        "defect": "P11-02 WebGL depth test removed",
+        "file": "apps/aiweb-console/src/ui.rs",
+        "test": "ui::tests::red_p11_02_webgl_depth_test_and_outline_pass",
+        "target": "aiweb-console",
+        "package": "aiweb-console",
+        # red_p11_02_* are #[cfg(test)] unit tests inside src/ui.rs, so run the
+        # aiweb-console binary unit-test target (--bin) rather than --test.
+        "bin": True,
+        "fixed": """    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);""",
+        "mutant": """    gl.disable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.ALWAYS);""",
+    },
 ]
 
 
-def run_test(test, target=TEST, package="aiweb-core"):
+def run_test(test, target=TEST, package="aiweb-core", unit_bin=False):
     import os
     env = dict(os.environ)
     env.update(ENV)
-    cmd = ["cargo", "test", "-p", package, "--test", target, "--", "--exact", test]
+    kind = "--bin" if unit_bin else "--test"
+    cmd = ["cargo", "test", "-p", package, kind, target, "--", "--exact", test]
     p = subprocess.run(cmd, cwd=WT, env=env, capture_output=True, text=True)
     return p.returncode, (p.stdout + p.stderr)
 
@@ -807,7 +985,8 @@ def classify(rc, output):
     return "infra_error"
 
 
-def run_test_classified(test, target=TEST, package="aiweb-core", attempts=4, delay_s=1.5):
+def run_test_classified(test, target=TEST, package="aiweb-core", attempts=4, delay_s=1.5,
+                        unit_bin=False):
     """Run a test, retrying transient infrastructure errors.
 
     Returns (rc, kind, output, attempts_used). Any non-infra_error outcome is
@@ -815,7 +994,7 @@ def run_test_classified(test, target=TEST, package="aiweb-core", attempts=4, del
     """
     rc, kind, output = None, "infra_error", ""
     for attempt in range(1, attempts + 1):
-        rc, output = run_test(test, target, package)
+        rc, output = run_test(test, target, package, unit_bin)
         kind = classify(rc, output)
         if kind != "infra_error":
             return rc, kind, output, attempt
@@ -838,6 +1017,7 @@ def main():
     for m in MUTATIONS:
         test_target = m.get("target", TEST)
         package = m.get("package", "aiweb-core")
+        unit_bin = m.get("bin", False)
         path = WT / m["file"]
         original = path.read_text(encoding="utf8")
         if m["fixed"] not in original:
@@ -848,15 +1028,15 @@ def main():
 
         # GREEN baseline (fix present)
         green_rc, green_kind, green_out, green_n = run_test_classified(
-            m["test"], test_target, package)
+            m["test"], test_target, package, unit_bin=unit_bin)
         # RED (fix reverted)
         path.write_text(mutated, encoding="utf8")
         red_rc, red_kind, red_out, red_n = run_test_classified(
-            m["test"], test_target, package)
+            m["test"], test_target, package, unit_bin=unit_bin)
         # Restore
         path.write_text(original, encoding="utf8")
         restored_rc, restored_kind, restored_out, restored_n = run_test_classified(
-            m["test"], test_target, package)
+            m["test"], test_target, package, unit_bin=unit_bin)
 
         # Red must be a real test assertion failure; infra errors never count.
         red_ok = red_kind == "test_failed"
@@ -868,6 +1048,7 @@ def main():
             "guard_test": m["test"],
             "test_target": test_target,
             "package": package,
+            "cargo_mode": "--bin" if unit_bin else "--test",
             "green_baseline_rc": green_rc,
             "red_mutant_rc": red_rc,
             "green_restored_rc": restored_rc,

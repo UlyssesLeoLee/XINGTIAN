@@ -14,7 +14,7 @@
 | P11-02 | `F:/XINGTIAN_wt/p11-02` | `wp-p11-02-console-3d` | `10bbd0a`（合并 `a72eccd`） | `apps/aiweb-console/src/ui.rs` 原生 WebGL1 美式卡通 3D Space 舞台与 Ego 面板 |
 | P11-03 | `F:/XINGTIAN_wt/p11-03` | `wp-p11-03-wbs-sec` | `f043403`（合并 `817a8d7`） | `docs/WBS_Phase11_v1.0.md`、索引、SEC v1.9 目录、`validate_wbs_phase11.py`、`validate_sec_catalog_v19.py`、`run_all.sh`/`run_all.ps1` 追加行 |
 | P11-04 | `F:/XINGTIAN_wt/p11-04` | `wp-p11-04-delivery-sync` | 本工作包提交 | 供应链校验器与 `SBOM.json`、双语 README、主 WBS §11.7、本证据、`MANIFEST.sha256` 同步 |
-| P11-05 | `F:/XINGTIAN_wt/p11-05` | `wp-p11-05-redgreen` | 当前指向 `817a8d7` | 红绿门禁计划 49→55 待并行门禁包实现与实测 |
+| P11-05 | `F:/XINGTIAN_wt/p11-05` | `wp-p11-05-redgreen` | 本工作包提交 | 红绿门禁 49→55 已实测 55/55（6 项 P11 变异、`tests/results/red_green_matrix.json` `all_passed=true`） |
 
 ## 2. 独立启动命令与本 worktree CLI 实测
 
@@ -39,7 +39,7 @@
 - SEC v1.9（`docs/design/SEC_Negative_Catalog_v1.9.md`，AIPWE-SEC-CAT-010，3 节 24 场景 / 24 守卫）：24 个守卫磁盘解析通过。
 - **23 个离线校验器中 22 个 rc=0**；`validate_supply_chain.py` 待本工作包同步。
 - `release_gate.py`：**rc=4（BLOCKED）**，原因 `BLOCKED: no verified_execution.json from actual native Linux sandbox test run`。
-- 红绿门禁基线仍为 **49**，计划扩展 **49→55**。
+- 红绿门禁已由 **49→55** 实测 **55/55 PASS**：`tests/scripts/run_red_green_gate.py` 新增 #50..#55 六项 P11 变异，覆盖 `aiweb-ego` 契约/语义/真 3D 管线与 `aiweb-console` WebGL1 深度测试；在隔离 worktree `F:/XINGTIAN_wt/mutation`（`CARGO_TARGET_DIR=F:/XINGTIAN_wt/p11-05/.mutation_target`）复跑得 `tests/results/red_green_matrix.json` 55 条 `all_passed=true`，全部 red 为 `test_failed` rc=101、green 为 `ok` rc=0。仅为夹具级变异证伪，不代表门槛达成。
 
 **本 worktree（`wp-p11-04-delivery-sync`）同步后实测**：
 - `cargo fmt --all -- --check` rc=0；`cargo clippy --workspace --all-targets -- -D warnings` rc=0；`cargo test --workspace --all-targets --quiet` rc=0，**54 suites / 1612 passed / 0 failed / 2 ignored**（与 wave1 一致）。
@@ -69,4 +69,4 @@
 
 ## 6. 待主会话补充项
 
-**红绿门禁 49→55 与最终主工作区复跑由主会话在合并后补充**（含 55 项矩阵实测、`run_all.sh`/`run_all.ps1` 全绿、有头窗口实机冒烟与最终口径校准）；本证据不伪造任何未执行结果。
+**红绿门禁 49→55 已在 `F:/XINGTIAN_wt/p11-05`（分支 `wp-p11-05-redgreen`）实测 55/55 PASS**（矩阵 55 条 `all_passed=true`，未改变任何门槛 `achieved` / `release_gate` 判定）；最终主工作区独立复跑（含 `run_all.sh`/`run_all.ps1` 全绿、有头窗口实机冒烟与最终口径校准）仍由主会话在合并后补充；本证据不伪造任何未执行结果。

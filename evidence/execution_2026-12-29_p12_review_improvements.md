@@ -64,8 +64,8 @@
 - `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`：rc=0。
 - `cargo test --workspace --all-targets --quiet`：**54 个测试套件 1664 passed / 0 failed / 2 ignored**（2 项 stress ignored，非 ST 证据）。
 - **23/23 离线校验器 rc=0**，含 `validate_sec_catalog_v19.py --require-guards` 24 个守卫磁盘解析通过。
-- 红绿门禁当前矩阵 **55/55 PASS**；针对 P12 审查修复的 5 项缺陷变异**计划扩展至 60，最终实测由主会话在合并后补充**（本工作包不伪造 60/60 实测结果）。
-- `run_all.sh` 待主会话最终校准；`release_gate.py` 保持 **rc=4（BLOCKED）**。
+- 红绿门禁 **55→60 实测 60/60 PASS**（主工作区独立复跑 `python3 tests/scripts/run_red_green_gate.py` rc=0；新增 #56..#60 守卫 P12 审查修复，red 均 `test_failed` rc=101、green 均 `ok` rc=0；`tests/results/red_green_matrix.json` 60 条 `all_passed=true`）。
+- `run_all.sh` rc=0；修复后的 Windows 有头窗口实机截图 `evidence/p12_ego_cartoon3d_viewport.png` 确认四个卡通 Space 立方体完整可见（选中态不再底部裁切）；`release_gate.py` 保持 **rc=4（BLOCKED）**。
 
 **本 worktree 交付校验器实测**：
 
@@ -82,4 +82,4 @@
 
 - **边界声明**：`aiweb-ego` 与控制台 WebGL 视图仅是 `ego(lite)` 公开语义的确定性夹具参照，**不是**功能对等、协议一致、浏览器兼容、DOM / JS / 布局 / 渲染引擎、OS 沙箱、安全验收或持久化审计证据；不引用任何厂商自报营销数字；进程内 Space/Snapshot/交接/预算/经验与帧缓冲状态仅驻留内存、重启即丢失。
 - **治理红线**：本节所称「完成」仅指交付物存在且可复现执行，不改变任何门槛达成状态或放行判定。G-P11-1..4 / G-P12 相关门槛全部未达成，56 项群组计划测试保持未执行，ADR/DEC 与 LICENSE 决策未签署，`verified_execution.json` 仍缺失，公网保持关闭，`release_gate.py` 保持 rc=4（BLOCKED）。
-- **待主会话在合并后补充**：红绿门禁 55→60 的 5 项 P12 变异最终实测与矩阵校准、最终主工作区全量复跑与 `run_all.sh` 校准、有头窗口实机冒烟，以及任何 ADR/DEC/LICENSE 权利人决策。本工作包不代签、不伪造未执行结果。
+- **合并后主工作区最终复核已完成**：fmt/clippy/test rc=0（54 套件 1664 passed / 0 failed / 2 ignored）、23/23 离线校验器 rc=0、60/60 红绿门禁、`run_all.sh` rc=0、MANIFEST 42/42 HEAD blob 一致、有头窗口实机冒烟通过；`release_gate.py` 仍 rc=4（BLOCKED）。仅剩 ADR/DEC/LICENSE 权利人决策与真实原生 Linux 沙箱 P0 证据需权利人提供，代理不代签、不伪造。

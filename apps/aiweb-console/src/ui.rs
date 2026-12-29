@@ -18,153 +18,264 @@ pub fn page_html() -> &'static str {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AIWEB fixture console</title>
 <style>
-:root { color-scheme: dark; }
+/* American cartoon comic theme: thick ink outlines, hard shadows, saturated ink palette,
+   halftone dot paper, comic panel headers. Zero external assets: dots use CSS radial-gradient. */
+:root {
+  color-scheme: light;
+  --ink: #111111;
+  --paper: #fff8e7;
+  --yellow: #ffd23f;
+  --red: #e63946;
+  --blue: #1d6fe8;
+  --green: #2ec4b6;
+  --orange: #ff8c1a;
+}
 * { box-sizing: border-box; }
 body {
   margin: 0;
   min-height: 100vh;
-  padding-bottom: 64px;
+  padding-bottom: 72px;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  background: #0b1020;
-  color: #e6edf3;
+  background-color: var(--paper);
+  background-image: radial-gradient(#111111 1.05px, transparent 1.05px);
+  background-size: 16px 16px;
+  color: var(--ink);
 }
 .banner {
   padding: 14px 18px;
-  border-bottom: 2px solid #f0b429;
-  background: #3a2600;
+  border-bottom: 3px solid var(--ink);
+  background: var(--yellow);
   display: flex;
   flex-wrap: wrap;
   gap: 8px 18px;
   align-items: baseline;
 }
-.banner strong { color: #ffd166; font-size: 1.05rem; letter-spacing: .03em; }
-.banner span { color: #ffe8b3; font-size: .92rem; }
-main { max-width: 980px; margin: 0 auto; padding: 18px; }
-h1 { margin: 0 0 8px; font-size: 1.55rem; }
-h2 { margin: 0 0 12px; font-size: 1.1rem; color: #9ecbff; }
-h3 { margin: 0 0 8px; font-size: .98rem; color: #9ecbff; }
-p { line-height: 1.6; color: #c9d1d9; }
+.banner strong { color: var(--ink); font-size: 1.05rem; letter-spacing: .03em; font-weight: 900; }
+.banner span { color: var(--ink); font-size: .92rem; font-weight: 600; }
+.boundary-strip {
+  padding: 12px 18px;
+  border-bottom: 3px solid var(--ink);
+  background: var(--red);
+  color: #ffffff;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: baseline;
+  font-size: .92rem;
+}
+.boundary-strip strong { font-weight: 900; letter-spacing: .02em; }
+.boundary-strip code {
+  background: #ffffff;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  font-weight: 800;
+}
+main { max-width: 1040px; margin: 0 auto; padding: 18px; }
+h1 {
+  margin: 0 0 8px;
+  font-size: 1.85rem;
+  font-weight: 900;
+  color: var(--ink);
+  text-shadow: 3px 3px 0 var(--yellow);
+}
+h2 {
+  margin: 0 0 12px;
+  font-size: 1.12rem;
+  font-weight: 900;
+  color: var(--ink);
+  background: var(--yellow);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--ink);
+  padding: 7px 12px;
+}
+h3 { margin: 0 0 8px; font-size: .98rem; font-weight: 900; color: var(--ink); }
+p { line-height: 1.6; color: #1b1b1b; }
 .log-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
 .panel {
-  margin: 14px 0;
-  padding: 14px;
-  border: 1px solid #30363d;
-  border-radius: 10px;
-  background: #111827;
+  margin: 16px 0;
+  padding: 16px;
+  border: 3px solid #111;
+  border-radius: 14px;
+  box-shadow: 5px 5px 0 #111;
+  background: #fffdf5;
 }
+.panel.stage-panel { background: #fff2cc; }
+.panel.ego-panel { background: #eaf4ff; }
 .buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 button {
-  border: 1px solid #4b6cb7;
-  border-radius: 7px;
-  padding: 8px 14px;
-  background: #1f3a68;
-  color: #f0f6fc;
+  border: 3px solid #111;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: var(--yellow);
+  color: var(--ink);
   font: inherit;
+  font-weight: 800;
+  box-shadow: 3px 3px 0 #111;
   cursor: pointer;
 }
-button:hover { background: #2a4f8a; }
-button:focus-visible, input:focus-visible { outline: 2px solid #79c0ff; outline-offset: 2px; }
+button:hover { background: var(--orange); color: var(--ink); }
+button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111; }
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+button[aria-pressed="true"], button.ego-selected {
+  background: var(--red);
+  color: #ffffff;
+}
+button.comic-red { background: var(--red); color: #ffffff; }
+button.comic-blue { background: var(--blue); color: #ffffff; }
+button.comic-green { background: var(--green); color: var(--ink); }
+button.comic-red:hover, button.comic-blue:hover { background: var(--ink); color: var(--yellow); }
 .invoke-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-label { color: #c9d1d9; }
-input {
+label { color: var(--ink); font-weight: 700; }
+input, select {
   flex: 1 1 320px;
-  min-width: 220px;
-  border: 1px solid #30363d;
-  border-radius: 7px;
+  min-width: 180px;
+  border: 3px solid #111;
+  border-radius: 10px;
   padding: 8px 10px;
-  background: #0d1424;
-  color: #e6edf3;
+  background: #ffffff;
+  color: var(--ink);
   font: inherit;
+  box-shadow: 3px 3px 0 #111;
 }
-.hint { font-size: .9rem; color: #8b949e; }
-code { padding: 2px 6px; border-radius: 5px; background: #0d1424; color: #a5d6ff; }
-pre#output {
-  min-height: 320px;
-  max-height: 52vh;
-  overflow: auto;
-  margin: 0;
-  padding: 12px;
-  border: 1px solid #30363d;
-  border-radius: 8px;
-  background: #070b14;
-  color: #d6e4ff;
+.hint { font-size: .9rem; color: #222222; }
+code {
+  padding: 2px 6px;
+  border: 2px solid #111;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 700;
+}
+pre {
+  border: 3px solid #111;
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 #111;
+  background: #151a2b;
+  color: #f4f8ff;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: .9rem;
   line-height: 1.45;
   white-space: pre-wrap;
   word-break: break-word;
 }
-pre#runs, pre#report {
+pre#output { min-height: 320px; max-height: 52vh; overflow: auto; margin: 0; padding: 12px; }
+pre#runs, pre#report, pre#contract, pre#transcript, pre#diagnostics, pre#ego-api-mirror {
   min-height: 120px;
   max-height: 40vh;
   overflow: auto;
   margin: 0;
   padding: 12px;
-  border: 1px solid #30363d;
-  border-radius: 8px;
-  background: #070b14;
-  color: #d6e4ff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: .9rem;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-pre#contract, pre#transcript {
-  min-height: 120px;
-  max-height: 40vh;
-  overflow: auto;
-  margin: 0;
-  padding: 12px;
-  border: 1px solid #30363d;
-  border-radius: 8px;
-  background: #070b14;
-  color: #d6e4ff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: .9rem;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-pre#diagnostics {
-  min-height: 120px;
-  max-height: 40vh;
-  overflow: auto;
-  margin: 0;
-  padding: 12px;
-  border: 1px solid #30363d;
-  border-radius: 8px;
-  background: #070b14;
-  color: #d6e4ff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: .9rem;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  word-break: break-word;
 }
 .steps { display: flex; flex-direction: column; gap: 8px; }
 .steps .hint { margin: 0; }
 .step-row {
   padding: 8px 10px;
-  border: 1px solid #30363d;
-  border-radius: 7px;
-  background: #0d1424;
+  border: 3px solid #111;
+  border-radius: 9px;
+  background: #ffffff;
+  box-shadow: 3px 3px 0 #111;
 }
 .step-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
-.step-index { color: #8b949e; font-size: .85rem; }
-.step-name { color: #a5d6ff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.step-field { color: #c9d1d9; font-size: .9rem; line-height: 1.5; }
+.step-index { color: #333333; font-size: .85rem; font-weight: 800; }
+.step-name { color: #0b3d91; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 800; }
+.step-field { color: #1b1b1b; font-size: .9rem; line-height: 1.5; }
+/* Ego-style Space 3D stage and comic panels */
+.stage-wrap {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #111;
+  border-radius: 12px;
+  box-shadow: 5px 5px 0 #111;
+  background-color: #fff3c4;
+  background-image: radial-gradient(#111111 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+#ego-3d-canvas {
+  display: block;
+  width: 100%;
+  max-width: 900px;
+  height: auto;
+  cursor: grab;
+  touch-action: none;
+}
+#ego-3d-canvas:active { cursor: grabbing; }
+#ego-3d-fallback {
+  margin: 0;
+  padding: 14px;
+  border: 3px solid #111;
+  border-radius: 10px;
+  background: var(--red);
+  color: #ffffff;
+  font-weight: 800;
+}
+.badge {
+  display: inline-block;
+  border: 2px solid #111;
+  border-radius: 999px;
+  padding: 2px 9px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: .8rem;
+  font-weight: 900;
+}
+.badge.agent { background: var(--red); color: #ffffff; }
+.badge.user { background: var(--blue); color: #ffffff; }
+.badge.paused { background: var(--yellow); color: var(--ink); }
+.ego-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.ego-card {
+  padding: 12px;
+  border: 3px solid #111;
+  border-radius: 12px;
+  box-shadow: 5px 5px 0 #111;
+  background: #fffdf5;
+}
+.ego-card.space-a { background: #ffe1e3; }
+.ego-card.space-b { background: #dfeaff; }
+.ego-card.space-c { background: #fff0bf; }
+.ego-card.space-d { background: #d9f7f1; }
+.ego-card h3 {
+  margin: 0 0 8px;
+  padding: 4px 8px;
+  border: 2px solid #111;
+  border-radius: 8px;
+  background: var(--yellow);
+}
+.ego-card .hint { margin: 6px 0; }
+.ego-readout {
+  margin-top: 8px;
+  padding: 8px;
+  border: 2px solid #111;
+  border-radius: 8px;
+  background: #ffffff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .86rem;
+  font-weight: 700;
+}
+.comic-note {
+  border: 3px solid #111;
+  border-radius: 10px;
+  background: var(--yellow);
+  padding: 10px 12px;
+  font-weight: 800;
+  box-shadow: 4px 4px 0 #111;
+}
 footer#status {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   padding: 12px 18px;
-  border-top: 1px solid #30363d;
-  background: #111827;
-  color: #7ee787;
+  border-top: 3px solid #111;
+  background: #111111;
+  color: var(--yellow);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: .9rem;
+  font-weight: 800;
 }
 </style>
 </head>
@@ -173,10 +284,100 @@ footer#status {
   <strong>非浏览器 / 非安全验收 / 仅夹具展示</strong>
   <span>controlled in-process fixture; NOT browser / sandbox / security acceptance</span>
 </div>
+<div class="boundary-strip" role="alert">
+  <strong>fixture_only</strong>
+  <code>NOT a browser / headless kernel / DOM/JS/layout / sandbox</code>
+  <span>benchmark reference: ego(lite) public semantics — research only, NOT compatibility or equivalence</span>
+  <span>所有 Ego 语义面板仅作 fixture semantic reference only，不含厂商自报性能指标。</span>
+</div>
 <main>
   <h1>AIWEB fixture console</h1>
   <p>localhost-only 控制台：供 AI 调用与展示夹具状态；不加载真实网页，不发起外部请求。</p>
   <p>Localhost-only console for AI invocation and fixture-state display; no real page is loaded.</p>
+
+  <section class="panel stage-panel" id="ego-3d-panel">
+    <h2 class="comic-title">Ego-style Space 3D 舞台 / Ego-style Space 3D Stage</h2>
+    <p class="hint">fixture semantic reference only — 原生 WebGL1 真 3D（透视投影 + 深度缓冲 + 卡通分段 toon 光照 + 背面外扩黑色描边 inverted hull）；4 个 3D Space 立方体对应 4 个既有夹具场景，点击立方体选中 Space 并联动既有场景按钮。GPU 不可用时明确降级，不伪造 3D。</p>
+    <div class="stage-wrap">
+      <canvas id="ego-3d-canvas" width="900" height="360" aria-label="Ego-style Space 3D stage, WebGL1 toon cubes"></canvas>
+    </div>
+    <p id="ego-3d-fallback" class="hint" role="status" hidden></p>
+    <div class="buttons" id="ego-3d-controls">
+      <button id="btn-ego-spin" type="button" aria-pressed="true" class="comic-blue">Pause spin / 暂停旋转</button>
+      <button id="btn-ego-rotate-left" type="button">Rotate left</button>
+      <button id="btn-ego-rotate-right" type="button">Rotate right</button>
+      <button id="btn-ego-orbit-left" type="button">Orbit left</button>
+      <button id="btn-ego-orbit-right" type="button">Orbit right</button>
+      <button id="btn-ego-refresh" type="button" class="comic-green">Refresh /api data</button>
+    </div>
+    <div class="buttons" id="ego-space-buttons">
+      <button id="btn-ego-space-origin-isolation" type="button" data-ego-space="origin-isolation">Space A · origin-isolation</button>
+      <button id="btn-ego-space-handoff" type="button" data-ego-space="handoff">Space B · handoff</button>
+      <button id="btn-ego-space-page-ownership" type="button" data-ego-space="page-ownership">Space C · page-ownership</button>
+      <button id="btn-ego-space-resource-limits" type="button" data-ego-space="resource-limits">Space D · resource-limits</button>
+    </div>
+    <div id="ego-space-detail" class="ego-readout" role="status" aria-live="polite">selected Space: A / origin-isolation · Agent 控制 · 观看中（watching）</div>
+  </section>
+
+  <section class="panel ego-panel" id="ego-semantics-panel">
+    <h2 class="comic-title">Ego 语义参照面板 / Ego-style Space Semantics (fixture semantic reference only)</h2>
+    <div class="comic-note">
+      fixture_only · fixture semantic reference only · benchmark reference: ego(lite) public semantics — research only, NOT compatibility or equivalence.<br>
+      NOT a browser / headless kernel / DOM/JS/layout / sandbox。本面板为静态/确定性夹具文案 + 既有 /api 数据，不是 ego 兼容实现、不是性能对标或浏览器验收证据。
+    </div>
+    <div class="ego-grid">
+      <div class="ego-card space-a" id="ego-space-list">
+        <h3>Space 隔离工作区 / Isolated Spaces</h3>
+        <p class="hint">多 Space 并行、观看 / 暂停 / 接管；仅夹具语义参照（fixture semantic reference only）。</p>
+        <div class="ego-readout">A · origin-isolation <span class="badge agent">Agent 控制</span> watching</div>
+        <div class="ego-readout">B · handoff <span class="badge agent">Agent 控制</span> watching</div>
+        <div class="ego-readout">C · page-ownership <span class="badge user">User 控制</span> protected</div>
+        <div class="ego-readout">D · resource-limits <span class="badge paused">Paused</span> paused</div>
+      </div>
+      <div class="ego-card space-b">
+        <h3>Snapshot 临时引用 / Snapshot refs</h3>
+        <p class="hint">@1..@N 临时引用与 scope 选择；代际失效提示：Space 发生 handOff / takeOver 或重置后旧 @N 引用失效，须重新取引用。fixture semantic reference only。</p>
+        <div class="invoke-row">
+          <label for="ego-snapshot-scope">scope</label>
+          <select id="ego-snapshot-scope">
+            <option value="space">space</option>
+            <option value="session">session</option>
+            <option value="workspace">workspace</option>
+          </select>
+        </div>
+        <div id="ego-snapshot-ref" class="ego-readout" role="status" aria-live="polite">@1 · scope=space · 临时引用，代际失效后需重新获取</div>
+        <p class="hint">引用导出/校验仅经既有 <code>GET /api/export</code> 与 <code>POST /api/verify</code>。</p>
+      </div>
+      <div class="ego-card space-c">
+        <h3>人机交接 / Handoff &amp; TakeOver</h3>
+        <p class="hint">handOff / takeOver 与 epoch 显示；fixture semantic reference only。</p>
+        <div id="ego-handoff-epoch" class="ego-readout" role="status" aria-live="polite">epoch: 2 · handOff → takeOver · Agent → User</div>
+        <div class="buttons">
+          <button id="btn-ego-handoff" type="button" class="comic-red">Run handoff scenario</button>
+        </div>
+      </div>
+      <div class="ego-card space-d">
+        <h3>页面归属 / Page ownership</h3>
+        <p class="hint">用户页受保护，Agent 不得越过归属边界；fixture semantic reference only。</p>
+        <div class="ego-readout">user-owned page · protected · takeOver 需显式交接</div>
+        <div class="buttons">
+          <button id="btn-ego-page-ownership" type="button">Run page-ownership</button>
+        </div>
+      </div>
+      <div class="ego-card space-a">
+        <h3>上下文预算 / Context budget</h3>
+        <p class="hint">pinned 上下文优先保留；超出预算时失败关闭（fail-closed），不静默截断。fixture semantic reference only。</p>
+        <div class="ego-readout">pinned: boundary + epoch · over-budget: fail-closed</div>
+      </div>
+      <div class="ego-card space-b">
+        <h3>经验沉淀 / Experience distillation</h3>
+        <p class="hint">仅成功运行沉淀经验；失败或中止运行不写入经验库。fixture semantic reference only。</p>
+        <div class="ego-readout">successful runs only · 数据源为既有 /api/runs 与 /api/report</div>
+      </div>
+    </div>
+    <h3>既有 /api 确定性数据镜像 / Existing /api fixture mirror</h3>
+    <pre id="ego-api-mirror">fixture semantic reference only — 点击 Refresh /api data 读取 /api/scenarios 与 /api/runs。</pre>
+  </section>
 
   <section class="panel">
     <h2>夹具调用</h2>
@@ -451,6 +652,7 @@ footer#status {
       var body = await readBody(response);
       renderStepList(body);
       render(body);
+      mirrorEgoApi('/api/scenarios', body);
       setStatus('Scenarios -> ' + response.status + ' ' + response.statusText);
     } catch (err) {
       output.textContent = String(err);
@@ -496,6 +698,7 @@ footer#status {
       var body = await readBody(response);
       renderSteps(body);
       render(body);
+      mirrorEgoApi('/api/run ' + id, body);
       setStatus('Scenario ' + id + ' -> ' + response.status + ' ' + response.statusText);
     } catch (err) {
       output.textContent = String(err);
@@ -752,6 +955,461 @@ footer#status {
       invoke(input.value.trim());
     }
   });
+
+  // ---------- Ego-style Space 3D stage: native WebGL1 toon + inverted hull ----------
+  // Shaders are embedded string constants; no external input is concatenated into GLSL.
+  var TOON_VERTEX_SHADER = 'attribute vec3 aPosition;\n' +
+    'attribute vec3 aNormal;\n' +
+    'uniform mat4 uProjection;\n' +
+    'uniform mat4 uModelView;\n' +
+    'uniform float uOutline;\n' +
+    'varying vec3 vNormal;\n' +
+    'void main() {\n' +
+    '  vec3 hullPos = aPosition + aNormal * (0.07 * uOutline);\n' +
+    '  vNormal = normalize((uModelView * vec4(aNormal, 0.0)).xyz);\n' +
+    '  gl_Position = uProjection * uModelView * vec4(hullPos, 1.0);\n' +
+    '}';
+  var TOON_FRAGMENT_SHADER = 'precision mediump float;\n' +
+    'varying vec3 vNormal;\n' +
+    'uniform vec3 uColor;\n' +
+    'uniform float uOutline;\n' +
+    'uniform float uSelected;\n' +
+    'void main() {\n' +
+    '  if (uOutline > 0.5) {\n' +
+    '    gl_FragColor = vec4(0.067, 0.067, 0.067, 1.0);\n' +
+    '    return;\n' +
+    '  }\n' +
+    '  vec3 lightDir = normalize(vec3(0.45, 0.80, 0.65));\n' +
+    '  float ndl = dot(normalize(vNormal), lightDir);\n' +
+    '  float band = 1.0;\n' +
+    '  if (ndl < 0.05) { band = 0.52; }\n' +
+    '  else if (ndl < 0.50) { band = 0.78; }\n' +
+    '  vec3 toon = uColor * band;\n' +
+    '  float halftone = sin(gl_FragCoord.x * 0.75) * sin(gl_FragCoord.y * 0.75);\n' +
+    '  if (halftone > 0.55) { toon = mix(toon, vec3(0.067), 0.16); }\n' +
+    '  if (uSelected > 0.5) { toon = mix(toon, vec3(1.0, 0.90, 0.20), 0.32); }\n' +
+    '  gl_FragColor = vec4(toon, 1.0);\n' +
+    '}';
+
+  var EGO_SPACES = [
+    {id:'origin-isolation', label:'Space A', control:'Agent', state:'watching', color:[0.90, 0.22, 0.27], x:-2.25, y:0.26, z:0.00},
+    {id:'handoff', label:'Space B', control:'Agent', state:'watching', color:[0.11, 0.44, 0.91], x:-0.75, y:-0.18, z:0.55},
+    {id:'page-ownership', label:'Space C', control:'User', state:'protected', color:[1.00, 0.82, 0.25], x:0.75, y:0.32, z:-0.35},
+    {id:'resource-limits', label:'Space D', control:'User', state:'paused', color:[0.18, 0.77, 0.71], x:2.25, y:-0.10, z:0.20}
+  ];
+  var egoGl = null;
+  var egoProgram = null;
+  var egoMesh = null;
+  var egoLoc = null;
+  var egoSelected = 'origin-isolation';
+  var egoSpin = 0.25;
+  var egoCamYaw = 0.35;
+  var egoCamPitch = 0.28;
+  var egoPaused = false;
+  var egoEpoch = 2;
+  var egoDragDistance = 0;
+  var egoLastMouse = null;
+
+  function buildEgoCubeMesh() {
+    var faces = [
+      {n:[0, 0, 1],  v:[[-1,-1,1], [1,-1,1], [1,1,1], [-1,1,1]]},
+      {n:[0, 0,-1],  v:[[1,-1,-1], [-1,-1,-1], [-1,1,-1], [1,1,-1]]},
+      {n:[1, 0, 0],  v:[[1,-1,1], [1,-1,-1], [1,1,-1], [1,1,1]]},
+      {n:[-1,0, 0],  v:[[-1,-1,-1], [-1,-1,1], [-1,1,1], [-1,1,-1]]},
+      {n:[0, 1, 0],  v:[[-1,1,1], [1,1,1], [1,1,-1], [-1,1,-1]]},
+      {n:[0,-1, 0],  v:[[-1,-1,-1], [1,-1,-1], [1,-1,1], [-1,-1,1]]}
+    ];
+    var positions = [], normals = [], indices = [];
+    faces.forEach(function (face, faceIndex) {
+      face.v.forEach(function (point) {
+        positions.push(point[0] * 0.62, point[1] * 0.62, point[2] * 0.62);
+        normals.push(face.n[0], face.n[1], face.n[2]);
+      });
+      var base = faceIndex * 4;
+      indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    });
+    return {
+      positions: new Float32Array(positions),
+      normals: new Float32Array(normals),
+      indices: new Uint16Array(indices)
+    };
+  }
+
+  function mat4Multiply(a, b) {
+    var out = new Float32Array(16);
+    for (var col = 0; col < 4; col++) {
+      for (var row = 0; row < 4; row++) {
+        out[col * 4 + row] =
+          a[0 * 4 + row] * b[col * 4 + 0] +
+          a[1 * 4 + row] * b[col * 4 + 1] +
+          a[2 * 4 + row] * b[col * 4 + 2] +
+          a[3 * 4 + row] * b[col * 4 + 3];
+      }
+    }
+    return out;
+  }
+
+  function mat4Perspective(fovyRad, aspect, near, far) {
+    var f = 1.0 / Math.tan(fovyRad / 2.0);
+    var nf = 1.0 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, (2 * far * near) * nf, 0
+    ]);
+  }
+
+  function mat4LookAt(eye, center, up) {
+    var zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+    var zl = Math.sqrt(zx * zx + zy * zy + zz * zz) || 1;
+    zx /= zl; zy /= zl; zz /= zl;
+    var xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+    var xl = Math.sqrt(xx * xx + xy * xy + xz * xz) || 1;
+    xx /= xl; xy /= xl; xz /= xl;
+    var yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    return new Float32Array([
+      xx, yx, zx, 0,
+      xy, yy, zy, 0,
+      xz, yz, zz, 0,
+      -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+      -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+      -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+      1
+    ]);
+  }
+
+  function mat4Model(tx, ty, tz, rotY, rotX, scale) {
+    var cy = Math.cos(rotY), sy = Math.sin(rotY);
+    var cx = Math.cos(rotX), sx = Math.sin(rotX);
+    return new Float32Array([
+      cy * scale, 0 * scale, -sy * scale, 0,
+      (sy * sx) * scale, cx * scale, (cy * sx) * scale, 0,
+      (sy * cx) * scale, -sx * scale, (cy * cx) * scale, 0,
+      tx, ty, tz, 1
+    ]);
+  }
+
+  function mat4TransformPoint(m, p) {
+    return [
+      m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12],
+      m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13],
+      m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14],
+      m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]
+    ];
+  }
+
+  function egoModel(space, index) {
+    var bob = Math.sin(egoSpin * 2.0 + index * 1.3) * 0.09;
+    return mat4Model(space.x, space.y + bob, space.z, egoSpin + index * 0.4, 0.22 + index * 0.12, 1.0);
+  }
+
+  function egoCamera() {
+    var radius = 7.4;
+    var eye = [
+      radius * Math.sin(egoCamYaw) * Math.cos(egoCamPitch),
+      radius * Math.sin(egoCamPitch) + 0.25,
+      radius * Math.cos(egoCamYaw) * Math.cos(egoCamPitch)
+    ];
+    return mat4LookAt(eye, [0, 0, 0], [0, 1, 0]);
+  }
+
+  function egoProjection(canvas) {
+    return mat4Perspective(45 * Math.PI / 180, canvas.width / canvas.height, 0.1, 100.0);
+  }
+
+  function drawEgoCube(gl, space, index, view, selectedFlag) {
+    var modelView = mat4Multiply(view, egoModel(space, index));
+    gl.uniformMatrix4fv(egoLoc.modelView, false, modelView);
+    gl.uniform3fv(egoLoc.color, space.color);
+    gl.uniform1f(egoLoc.selected, selectedFlag);
+    gl.drawElements(gl.TRIANGLES, egoMesh.indices.length, gl.UNSIGNED_SHORT, 0);
+  }
+
+  function drawEgo3d() {
+    if (!egoGl || !egoProgram || !egoMesh) {
+      return;
+    }
+    var gl = egoGl;
+    var canvas = document.getElementById('ego-3d-canvas');
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(1.0, 0.95, 0.78, 1.0);
+    gl.clearDepth(1.0);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.enable(gl.CULL_FACE);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    var proj = egoProjection(canvas);
+    var view = egoCamera();
+    gl.useProgram(egoProgram);
+    gl.uniformMatrix4fv(egoLoc.proj, false, proj);
+
+    // Inverted hull outline pass: extrude along normals, cull front faces, ink black.
+    gl.cullFace(gl.FRONT);
+    gl.uniform1f(egoLoc.outline, 1.0);
+    EGO_SPACES.forEach(function (space, index) {
+      drawEgoCube(gl, space, index, view, 0.0);
+    });
+
+    // Toon fill pass: 3-band cel shading + comic halftone dots.
+    gl.cullFace(gl.BACK);
+    gl.uniform1f(egoLoc.outline, 0.0);
+    EGO_SPACES.forEach(function (space, index) {
+      drawEgoCube(gl, space, index, view, space.id === egoSelected ? 1.0 : 0.0);
+    });
+  }
+
+  function egoFrame() {
+    if (!egoPaused) {
+      egoSpin += 0.006;
+    }
+    drawEgo3d();
+    window.requestAnimationFrame(egoFrame);
+  }
+
+  function compileEgoShader(gl, type, source) {
+    var shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+
+  function showEgo3dFallback(reason) {
+    var canvas = document.getElementById('ego-3d-canvas');
+    var fallback = document.getElementById('ego-3d-fallback');
+    canvas.style.display = 'none';
+    fallback.hidden = false;
+    fallback.textContent = 'WebGL GPU 不可用：' + reason +
+      '；本夹具不伪造 3D 画面、不降级为 CSS 伪 3D，请使用下方 Space 列表与既有 /api 面板。fixture semantic reference only。';
+  }
+
+  function initEgo3d() {
+    var canvas = document.getElementById('ego-3d-canvas');
+    var fallback = document.getElementById('ego-3d-fallback');
+    if (!canvas || !fallback) {
+      return;
+    }
+    var gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    var attrs = gl ? gl.getContextAttributes() : null;
+    if (!gl || !attrs || !attrs.depth) {
+      showEgo3dFallback('无法创建 WebGL1 depth buffer 上下文');
+      return;
+    }
+    var vs = compileEgoShader(gl, gl.VERTEX_SHADER, TOON_VERTEX_SHADER);
+    var fs = compileEgoShader(gl, gl.FRAGMENT_SHADER, TOON_FRAGMENT_SHADER);
+    if (!vs || !fs) {
+      showEgo3dFallback('toon 着色器编译失败');
+      return;
+    }
+    var program = gl.createProgram();
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      showEgo3dFallback('toon 着色器链接失败');
+      return;
+    }
+    egoMesh = buildEgoCubeMesh();
+    var posBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, egoMesh.positions, gl.STATIC_DRAW);
+    var normalBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, egoMesh.normals, gl.STATIC_DRAW);
+    var indexBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indexBuffer);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, egoMesh.indices, gl.STATIC_DRAW);
+    var posLoc = gl.getAttribLocation(program, 'aPosition');
+    var normalLoc = gl.getAttribLocation(program, 'aNormal');
+    gl.enableVertexAttribArray(posLoc);
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+    gl.vertexAttribPointer(posLoc, 3, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(normalLoc);
+    gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+    gl.vertexAttribPointer(normalLoc, 3, gl.FLOAT, false, 0, 0);
+    egoLoc = {
+      proj: gl.getUniformLocation(program, 'uProjection'),
+      modelView: gl.getUniformLocation(program, 'uModelView'),
+      color: gl.getUniformLocation(program, 'uColor'),
+      outline: gl.getUniformLocation(program, 'uOutline'),
+      selected: gl.getUniformLocation(program, 'uSelected')
+    };
+    egoGl = gl;
+    egoProgram = program;
+    fallback.hidden = true;
+    fallback.textContent = '';
+    drawEgo3d();
+    window.requestAnimationFrame(egoFrame);
+  }
+
+  function egoPickSpace(event) {
+    var canvas = document.getElementById('ego-3d-canvas');
+    var rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) {
+      return;
+    }
+    var px = (event.clientX - rect.left) * (canvas.width / rect.width);
+    var py = (event.clientY - rect.top) * (canvas.height / rect.height);
+    var proj = egoProjection(canvas);
+    var view = egoCamera();
+    var best = null;
+    var bestDistance = 90;
+    EGO_SPACES.forEach(function (space, index) {
+      var mvp = mat4Multiply(proj, mat4Multiply(view, egoModel(space, index)));
+      var clip = mat4TransformPoint(mvp, [0, 0, 0, 1]);
+      if (clip[3] <= 0) {
+        return;
+      }
+      var sx = (clip[0] / clip[3] * 0.5 + 0.5) * canvas.width;
+      var sy = (0.5 - clip[1] / clip[3] * 0.5) * canvas.height;
+      var distance = Math.sqrt((sx - px) * (sx - px) + (sy - py) * (sy - py));
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = space;
+      }
+    });
+    if (best) {
+      selectEgoSpace(best.id, true);
+    }
+  }
+
+  function mirrorEgoApi(label, body) {
+    var mirror = document.getElementById('ego-api-mirror');
+    if (mirror) {
+      mirror.textContent = 'fixture semantic reference only · ' + label + '\n' + JSON.stringify(body, null, 2);
+    }
+  }
+
+  function selectEgoSpace(id, invokeScenario) {
+    var chosen = null;
+    EGO_SPACES.forEach(function (space) {
+      if (space.id === id) {
+        chosen = space;
+      }
+    });
+    if (!chosen) {
+      return;
+    }
+    egoSelected = id;
+    document.querySelectorAll('[data-ego-space]').forEach(function (button) {
+      if (button.getAttribute('data-ego-space') === id) {
+        button.classList.add('ego-selected');
+      } else {
+        button.classList.remove('ego-selected');
+      }
+    });
+    document.getElementById('ego-space-detail').textContent =
+      'selected Space: ' + chosen.label + ' / ' + chosen.id + ' · ' + chosen.control +
+      ' 控制 · ' + chosen.state + ' · fixture semantic reference only';
+    document.getElementById('ego-snapshot-ref').textContent =
+      '@1 · scope=' + document.getElementById('ego-snapshot-scope').value +
+      ' · 临时引用，代际失效后需重新获取';
+    if (invokeScenario) {
+      var existing = document.getElementById('btn-scenario-' + id);
+      if (existing) {
+        existing.click();
+      }
+    }
+    drawEgo3d();
+  }
+
+  async function refreshEgoApi() {
+    var mirror = document.getElementById('ego-api-mirror');
+    try {
+      var scenariosResponse = await fetch('/api/scenarios');
+      var scenariosBody = await readBody(scenariosResponse);
+      var runsResponse = await fetch('/api/runs');
+      var runsBody = await readBody(runsResponse);
+      mirror.textContent = 'fixture semantic reference only\n/api/scenarios (' + scenariosResponse.status + '):\n' +
+        JSON.stringify(scenariosBody, null, 2) + '\n/api/runs (' + runsResponse.status + '):\n' +
+        JSON.stringify(runsBody, null, 2);
+      setStatus('Ego mirror -> scenarios ' + scenariosResponse.status + ', runs ' + runsResponse.status);
+    } catch (err) {
+      mirror.textContent = 'fixture semantic reference only · /api mirror unavailable: ' + String(err);
+      setStatus('Ego mirror request failed');
+    }
+  }
+
+  document.querySelectorAll('[data-ego-space]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      selectEgoSpace(button.getAttribute('data-ego-space'), true);
+    });
+  });
+  document.querySelectorAll('[data-scenario]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      selectEgoSpace(button.getAttribute('data-scenario'), false);
+    });
+  });
+  document.getElementById('btn-ego-spin').addEventListener('click', function () {
+    egoPaused = !egoPaused;
+    var spinButton = document.getElementById('btn-ego-spin');
+    spinButton.setAttribute('aria-pressed', egoPaused ? 'false' : 'true');
+    spinButton.textContent = egoPaused ? 'Resume spin / 恢复旋转' : 'Pause spin / 暂停旋转';
+  });
+  document.getElementById('btn-ego-rotate-left').addEventListener('click', function () {
+    egoSpin -= 0.35;
+    drawEgo3d();
+  });
+  document.getElementById('btn-ego-rotate-right').addEventListener('click', function () {
+    egoSpin += 0.35;
+    drawEgo3d();
+  });
+  document.getElementById('btn-ego-orbit-left').addEventListener('click', function () {
+    egoCamYaw -= 0.22;
+    drawEgo3d();
+  });
+  document.getElementById('btn-ego-orbit-right').addEventListener('click', function () {
+    egoCamYaw += 0.22;
+    drawEgo3d();
+  });
+  document.getElementById('btn-ego-refresh').addEventListener('click', function () {
+    refreshEgoApi();
+  });
+  document.getElementById('btn-ego-handoff').addEventListener('click', function () {
+    egoEpoch += 1;
+    document.getElementById('ego-handoff-epoch').textContent =
+      'epoch: ' + egoEpoch + ' · handOff → takeOver · fixture semantic reference only';
+    selectEgoSpace('handoff', true);
+  });
+  document.getElementById('btn-ego-page-ownership').addEventListener('click', function () {
+    selectEgoSpace('page-ownership', true);
+  });
+  document.getElementById('ego-snapshot-scope').addEventListener('change', function () {
+    var scope = document.getElementById('ego-snapshot-scope').value;
+    document.getElementById('ego-snapshot-ref').textContent =
+      '@1 · scope=' + scope + ' · 临时引用，代际失效后需重新获取';
+  });
+  document.getElementById('ego-3d-canvas').addEventListener('mousedown', function (event) {
+    egoDragDistance = 0;
+    egoLastMouse = {x: event.clientX, y: event.clientY};
+  });
+  document.getElementById('ego-3d-canvas').addEventListener('mousemove', function (event) {
+    if (!egoLastMouse) {
+      return;
+    }
+    var dx = event.clientX - egoLastMouse.x;
+    var dy = event.clientY - egoLastMouse.y;
+    egoDragDistance += Math.abs(dx) + Math.abs(dy);
+    egoCamYaw += dx * 0.008;
+    egoCamPitch = Math.max(-0.6, Math.min(0.9, egoCamPitch + dy * 0.006));
+    egoLastMouse = {x: event.clientX, y: event.clientY};
+    drawEgo3d();
+  });
+  window.addEventListener('mouseup', function () {
+    egoLastMouse = null;
+  });
+  document.getElementById('ego-3d-canvas').addEventListener('click', function (event) {
+    if (egoDragDistance < 8) {
+      egoPickSpace(event);
+    }
+  });
+
+  selectEgoSpace('origin-isolation', false);
+  initEgo3d();
 
   render({fixture:'ready', endpoints:ENDPOINTS, batchEndpoints:BATCH_ENDPOINTS, contractEndpoints:CONTRACT_ENDPOINTS, traceEndpoints:TRACE_ENDPOINTS, allowed:ALLOWED});
   setStatus('idle');
@@ -1075,6 +1733,224 @@ mod tests {
         ];
         for needle in forbidden {
             assert!(!html.contains(needle.as_str()), "unsafe token present");
+        }
+    }
+
+    #[test]
+    fn red_p11_02_webgl_toon_shader_present() {
+        let html = page_html();
+        assert!(html.contains("getContext('webgl')"));
+        assert!(html.contains("getContext('experimental-webgl')"));
+        assert!(html.contains("var TOON_VERTEX_SHADER = 'attribute vec3 aPosition;"));
+        assert!(html.contains("attribute vec3 aNormal;"));
+        assert!(html.contains("var TOON_FRAGMENT_SHADER = 'precision mediump float;"));
+        assert!(html.contains("uniform mat4 uProjection;"));
+        assert!(html.contains("gl_Position = uProjection * uModelView"));
+        assert!(html.contains("varying vec3 vNormal;"));
+        assert!(html.contains("float ndl = dot(normalize(vNormal), lightDir);"));
+        assert!(html.contains("float band = 1.0;"));
+        assert!(html.contains("if (ndl < 0.05) { band = 0.52; }"));
+        assert!(html.contains("else if (ndl < 0.50) { band = 0.78; }"));
+        assert!(html.contains("gl_FragColor = vec4(toon, 1.0);"));
+        assert!(html.contains("gl.shaderSource(shader, source)"));
+        assert!(html.contains("gl.compileShader(shader)"));
+        assert!(html.contains("gl.linkProgram(program)"));
+    }
+
+    #[test]
+    fn red_p11_02_webgl_depth_test_and_outline_pass() {
+        let html = page_html();
+        assert!(html.contains("gl.enable(gl.DEPTH_TEST);"));
+        assert!(html.contains("gl.depthFunc(gl.LEQUAL);"));
+        assert!(html.contains("gl.clearDepth(1.0);"));
+        assert!(html.contains("gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);"));
+        assert!(html.contains("gl.getContextAttributes()"));
+        assert!(html.contains("attrs.depth"));
+        assert!(html.contains("depth buffer"));
+        assert!(html.contains("function mat4Perspective("));
+        assert!(html.contains("45 * Math.PI / 180"));
+        assert!(html.contains("function mat4LookAt("));
+        assert!(html.contains("Inverted hull outline pass"));
+        assert!(html.contains("aPosition + aNormal * (0.07 * uOutline)"));
+        assert!(html.contains("gl.cullFace(gl.FRONT);"));
+        assert!(html.contains("gl.uniform1f(egoLoc.outline, 1.0);"));
+        assert!(html.contains("gl.cullFace(gl.BACK);"));
+        assert!(html.contains("gl.uniform1f(egoLoc.outline, 0.0);"));
+        assert!(html.contains("Toon fill pass"));
+        assert!(html.contains("gl.drawElements(gl.TRIANGLES"));
+    }
+
+    #[test]
+    fn red_p11_02_no_external_url_or_innerhtml() {
+        let html = page_html();
+        let forbidden = [
+            ["inner", "HTML"].concat(),
+            ["ev", "al", "("].concat(),
+            ["http", "://"].concat(),
+            ["https", "://"].concat(),
+            ["document", ".write"].concat(),
+            ["<", "link"].concat(),
+            ["<script", " src"].concat(),
+            ["@", "import"].concat(),
+            ["url", "("].concat(),
+        ];
+        for needle in forbidden {
+            assert!(
+                !html.contains(needle.as_str()),
+                "forbidden token present: {}",
+                needle
+            );
+        }
+        let source = include_str!("ui.rs");
+        assert!(source.contains("r####\"<!doctype html>"));
+    }
+
+    #[test]
+    fn red_p11_02_cartoon_palette_and_ink_outlines() {
+        let html = page_html();
+        let style = html
+            .split("<style>")
+            .nth(1)
+            .and_then(|rest| rest.split("</style>").next())
+            .expect("style block present");
+        assert!(style.contains("3px solid #111"));
+        assert!(style.contains("box-shadow: 5px 5px 0 #111"));
+        assert!(style.contains("radial-gradient(#111111 1.05px, transparent 1.05px)"));
+        assert!(style.contains("--yellow: #ffd23f;"));
+        assert!(style.contains("--red: #e63946;"));
+        assert!(style.contains("--blue: #1d6fe8;"));
+        assert!(style.contains("--green: #2ec4b6;"));
+        assert!(style.contains("--orange: #ff8c1a;"));
+        assert!(style.contains("border-radius: 999px;"));
+        assert!(style.contains("font-weight: 900;"));
+        assert!(html.contains("class=\"comic-title\""));
+        assert!(html.contains("halftone"));
+    }
+
+    #[test]
+    fn red_p11_02_canvas_3d_scene_bound_to_api() {
+        let html = page_html();
+        assert!(html.contains("<canvas id=\"ego-3d-canvas\" width=\"900\" height=\"360\""));
+        assert!(html.contains("Ego-style Space 3D 舞台"));
+        assert!(html.contains("data-ego-space=\"origin-isolation\""));
+        assert!(html.contains("data-ego-space=\"handoff\""));
+        assert!(html.contains("data-ego-space=\"page-ownership\""));
+        assert!(html.contains("data-ego-space=\"resource-limits\""));
+        assert!(html.contains("function selectEgoSpace(id, invokeScenario)"));
+        assert!(html.contains("document.getElementById('btn-scenario-' + id)"));
+        assert!(html.contains("runScenario(button.getAttribute('data-scenario'))"));
+        assert!(html.contains("mirrorEgoApi('/api/scenarios', body);"));
+        assert!(html.contains("mirrorEgoApi('/api/run ' + id, body);"));
+        assert!(html.contains("fetch('/api/scenarios')"));
+        assert!(html.contains("fetch('/api/runs')"));
+        assert!(html.contains("fetch('/api/run', {"));
+        assert!(html.contains("btn-ego-spin"));
+        assert!(html.contains("btn-ego-rotate-left"));
+        assert!(html.contains("btn-ego-orbit-left"));
+        assert!(html.contains("WebGL GPU 不可用"));
+    }
+
+    #[test]
+    fn red_p11_02_ego_space_snapshot_handoff_panels() {
+        let html = page_html();
+        let labels = [
+            "Space 隔离工作区",
+            "多 Space 并行、观看 / 暂停 / 接管",
+            "Snapshot 临时引用",
+            "@1..@N",
+            "scope",
+            "代际失效",
+            "人机交接",
+            "handOff / takeOver",
+            "epoch: 2",
+            "页面归属",
+            "用户页受保护",
+            "上下文预算",
+            "pinned",
+            "fail-closed",
+            "经验沉淀",
+            "仅成功运行",
+            "fixture semantic reference only",
+        ];
+        for label in labels {
+            assert!(html.contains(label), "missing {}", label);
+        }
+        assert!(html.contains("id=\"ego-space-list\""));
+        assert!(html.contains("id=\"ego-snapshot-scope\""));
+        assert!(html.contains("id=\"ego-handoff-epoch\""));
+        assert!(html.contains("id=\"ego-api-mirror\""));
+    }
+
+    #[test]
+    fn red_p11_02_textcontent_only_rendering() {
+        let html = page_html();
+        let dynamic_writes = [
+            "fallback.textContent =",
+            "mirror.textContent =",
+            "document.getElementById('ego-space-detail').textContent =",
+            "document.getElementById('ego-snapshot-ref').textContent =",
+            "document.getElementById('ego-handoff-epoch').textContent =",
+            "spinButton.textContent =",
+            "status.textContent =",
+            "output.textContent =",
+        ];
+        for write in dynamic_writes {
+            assert!(
+                html.contains(write),
+                "expected textContent write: {}",
+                write
+            );
+        }
+        assert!(html.contains("document.getElementById('ego-space-detail').textContent"));
+        assert!(html.contains("document.getElementById('ego-handoff-epoch').textContent"));
+        let forbidden = [
+            ["inner", "HTML"].concat(),
+            ["outer", "HTML"].concat(),
+            ["insertAdjacent", "HTML"].concat(),
+            ["ev", "al", "("].concat(),
+            ["document", ".write"].concat(),
+        ];
+        for needle in forbidden {
+            assert!(
+                !html.contains(needle.as_str()),
+                "unsafe token present: {}",
+                needle
+            );
+        }
+    }
+
+    #[test]
+    fn red_p11_02_fixture_boundary_declared() {
+        let html = page_html();
+        assert!(html.contains("fixture_only"));
+        assert!(html.contains("NOT a browser / headless kernel / DOM/JS/layout / sandbox"));
+        assert!(html.contains(
+            "benchmark reference: ego(lite) public semantics — research only, NOT compatibility or equivalence"
+        ));
+        assert!(html.contains("非浏览器 / 非安全验收 / 仅夹具展示"));
+        assert!(html.contains(
+            "controlled in-process fixture; NOT browser / sandbox / security acceptance"
+        ));
+        let marketing = ["63%", "200-400", "200–400"];
+        for claim in marketing {
+            assert!(
+                !html.contains(claim),
+                "vendor marketing number present: {}",
+                claim
+            );
+        }
+        let source = include_str!("ui.rs");
+        for test_name in [
+            "fn red_p11_02_webgl_toon_shader_present()",
+            "fn red_p11_02_webgl_depth_test_and_outline_pass()",
+            "fn red_p11_02_no_external_url_or_innerhtml()",
+            "fn red_p11_02_cartoon_palette_and_ink_outlines()",
+            "fn red_p11_02_canvas_3d_scene_bound_to_api()",
+            "fn red_p11_02_ego_space_snapshot_handoff_panels()",
+            "fn red_p11_02_textcontent_only_rendering()",
+            "fn red_p11_02_fixture_boundary_declared()",
+        ] {
+            assert!(source.contains(test_name), "missing {}", test_name);
         }
     }
 }

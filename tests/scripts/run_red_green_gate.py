@@ -6,7 +6,7 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
-The gate covers 55 mutations. Unlike the original 8 (all guarding
+The gate covers 60 mutations. Unlike the original 8 (all guarding
 `adversarial_regressions`), each entry may name its own regression test binary
 via the optional `"target"` key (e.g. the P2 fixture regressions
 `clock_lease_regressions`, `effect_journal_regressions`,
@@ -44,7 +44,12 @@ integration target; the P11-02 WebGL console mutation uses `"package":
 entry additionally sets the optional `"bin": true` flag so `run_test` selects
 `--bin aiweb-console` (with the full `ui::tests::...` test name) instead of
 `--test <target>`, leaving the default `--test <target>` scheduling of all
-other entries unchanged.
+other entries unchanged. The P12 additions (mutations 56..60) guard the P12
+fixes: #56..#58 guard `aiweb-ego`'s `ego_contract_regressions` for reset epoch
+monotonicity, handoff/take-over generation advancement, and rejection of agent
+writes under user control; #59 and #60 guard `aiweb-console`'s `ui.rs` unit
+tests (`ui::tests::red_p12_02_*`, `"bin": true`) for the WebGL closed-hull
+outline depth bias and API-derived Ego state replacing hardcoded epoch.
 
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
@@ -961,6 +966,72 @@ MUTATIONS = [
     gl.depthFunc(gl.LEQUAL);""",
         "mutant": """    gl.disable(gl.DEPTH_TEST);
     gl.depthFunc(gl.ALWAYS);""",
+    },
+    {
+        "defect": "P12-01 reset epoch monotonicity removed",
+        "file": "apps/aiweb-ego/src/ego.rs",
+        "test": "red_p12_01_reset_epoch_and_snapshot_fencing",
+        "target": "ego_contract_regressions",
+        "package": "aiweb-ego",
+        "fixed": """        self.next_epoch += 1;
+        self.spaces = (0..4).map(default_space).collect();""",
+        "mutant": """        let _ = &self.next_epoch;
+        self.spaces = (0..4).map(default_space).collect();""",
+    },
+    {
+        "defect": "P12-01 handoff generation advance removed",
+        "file": "apps/aiweb-ego/src/ego.rs",
+        "test": "red_p12_01_handoff_and_take_over_invalidate_refs",
+        "target": "ego_contract_regressions",
+        "package": "aiweb-ego",
+        "fixed": """        // 交接使交接前取得的临时引用立即失效。
+        space.generation += 1;""",
+        "mutant": """        // 交接使交接前取得的临时引用立即失效。
+        let _ = &mut space.generation;""",
+    },
+    {
+        "defect": "P12-01 user control agent writes allowed",
+        "file": "apps/aiweb-ego/src/ego.rs",
+        "test": "red_p12_01_user_control_blocks_agent_writes",
+        "target": "ego_contract_regressions",
+        "package": "aiweb-ego",
+        "fixed": """    pub fn close_page(&mut self, label: &str, epoch: u64) -> Result<(), &'static str> {
+        if epoch != self.current_epoch() {
+            return Err(ERR_STALE_LEASE);
+        }
+        if self.active_space().control == Control::User {
+            return Err(ERR_UNAUTHORIZED);
+        }""",
+        "mutant": """    pub fn close_page(&mut self, label: &str, epoch: u64) -> Result<(), &'static str> {
+        if epoch != self.current_epoch() {
+            return Err(ERR_STALE_LEASE);
+        }
+        if false {
+            return Err(ERR_UNAUTHORIZED);
+        }""",
+    },
+    {
+        "defect": "P12-02 WebGL outline depth bias removed",
+        "file": "apps/aiweb-console/src/ui.rs",
+        "test": "ui::tests::red_p12_02_closed_hull_outline_with_depth_bias",
+        "target": "aiweb-console",
+        "package": "aiweb-console",
+        "bin": True,
+        "fixed": r"""    'uniform float uOutlineDepthBias;\n' +""",
+        "mutant": "",
+    },
+    {
+        "defect": "P12-02 API-derived Ego state replaced with hardcoded epoch",
+        "file": "apps/aiweb-console/src/ui.rs",
+        "test": "ui::tests::red_p12_02_api_derived_ego_state",
+        "target": "aiweb-console",
+        "package": "aiweb-console",
+        "bin": True,
+        "fixed": """  function deriveEgoApiState() {
+    var hasApiData = egoApi.scenarios !== null && egoApi.runs !== null;""",
+        "mutant": """  function deriveEgoApiState() {
+    var egoEpoch = 2;
+    var hasApiData = egoApi.scenarios !== null && egoApi.runs !== null;""",
     },
 ]
 

@@ -9,11 +9,23 @@ pub const MODE_ID: &str = "ego_cartoon_3d";
 pub const BINARY: &str = "aiweb-ego";
 pub const CONTRACT_VERSION: &str = "1.0.0";
 pub const STYLE_ID: &str = "american_cartoon_true_3d";
-pub const BOUNDARY: &str = "EGO_SEMANTIC_REFERENCE_FIXTURE_ONLY_NOT_BROWSER_NOT_HEADLESS_KERNEL";
-pub const MODE_BANNER: &str =
-    "EGO-STYLE CARTOON 3D (fixture) | NOT headless kernel | NOT browser/DOM/JS/sandbox";
+pub const BOUNDARY: &str = concat!(
+    "EGO_SEMANTIC_REFERENCE_FIXTURE_ONLY_NOT_BROWSER_NOT_HEADLESS_KERNEL",
+    "_NOT_SECURITY_ACCEPTANCE_NOT_DURABLE_AUDIT_EVIDENCE",
+    "_NOT_EGO_EQUIVALENCE_OR_COMPATIBILITY"
+);
+pub const MODE_BANNER: &str = concat!(
+    "EGO-STYLE CARTOON 3D (fixture) | NOT headless kernel | NOT browser/DOM/JS/sandbox",
+    " | NOT security acceptance | NOT durable audit evidence | NOT ego equivalence/compatibility"
+);
 pub const BENCHMARK_REFERENCE: &str =
     "ego(lite) public semantics (research only, NOT compatibility/equivalence)";
+/// 显式边界声明：既非安全验收，也非持久化审计证据，更非 ego 对等/兼容。
+pub const DISCLAIMERS: [&str; 3] = [
+    "NOT security acceptance",
+    "NOT durable audit evidence",
+    "NOT ego equivalence/compatibility",
+];
 
 pub const HEADLESS_MODE_REFUSED: &str = "headless_mode_refused";
 pub const UNKNOWN_SPACE: &str = "unknown_space";
@@ -77,6 +89,7 @@ pub fn launch_contract_json() -> String {
             "\"style\":{style},\"benchmark_reference\":{benchmark},",
             "\"mode\":{mode},\"binary\":{binary},",
             "\"contract_version\":{version},\"boundary\":{boundary},",
+            "\"disclaimers\":{disclaimers},",
             "\"kernel_isolation\":{{",
             "\"depends_on_headless_kernel\":false,",
             "\"shares_process\":false,",
@@ -98,6 +111,7 @@ pub fn launch_contract_json() -> String {
         binary = quoted(BINARY),
         version = quoted(CONTRACT_VERSION),
         boundary = quoted(BOUNDARY),
+        disclaimers = quoted_array(&DISCLAIMERS),
         spaces = quoted_array(&SPACE_IDS),
         semantics = quoted_array(&EGO_SEMANTICS),
         errors = quoted_array(&ERROR_CODES),
@@ -116,12 +130,21 @@ mod unit_contract {
         assert_eq!(STYLE_ID, "american_cartoon_true_3d");
         assert_eq!(
             BOUNDARY,
-            "EGO_SEMANTIC_REFERENCE_FIXTURE_ONLY_NOT_BROWSER_NOT_HEADLESS_KERNEL"
+            "EGO_SEMANTIC_REFERENCE_FIXTURE_ONLY_NOT_BROWSER_NOT_HEADLESS_KERNEL_NOT_SECURITY_ACCEPTANCE_NOT_DURABLE_AUDIT_EVIDENCE_NOT_EGO_EQUIVALENCE_OR_COMPATIBILITY"
         );
         assert_eq!(
             MODE_BANNER,
-            "EGO-STYLE CARTOON 3D (fixture) | NOT headless kernel | NOT browser/DOM/JS/sandbox"
+            "EGO-STYLE CARTOON 3D (fixture) | NOT headless kernel | NOT browser/DOM/JS/sandbox | NOT security acceptance | NOT durable audit evidence | NOT ego equivalence/compatibility"
         );
+        for disclaimer in DISCLAIMERS {
+            assert!(MODE_BANNER.contains(disclaimer), "missing {disclaimer}");
+            assert!(BOUNDARY.contains(
+                &disclaimer
+                    .replace(' ', "_")
+                    .replace('/', "_OR_")
+                    .to_ascii_uppercase()
+            ));
+        }
         assert_eq!(HEADLESS_MODE_REFUSED, "headless_mode_refused");
         assert_eq!(UNKNOWN_SPACE, "unknown_space");
         assert_eq!(PLATFORM_UNSUPPORTED, "headed_gui_platform_unsupported");
@@ -139,6 +162,7 @@ mod unit_contract {
             "\"acceptance\":\"fixture_only\"",
             "\"style\":\"american_cartoon_true_3d\"",
             "\"benchmark_reference\":\"ego(lite) public semantics (research only, NOT compatibility/equivalence)\"",
+            "\"disclaimers\":[\"NOT security acceptance\",\"NOT durable audit evidence\",\"NOT ego equivalence/compatibility\"]",
             "\"depends_on_headless_kernel\":false",
             "\"shares_process\":false",
             "\"shares_session_state\":false",

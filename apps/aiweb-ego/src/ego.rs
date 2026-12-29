@@ -5,8 +5,8 @@
 //! 不代表与 ego(lite) 功能对等、协议一致、浏览器兼容或安全验收。
 
 use crate::contract;
+pub use crate::contract::SPACE_IDS;
 
-pub const SPACE_IDS: [&str; 4] = ["space-alpha", "space-beta", "space-gamma", "space-delta"];
 pub const MAX_LOG_ENTRIES: usize = 64;
 pub const CONTEXT_BUDGET: usize = 120;
 
@@ -230,6 +230,10 @@ impl EgoFixture {
     }
 
     pub fn snapshot(&mut self, scope: &str) -> Result<String, &'static str> {
+        // 用户接管态下 Agent 不得擅自创建临时引用。
+        if self.active_space().control == Control::User {
+            return Err(ERR_UNAUTHORIZED);
+        }
         let scope_static: &'static str = match scope {
             "viewport" => "viewport",
             "full" => "full",
@@ -249,6 +253,7 @@ impl EgoFixture {
         Ok(reference)
     }
 
+    /// 仅按 active Space 作用域查找临时引用；其它 Space 的引用一律 `InvalidLocator`。
     pub fn resolve_ref(&self, reference: &str) -> Result<&'static str, &'static str> {
         for (candidate, generation, scope) in self.snapshot_scopes[self.active].iter().rev() {
             if candidate == reference {
@@ -262,12 +267,16 @@ impl EgoFixture {
         Err(ERR_INVALID_LOCATOR)
     }
 
-    pub fn mutate(&mut self, detail: &str) {
+    pub fn mutate(&mut self, detail: &str) -> Result<(), &'static str> {
+        if self.active_space().control == Control::User {
+            return Err(ERR_UNAUTHORIZED);
+        }
         let space = self.active_space_mut();
         space.generation += 1;
         let generation = space.generation;
         let id = space.id;
         self.push_log(format!("[mutate {id}] gen={generation} {detail}"));
+        Ok(())
     }
 
     pub fn hand_off(&mut self, reason: &str) -> Result<u64, &'static str> {
@@ -283,35 +292,47 @@ impl EgoFixture {
         space.epoch = epoch;
         space.control = Control::User;
         space.paused = true;
+        // 交接使交接前取得的临时引用立即失效。
+        space.generation += 1;
         let id = space.id;
+        let generation = space.generation;
         self.push_log(format!(
-            "[handoff] space={id} epoch={epoch} reason={reason}"
+            "[handoff] space={id} epoch={epoch} gen={generation} reason={reason}"
         ));
         Ok(epoch)
     }
 
     /// 仅用户交还控制权时递增 epoch；旧 epoch 一律 `StaleLease`。
     pub fn take_over(&mut self, epoch: u64) -> Result<u64, &'static str> {
-        if self.active_space().control != Control::User {
-            return Err(ERR_UNAUTHORIZED);
-        }
+        // 先校验 lease，确保 reset 后旧 epoch 始终返回 StaleLease 而非 Unauthorized。
         if epoch != self.current_epoch() {
             return Err(ERR_STALE_LEASE);
         }
         let new_epoch = self.next_epoch;
+        if self.active_space().control != Control::User {
+            return Err(ERR_UNAUTHORIZED);
+        }
         self.next_epoch += 1;
         let space = self.active_space_mut();
         space.epoch = new_epoch;
         space.control = Control::Agent;
         space.paused = false;
+        // 收回控制权同样推进代际，使交接期引用失效。
+        space.generation += 1;
         let id = space.id;
-        self.push_log(format!("[take_over] space={id} epoch={new_epoch}"));
+        let generation = space.generation;
+        self.push_log(format!(
+            "[take_over] space={id} epoch={new_epoch} gen={generation}"
+        ));
         Ok(new_epoch)
     }
 
     pub fn close_page(&mut self, label: &str, epoch: u64) -> Result<(), &'static str> {
         if epoch != self.current_epoch() {
             return Err(ERR_STALE_LEASE);
+        }
+        if self.active_space().control == Control::User {
+            return Err(ERR_UNAUTHORIZED);
         }
         let position = self
             .active_space()
@@ -324,8 +345,7 @@ impl EgoFixture {
             return Err(ERR_UNAUTHORIZED);
         }
         self.active_space_mut().pages.remove(position);
-        self.mutate(&format!("close_page {label}"));
-        Ok(())
+        self.mutate(&format!("close_page {label}"))
     }
 
     pub fn add_context(
@@ -334,6 +354,9 @@ impl EgoFixture {
         pinned: bool,
         units: usize,
     ) -> Result<(), &'static str> {
+        if self.active_space().control == Control::User {
+            return Err(ERR_UNAUTHORIZED);
+        }
         if item.trim().is_empty() {
             return Err(ERR_EMPTY_CONTEXT_ITEM);
         }
@@ -358,6 +381,9 @@ impl EgoFixture {
     }
 
     pub fn record_experience(&mut self, domain: &str, success: bool) -> Result<(), &'static str> {
+        if self.active_space().control == Control::User {
+            return Err(ERR_UNAUTHORIZED);
+        }
         if !success {
             return Err(ERR_UNSUCCESSFUL_RUN);
         }
@@ -435,13 +461,22 @@ impl EgoFixture {
         lines
     }
 
-    /// 重置可变夹具内容但保持 epoch 单调，避免旧 lease 在新会话中复活。
+    /// 重置可变夹具内容但严格递增 epoch 与 generation：
+    /// 旧 lease 一律 `StaleLease`，reset 前取得的 `@N` 一律 `StaleSnapshot`。
     pub fn reset(&mut self) {
+        // 先保存各 Space 的代际与临时引用名，避免重置后旧 `@N` 变成 `InvalidLocator`。
+        let previous: Vec<(u64, Vec<String>)> = self
+            .spaces
+            .iter()
+            .map(|space| (space.generation, space.snapshot_refs.clone()))
+            .collect();
+        self.next_epoch += 1;
         self.spaces = (0..4).map(default_space).collect();
-        for space in &mut self.spaces {
+        for (space, (generation, refs)) in self.spaces.iter_mut().zip(previous) {
             space.epoch = self.next_epoch - 1;
+            space.generation = generation.saturating_add(1);
+            space.snapshot_refs = refs;
         }
-        self.snapshot_scopes = vec![Vec::new(); 4];
         self.context_items = vec![Vec::new(); 4];
         self.experiences.clear();
         self.log.clear();
@@ -513,7 +548,7 @@ mod unit_ego_fixture {
     fn unit_ego_snapshot_stale_on_generation() {
         let mut fixture = EgoFixture::new(None).expect("default");
         let r1 = fixture.snapshot("viewport").expect("ref");
-        fixture.mutate("page changed");
+        assert_eq!(fixture.mutate("page changed"), Ok(()));
         assert_eq!(fixture.resolve_ref(&r1), Err(ERR_STALE_SNAPSHOT));
         let r2 = fixture.snapshot("full").expect("ref2");
         assert_eq!(r2, "@2");
@@ -613,19 +648,31 @@ mod unit_ego_fixture {
         let epoch = fixture.hand_off("user step").expect("handoff");
         assert_eq!(fixture.take_over(epoch), Ok(3));
         for i in 0..MAX_LOG_ENTRIES + 20 {
-            fixture.mutate(&format!("change-{i}"));
+            assert_eq!(fixture.mutate(&format!("change-{i}")), Ok(()));
         }
         assert_eq!(fixture.log_lines().len(), MAX_LOG_ENTRIES);
         assert!(fixture.log_lines()[0].contains("change-20"));
-        let _ = fixture.snapshot("viewport");
+        let reference = fixture.snapshot("viewport").expect("ref");
         let _ = fixture.add_context("keep", true, 10);
+        let epoch_before_reset = fixture.current_epoch();
+        let generation_before_reset = fixture.active_space().generation;
         fixture.reset();
-        assert_eq!(fixture.current_epoch(), 3);
+        assert!(fixture.current_epoch() > epoch_before_reset);
+        assert!(fixture.active_space().generation > generation_before_reset);
+        // 旧 lease 不可复活；旧 `@N` 失效为 StaleSnapshot 而非 InvalidLocator。
+        assert_eq!(fixture.take_over(epoch_before_reset), Err(ERR_STALE_LEASE));
+        assert_eq!(
+            fixture.close_page("agent-task-1", epoch_before_reset),
+            Err(ERR_STALE_LEASE)
+        );
+        assert_eq!(fixture.resolve_ref(&reference), Err(ERR_STALE_SNAPSHOT));
         assert_eq!(fixture.control(), Control::Agent);
         assert_eq!(fixture.context_units(), 0);
         assert!(fixture.pinned().is_empty());
         assert_eq!(fixture.log_lines().len(), 1);
-        assert_eq!(fixture.hand_off("second").expect("epoch 4"), 4);
+        let next = fixture.hand_off("second").expect("next epoch");
+        assert_eq!(next, fixture.current_epoch());
+        assert!(next > epoch_before_reset);
     }
 
     #[test]
@@ -642,5 +689,52 @@ mod unit_ego_fixture {
         assert!(first.status_line().contains("MODE=ego_cartoon_3d"));
         assert!(first.status_line().contains("kernel=detached"));
         assert!(first.viewport_lines().len() <= 11);
+    }
+
+    #[test]
+    fn unit_ego_handoff_and_take_over_invalidate_snapshot_refs() {
+        let mut fixture = EgoFixture::new(None).expect("default");
+        let reference = fixture.snapshot("viewport").expect("ref");
+        assert_eq!(fixture.resolve_ref(&reference), Ok("viewport"));
+        let generation_before = fixture.active_space().generation;
+        let epoch = fixture.hand_off("user step").expect("handoff");
+        assert_eq!(fixture.active_space().generation, generation_before + 1);
+        assert_eq!(fixture.resolve_ref(&reference), Err(ERR_STALE_SNAPSHOT));
+        assert_eq!(fixture.snapshot("full"), Err(ERR_UNAUTHORIZED));
+        let resumed = fixture.take_over(epoch).expect("take over");
+        assert_eq!(fixture.active_space().generation, generation_before + 2);
+        let next = fixture.snapshot("full").expect("new ref");
+        assert_eq!(fixture.resolve_ref(&next), Ok("full"));
+        assert_eq!(fixture.take_over(resumed), Err(ERR_UNAUTHORIZED));
+    }
+
+    #[test]
+    fn unit_ego_user_control_blocks_agent_writes() {
+        let mut fixture = EgoFixture::new(None).expect("default");
+        let epoch = fixture.hand_off("user control").expect("handoff");
+        let log_before = fixture.log_lines();
+        assert_eq!(fixture.snapshot("viewport"), Err(ERR_UNAUTHORIZED));
+        assert_eq!(fixture.mutate("agent write"), Err(ERR_UNAUTHORIZED));
+        assert_eq!(fixture.add_context("note", true, 3), Err(ERR_UNAUTHORIZED));
+        assert_eq!(
+            fixture.close_page("agent-task-1", epoch),
+            Err(ERR_UNAUTHORIZED)
+        );
+        assert_eq!(fixture.log_lines(), log_before);
+        assert_eq!(fixture.context_units(), 0);
+        assert_eq!(fixture.active_space().pages.len(), 2);
+        assert!(fixture.take_over(epoch).is_ok());
+    }
+
+    #[test]
+    fn unit_ego_resolve_ref_scoped_to_active_space() {
+        let mut fixture = EgoFixture::new(None).expect("default");
+        let alpha_ref = fixture.snapshot("viewport").expect("alpha ref");
+        let alpha_pages = fixture.active_space().pages.clone();
+        assert!(fixture.select_space_by_id("space-beta"));
+        assert_eq!(fixture.resolve_ref(&alpha_ref), Err(ERR_INVALID_LOCATOR));
+        assert_ne!(fixture.active_space().pages, alpha_pages);
+        assert!(fixture.select_space_by_id("space-alpha"));
+        assert_eq!(fixture.resolve_ref(&alpha_ref), Ok("viewport"));
     }
 }

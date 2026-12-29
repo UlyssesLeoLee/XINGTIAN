@@ -316,7 +316,7 @@ footer#status {
       <button id="btn-ego-space-page-ownership" type="button" data-ego-space="page-ownership">Space C · page-ownership</button>
       <button id="btn-ego-space-resource-limits" type="button" data-ego-space="resource-limits">Space D · resource-limits</button>
     </div>
-    <div id="ego-space-detail" class="ego-readout" role="status" aria-live="polite">selected Space: A / origin-isolation · Agent 控制 · 观看中（watching）</div>
+    <div id="ego-space-detail" class="ego-readout" role="status" aria-live="polite">fixture semantic reference only · no API data yet</div>
   </section>
 
   <section class="panel ego-panel" id="ego-semantics-panel">
@@ -329,10 +329,7 @@ footer#status {
       <div class="ego-card space-a" id="ego-space-list">
         <h3>Space 隔离工作区 / Isolated Spaces</h3>
         <p class="hint">多 Space 并行、观看 / 暂停 / 接管；仅夹具语义参照（fixture semantic reference only）。</p>
-        <div class="ego-readout">A · origin-isolation <span class="badge agent">Agent 控制</span> watching</div>
-        <div class="ego-readout">B · handoff <span class="badge agent">Agent 控制</span> watching</div>
-        <div class="ego-readout">C · page-ownership <span class="badge user">User 控制</span> protected</div>
-        <div class="ego-readout">D · resource-limits <span class="badge paused">Paused</span> paused</div>
+        <div id="ego-space-readouts"><div class="ego-readout">fixture semantic reference only · no API data yet</div></div>
       </div>
       <div class="ego-card space-b">
         <h3>Snapshot 临时引用 / Snapshot refs</h3>
@@ -340,18 +337,18 @@ footer#status {
         <div class="invoke-row">
           <label for="ego-snapshot-scope">scope</label>
           <select id="ego-snapshot-scope">
-            <option value="space">space</option>
-            <option value="session">session</option>
-            <option value="workspace">workspace</option>
+            <option value="viewport">viewport</option>
+            <option value="full">full</option>
+            <option value="iframe">iframe</option>
           </select>
         </div>
-        <div id="ego-snapshot-ref" class="ego-readout" role="status" aria-live="polite">@1 · scope=space · 临时引用，代际失效后需重新获取</div>
+        <div id="ego-snapshot-ref" class="ego-readout" role="status" aria-live="polite">fixture semantic reference only · no API data yet</div>
         <p class="hint">引用导出/校验仅经既有 <code>GET /api/export</code> 与 <code>POST /api/verify</code>。</p>
       </div>
       <div class="ego-card space-c">
         <h3>人机交接 / Handoff &amp; TakeOver</h3>
         <p class="hint">handOff / takeOver 与 epoch 显示；fixture semantic reference only。</p>
-        <div id="ego-handoff-epoch" class="ego-readout" role="status" aria-live="polite">epoch: 2 · handOff → takeOver · Agent → User</div>
+        <div id="ego-handoff-epoch" class="ego-readout" role="status" aria-live="polite">fixture semantic reference only · no API data yet</div>
         <div class="buttons">
           <button id="btn-ego-handoff" type="button" class="comic-red">Run handoff scenario</button>
         </div>
@@ -716,6 +713,7 @@ footer#status {
       });
       var data = await readBody(response);
       render(data);
+      mirrorEgoApi('/api/run-batch', data);
       setStatus('Batch -> ' + response.status + ' ' + response.statusText);
     } catch (err) {
       output.textContent = String(err);
@@ -729,6 +727,8 @@ footer#status {
       var response = await fetch('/api/runs');
       var data = await readBody(response);
       runs.textContent = JSON.stringify(data, null, 2);
+      egoApi.runs = data;
+      renderEgoDerived();
       setStatus('Runs -> ' + response.status + ' ' + response.statusText);
     } catch (err) {
       runs.textContent = String(err);
@@ -742,6 +742,8 @@ footer#status {
       var response = await fetch('/api/report');
       var data = await readBody(response);
       report.textContent = JSON.stringify(data, null, 2);
+      egoApi.report = data;
+      renderEgoDerived();
       setStatus('Report -> ' + response.status + ' ' + response.statusText);
     } catch (err) {
       report.textContent = String(err);
@@ -760,7 +762,13 @@ footer#status {
       var data = await readBody(response);
       runs.textContent = '';
       report.textContent = '';
+      egoApi.scenarios = null;
+      egoApi.runs = null;
+      egoApi.report = null;
+      egoSelected = null;
+      renderEgoDerived();
       render(data);
+      refreshEgoApi();
       setStatus('Reset -> ' + response.status + ' ' + response.statusText + ' (in-memory session cleared)');
     } catch (err) {
       runs.textContent = '';
@@ -963,11 +971,13 @@ footer#status {
     'uniform mat4 uProjection;\n' +
     'uniform mat4 uModelView;\n' +
     'uniform float uOutline;\n' +
+    'uniform float uOutlineDepthBias;\n' +
     'varying vec3 vNormal;\n' +
     'void main() {\n' +
     '  vec3 hullPos = aPosition + aNormal * (0.07 * uOutline);\n' +
     '  vNormal = normalize((uModelView * vec4(aNormal, 0.0)).xyz);\n' +
     '  gl_Position = uProjection * uModelView * vec4(hullPos, 1.0);\n' +
+    '  gl_Position.z -= (uOutlineDepthBias * uOutline) * gl_Position.w;\n' +
     '}';
   var TOON_FRAGMENT_SHADER = 'precision mediump float;\n' +
     'varying vec3 vNormal;\n' +
@@ -991,42 +1001,178 @@ footer#status {
     '  gl_FragColor = vec4(toon, 1.0);\n' +
     '}';
 
+  // Static stage geometry/labels only. Control state, display state, selection,
+  // epoch and snapshot references are derived from existing /api fixtures.
   var EGO_SPACES = [
-    {id:'origin-isolation', label:'Space A', control:'Agent', state:'watching', color:[0.90, 0.22, 0.27], x:-2.25, y:0.26, z:0.00},
-    {id:'handoff', label:'Space B', control:'Agent', state:'watching', color:[0.11, 0.44, 0.91], x:-0.75, y:-0.18, z:0.55},
-    {id:'page-ownership', label:'Space C', control:'User', state:'protected', color:[1.00, 0.82, 0.25], x:0.75, y:0.32, z:-0.35},
-    {id:'resource-limits', label:'Space D', control:'User', state:'paused', color:[0.18, 0.77, 0.71], x:2.25, y:-0.10, z:0.20}
+    {id:'origin-isolation', label:'Space A', x:-2.25, y:0.26, z:0.00},
+    {id:'handoff', label:'Space B', x:-0.75, y:-0.18, z:0.55},
+    {id:'page-ownership', label:'Space C', x:0.75, y:0.32, z:-0.35},
+    {id:'resource-limits', label:'Space D', x:2.25, y:-0.10, z:0.20}
   ];
+  var EGO_NO_API_DATA = 'fixture semantic reference only · no API data yet';
+  var EGO_STATE_COLORS = {
+    'no-api-data': [0.62, 0.66, 0.72],
+    'unavailable': [0.45, 0.45, 0.50],
+    'not-executed': [1.00, 0.82, 0.25],
+    'watching': [0.11, 0.44, 0.91],
+    'paused': [0.18, 0.77, 0.71]
+  };
   var egoGl = null;
   var egoProgram = null;
   var egoMesh = null;
   var egoLoc = null;
-  var egoSelected = 'origin-isolation';
+  var egoApi = {scenarios: null, runs: null, report: null};
+  var egoSelected = null;
   var egoSpin = 0.25;
   var egoCamYaw = 0.35;
   var egoCamPitch = 0.28;
   var egoPaused = false;
-  var egoEpoch = 2;
   var egoDragDistance = 0;
   var egoLastMouse = null;
 
+  function egoApiRecords(body) {
+    if (Array.isArray(body)) {
+      return body;
+    }
+    if (body && Array.isArray(body.records)) {
+      return body.records;
+    }
+    return [];
+  }
+
+  function deriveEgoApiState() {
+    var hasApiData = egoApi.scenarios !== null && egoApi.runs !== null;
+    var scenarioItems = egoApi.scenarios !== null ? egoApi.scenarios : [];
+    var available = scenarioItems.map(function (item) {
+      return typeof item === 'string' ? item : stepValue(item, 'id');
+    });
+    var runs = egoApiRecords(egoApi.runs);
+    var executed = [];
+    runs.forEach(function (record) {
+      var id = stepValue(record, 'scenario');
+      if (id && executed.indexOf(id) < 0) {
+        executed.push(id);
+      }
+    });
+    var lastRun = runs.length ? runs[runs.length - 1] : null;
+    var totalRuns = egoApi.report && typeof egoApi.report.total_runs === 'number'
+      ? egoApi.report.total_runs : runs.length;
+    return {
+      hasApiData: hasApiData,
+      available: available,
+      runs: runs,
+      executed: executed,
+      lastRun: lastRun,
+      epoch: totalRuns,
+      runCount: runs.length
+    };
+  }
+
+  function egoSpaceDerived(space, derived) {
+    if (!derived.hasApiData) {
+      return {
+        control: 'no API data yet',
+        state: EGO_NO_API_DATA,
+        color: EGO_STATE_COLORS['no-api-data'],
+        badge: 'badge paused',
+        runs: 0,
+        lastSeq: null,
+        lastOk: null
+      };
+    }
+    var matching = derived.runs.filter(function (record) {
+      return stepValue(record, 'scenario') === space.id;
+    });
+    var last = matching.length ? matching[matching.length - 1] : null;
+    if (derived.available.indexOf(space.id) < 0) {
+      return {
+        control: 'unavailable',
+        state: 'not in /api/scenarios',
+        color: EGO_STATE_COLORS.unavailable,
+        badge: 'badge paused',
+        runs: matching.length,
+        lastSeq: last ? stepValue(last, 'seq') : null,
+        lastOk: last ? last.ok === true : null
+      };
+    }
+    if (!last) {
+      return {
+        control: 'idle',
+        state: 'watching · not executed',
+        color: EGO_STATE_COLORS['not-executed'],
+        badge: 'badge paused',
+        runs: 0,
+        lastSeq: null,
+        lastOk: null
+      };
+    }
+    var ok = last.ok === true;
+    return {
+      control: ok ? 'Agent 控制 (api)' : 'paused (api)',
+      state: (ok ? 'watching' : 'paused') + ' · seq ' + stepValue(last, 'seq') +
+        (ok ? ' ok' : ' unexpected'),
+      color: ok ? EGO_STATE_COLORS.watching : EGO_STATE_COLORS.paused,
+      badge: ok ? 'badge agent' : 'badge paused',
+      runs: matching.length,
+      lastSeq: stepValue(last, 'seq'),
+      lastOk: ok
+    };
+  }
+
+  function egoSnapshotScope() {
+    var select = document.getElementById('ego-snapshot-scope');
+    return select ? select.value : 'viewport';
+  }
+
+  function egoSnapshotRefText(derived) {
+    var scope = egoSnapshotScope();
+    if (!derived.hasApiData || derived.runCount === 0) {
+      return EGO_NO_API_DATA + ' · scope=' + scope + ' · 临时引用，代际失效后需重新获取';
+    }
+    var last = derived.lastRun;
+    return '@' + derived.runCount + ' · scope=' + scope +
+      ' · epoch=' + derived.epoch +
+      ' · run=' + stepValue(last, 'seq') + '/' + stepValue(last, 'scenario') +
+      ' · 临时引用，代际失效后需重新获取';
+  }
+
+  // Epoch display format example: 'epoch: 2' when /api/runs holds two records.
+  // No local counter is incremented; the number is derived from /api/runs and /api/report.
+  function egoHandoffEpochText(derived) {
+    if (!derived.hasApiData) {
+      return EGO_NO_API_DATA;
+    }
+    return 'epoch: ' + derived.epoch +
+      ' · runs=' + derived.runCount +
+      ' · latest=' + stepValue(derived.lastRun, 'seq') + '/' + stepValue(derived.lastRun, 'scenario') +
+      ' · executed=' + (derived.executed.length ? derived.executed.join(',') : 'none') +
+      ' · handOff → takeOver · fixture semantic reference only';
+  }
+
   function buildEgoCubeMesh() {
-    var faces = [
-      {n:[0, 0, 1],  v:[[-1,-1,1], [1,-1,1], [1,1,1], [-1,1,1]]},
-      {n:[0, 0,-1],  v:[[1,-1,-1], [-1,-1,-1], [-1,1,-1], [1,1,-1]]},
-      {n:[1, 0, 0],  v:[[1,-1,1], [1,-1,-1], [1,1,-1], [1,1,1]]},
-      {n:[-1,0, 0],  v:[[-1,-1,-1], [-1,-1,1], [-1,1,1], [-1,1,-1]]},
-      {n:[0, 1, 0],  v:[[-1,1,1], [1,1,1], [1,1,-1], [-1,1,-1]]},
-      {n:[0,-1, 0],  v:[[-1,-1,-1], [1,-1,-1], [1,-1,1], [-1,-1,1]]}
+    // Eight shared corner vertices; smooth normals are normalized vertex positions,
+    // so the inverted hull extrudes to a closed mitered shell with no corner cracks.
+    var corners = [
+      [-1,-1,-1], [1,-1,-1], [1,1,-1], [-1,1,-1],
+      [-1,-1, 1], [1,-1, 1], [1,1, 1], [-1,1, 1]
     ];
     var positions = [], normals = [], indices = [];
-    faces.forEach(function (face, faceIndex) {
-      face.v.forEach(function (point) {
-        positions.push(point[0] * 0.62, point[1] * 0.62, point[2] * 0.62);
-        normals.push(face.n[0], face.n[1], face.n[2]);
-      });
-      var base = faceIndex * 4;
-      indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    corners.forEach(function (point) {
+      var half = 0.62;
+      positions.push(point[0] * half, point[1] * half, point[2] * half);
+      var length = Math.sqrt(point[0] * point[0] + point[1] * point[1] + point[2] * point[2]);
+      normals.push(point[0] / length, point[1] / length, point[2] / length);
+    });
+    var faces = [
+      [4, 5, 6, 7],
+      [1, 0, 3, 2],
+      [5, 1, 2, 6],
+      [0, 4, 7, 3],
+      [7, 6, 2, 3],
+      [0, 1, 5, 4]
+    ];
+    faces.forEach(function (face) {
+      indices.push(face[0], face[1], face[2], face[0], face[2], face[3]);
     });
     return {
       positions: new Float32Array(positions),
@@ -1118,10 +1264,10 @@ footer#status {
     return mat4Perspective(45 * Math.PI / 180, canvas.width / canvas.height, 0.1, 100.0);
   }
 
-  function drawEgoCube(gl, space, index, view, selectedFlag) {
+  function drawEgoCube(gl, space, index, view, selectedFlag, color) {
     var modelView = mat4Multiply(view, egoModel(space, index));
     gl.uniformMatrix4fv(egoLoc.modelView, false, modelView);
-    gl.uniform3fv(egoLoc.color, space.color);
+    gl.uniform3fv(egoLoc.color, color);
     gl.uniform1f(egoLoc.selected, selectedFlag);
     gl.drawElements(gl.TRIANGLES, egoMesh.indices.length, gl.UNSIGNED_SHORT, 0);
   }
@@ -1143,19 +1289,24 @@ footer#status {
     var view = egoCamera();
     gl.useProgram(egoProgram);
     gl.uniformMatrix4fv(egoLoc.proj, false, proj);
+    // Negative NDC z bias applied only to the outline pass; avoids z-fighting
+    // and keeps the black silhouette from being covered by the toon fill.
+    gl.uniform1f(egoLoc.outlineDepthBias, 0.0025);
+    var derived = deriveEgoApiState();
 
-    // Inverted hull outline pass: extrude along normals, cull front faces, ink black.
+    // Inverted hull outline pass: shared smooth vertex normals, cull front faces, ink black.
     gl.cullFace(gl.FRONT);
     gl.uniform1f(egoLoc.outline, 1.0);
     EGO_SPACES.forEach(function (space, index) {
-      drawEgoCube(gl, space, index, view, 0.0);
+      drawEgoCube(gl, space, index, view, 0.0, egoSpaceDerived(space, derived).color);
     });
 
     // Toon fill pass: 3-band cel shading + comic halftone dots.
     gl.cullFace(gl.BACK);
     gl.uniform1f(egoLoc.outline, 0.0);
     EGO_SPACES.forEach(function (space, index) {
-      drawEgoCube(gl, space, index, view, space.id === egoSelected ? 1.0 : 0.0);
+      drawEgoCube(gl, space, index, view, space.id === egoSelected ? 1.0 : 0.0,
+        egoSpaceDerived(space, derived).color);
     });
   }
 
@@ -1236,6 +1387,7 @@ footer#status {
       modelView: gl.getUniformLocation(program, 'uModelView'),
       color: gl.getUniformLocation(program, 'uColor'),
       outline: gl.getUniformLocation(program, 'uOutline'),
+      outlineDepthBias: gl.getUniformLocation(program, 'uOutlineDepthBias'),
       selected: gl.getUniformLocation(program, 'uSelected')
     };
     egoGl = gl;
@@ -1282,6 +1434,65 @@ footer#status {
     if (mirror) {
       mirror.textContent = 'fixture semantic reference only · ' + label + '\n' + JSON.stringify(body, null, 2);
     }
+    refreshEgoApi();
+  }
+
+  function renderEgoDerived() {
+    var derived = deriveEgoApiState();
+    if (derived.hasApiData && !egoSelected) {
+      var lastScenario = stepValue(derived.lastRun, 'scenario');
+      if (derived.available.indexOf(lastScenario) >= 0) {
+        egoSelected = lastScenario;
+      } else if (derived.available.length) {
+        egoSelected = derived.available[0];
+      }
+    }
+    var readouts = document.getElementById('ego-space-readouts');
+    if (readouts) {
+      readouts.textContent = '';
+      EGO_SPACES.forEach(function (space) {
+        var info = egoSpaceDerived(space, derived);
+        var line = document.createElement('div');
+        line.className = 'ego-readout';
+        var title = document.createElement('span');
+        title.textContent = space.label + ' · ' + space.id + ' ';
+        var badge = document.createElement('span');
+        badge.className = info.badge;
+        badge.textContent = info.control;
+        var detail = document.createElement('span');
+        detail.textContent = ' ' + info.state + (info.runs ? ' · runs=' + info.runs : '');
+        line.appendChild(title);
+        line.appendChild(badge);
+        line.appendChild(detail);
+        readouts.appendChild(line);
+      });
+    }
+    document.querySelectorAll('[data-ego-space]').forEach(function (button) {
+      if (button.getAttribute('data-ego-space') === egoSelected) {
+        button.classList.add('ego-selected');
+      } else {
+        button.classList.remove('ego-selected');
+      }
+    });
+    var chosen = null;
+    EGO_SPACES.forEach(function (space) {
+      if (space.id === egoSelected) {
+        chosen = space;
+      }
+    });
+    if (chosen) {
+      var selectedInfo = egoSpaceDerived(chosen, derived);
+      document.getElementById('ego-space-detail').textContent =
+        'selected Space: ' + chosen.label + ' / ' + chosen.id + ' · ' + selectedInfo.control +
+        ' · ' + selectedInfo.state +
+        ' · ' + (derived.hasApiData ? 'epoch=' + derived.epoch + ' · runs=' + derived.runCount : EGO_NO_API_DATA) +
+        ' · fixture semantic reference only';
+    } else {
+      document.getElementById('ego-space-detail').textContent = EGO_NO_API_DATA;
+    }
+    document.getElementById('ego-snapshot-ref').textContent = egoSnapshotRefText(derived);
+    document.getElementById('ego-handoff-epoch').textContent = egoHandoffEpochText(derived);
+    drawEgo3d();
   }
 
   function selectEgoSpace(id, invokeScenario) {
@@ -1295,26 +1506,13 @@ footer#status {
       return;
     }
     egoSelected = id;
-    document.querySelectorAll('[data-ego-space]').forEach(function (button) {
-      if (button.getAttribute('data-ego-space') === id) {
-        button.classList.add('ego-selected');
-      } else {
-        button.classList.remove('ego-selected');
-      }
-    });
-    document.getElementById('ego-space-detail').textContent =
-      'selected Space: ' + chosen.label + ' / ' + chosen.id + ' · ' + chosen.control +
-      ' 控制 · ' + chosen.state + ' · fixture semantic reference only';
-    document.getElementById('ego-snapshot-ref').textContent =
-      '@1 · scope=' + document.getElementById('ego-snapshot-scope').value +
-      ' · 临时引用，代际失效后需重新获取';
+    renderEgoDerived();
     if (invokeScenario) {
       var existing = document.getElementById('btn-scenario-' + id);
       if (existing) {
         existing.click();
       }
     }
-    drawEgo3d();
   }
 
   async function refreshEgoApi() {
@@ -1324,12 +1522,24 @@ footer#status {
       var scenariosBody = await readBody(scenariosResponse);
       var runsResponse = await fetch('/api/runs');
       var runsBody = await readBody(runsResponse);
+      var reportResponse = await fetch('/api/report');
+      var reportBody = await readBody(reportResponse);
+      egoApi.scenarios = scenariosResponse.ok ? scenariosBody : null;
+      egoApi.runs = runsResponse.ok ? runsBody : null;
+      egoApi.report = reportResponse.ok ? reportBody : null;
       mirror.textContent = 'fixture semantic reference only\n/api/scenarios (' + scenariosResponse.status + '):\n' +
         JSON.stringify(scenariosBody, null, 2) + '\n/api/runs (' + runsResponse.status + '):\n' +
-        JSON.stringify(runsBody, null, 2);
-      setStatus('Ego mirror -> scenarios ' + scenariosResponse.status + ', runs ' + runsResponse.status);
+        JSON.stringify(runsBody, null, 2) + '\n/api/report (' + reportResponse.status + '):\n' +
+        JSON.stringify(reportBody, null, 2);
+      renderEgoDerived();
+      setStatus('Ego mirror -> scenarios ' + scenariosResponse.status + ', runs ' +
+        runsResponse.status + ', report ' + reportResponse.status);
     } catch (err) {
-      mirror.textContent = 'fixture semantic reference only · /api mirror unavailable: ' + String(err);
+      egoApi.scenarios = null;
+      egoApi.runs = null;
+      egoApi.report = null;
+      renderEgoDerived();
+      mirror.textContent = EGO_NO_API_DATA + ' · /api mirror unavailable: ' + String(err);
       setStatus('Ego mirror request failed');
     }
   }
@@ -1370,18 +1580,16 @@ footer#status {
     refreshEgoApi();
   });
   document.getElementById('btn-ego-handoff').addEventListener('click', function () {
-    egoEpoch += 1;
-    document.getElementById('ego-handoff-epoch').textContent =
-      'epoch: ' + egoEpoch + ' · handOff → takeOver · fixture semantic reference only';
-    selectEgoSpace('handoff', true);
+    var handoffButton = document.getElementById('btn-scenario-handoff');
+    if (handoffButton) {
+      handoffButton.click();
+    }
   });
   document.getElementById('btn-ego-page-ownership').addEventListener('click', function () {
     selectEgoSpace('page-ownership', true);
   });
   document.getElementById('ego-snapshot-scope').addEventListener('change', function () {
-    var scope = document.getElementById('ego-snapshot-scope').value;
-    document.getElementById('ego-snapshot-ref').textContent =
-      '@1 · scope=' + scope + ' · 临时引用，代际失效后需重新获取';
+    renderEgoDerived();
   });
   document.getElementById('ego-3d-canvas').addEventListener('mousedown', function (event) {
     egoDragDistance = 0;
@@ -1408,8 +1616,9 @@ footer#status {
     }
   });
 
-  selectEgoSpace('origin-isolation', false);
+  renderEgoDerived();
   initEgo3d();
+  refreshEgoApi();
 
   render({fixture:'ready', endpoints:ENDPOINTS, batchEndpoints:BATCH_ENDPOINTS, contractEndpoints:CONTRACT_ENDPOINTS, traceEndpoints:TRACE_ENDPOINTS, allowed:ALLOWED});
   setStatus('idle');
@@ -1952,5 +2161,119 @@ mod tests {
         ] {
             assert!(source.contains(test_name), "missing {}", test_name);
         }
+    }
+
+    #[test]
+    fn red_p12_02_api_derived_ego_state() {
+        let html = page_html();
+        assert!(!html.contains("egoEpoch += 1"));
+        assert!(!html.contains("var egoEpoch"));
+        assert!(!html.contains("'@1 · scope='"));
+        assert!(!html.contains(">@1 ·"));
+        assert!(!html.contains("epoch: 2 · handOff"));
+        let spaces = html
+            .split("var EGO_SPACES = [")
+            .nth(1)
+            .and_then(|rest| rest.split("];").next())
+            .expect("EGO_SPACES table present");
+        for token in ["control:", "state:", "color:"] {
+            assert!(
+                !spaces.contains(token),
+                "hardcoded EGO_SPACES field: {}",
+                token
+            );
+        }
+        let no_data = "fixture semantic reference only · no API data yet";
+        assert!(html.contains(no_data));
+        assert!(html.contains("var egoApi = {scenarios: null, runs: null, report: null};"));
+        assert!(html.contains("function deriveEgoApiState()"));
+        assert!(html.contains("function egoSpaceDerived(space, derived)"));
+        assert!(html.contains("function egoSnapshotRefText(derived)"));
+        assert!(html.contains("function egoHandoffEpochText(derived)"));
+        assert!(html.contains("function renderEgoDerived()"));
+        assert!(html.contains("var EGO_STATE_COLORS = {"));
+        assert!(html.contains(
+            "drawEgoCube(gl, space, index, view, 0.0, egoSpaceDerived(space, derived).color)"
+        ));
+        assert!(html
+            .contains("drawEgoCube(gl, space, index, view, space.id === egoSelected ? 1.0 : 0.0,"));
+        assert!(html.contains("fetch('/api/scenarios')"));
+        assert!(html.contains("fetch('/api/runs')"));
+        assert!(html.contains("fetch('/api/report')"));
+        assert!(html.contains("refreshEgoApi();"));
+        assert!(html.contains("egoApi.runs = data;"));
+        assert!(html.contains("egoApi.report = data;"));
+        assert!(html.contains("document.getElementById('btn-scenario-handoff')"));
+        assert!(html.contains("document.getElementById('btn-scenario-' + id)"));
+        assert!(html.contains("document.getElementById('ego-space-detail').textContent ="));
+        assert!(html.contains("document.getElementById('ego-snapshot-ref').textContent ="));
+        assert!(html.contains("document.getElementById('ego-handoff-epoch').textContent ="));
+    }
+
+    #[test]
+    fn red_p12_02_snapshot_scope_matches_ego_semantics() {
+        let html = page_html();
+        let select = html
+            .split("<select id=\"ego-snapshot-scope\">")
+            .nth(1)
+            .and_then(|rest| rest.split("</select>").next())
+            .expect("snapshot scope select present");
+        for scope in ["viewport", "full", "iframe"] {
+            let expected = format!("<option value=\"{scope}\">{scope}</option>");
+            assert!(
+                select.contains(&expected),
+                "missing scope option {}",
+                expected
+            );
+        }
+        assert_eq!(select.matches("<option ").count(), 3);
+        for legacy in [
+            "value=\"space\"",
+            "value=\"session\"",
+            "value=\"workspace\"",
+        ] {
+            assert!(
+                !select.contains(legacy),
+                "legacy scope option present: {}",
+                legacy
+            );
+        }
+        assert!(html.contains("function egoSnapshotScope()"));
+        assert!(html.contains("' · scope=' + scope +"));
+        assert!(html.contains(
+            "document.getElementById('ego-snapshot-scope').addEventListener('change', function ()"
+        ));
+        assert!(html.contains("renderEgoDerived();"));
+    }
+
+    #[test]
+    fn red_p12_02_closed_hull_outline_with_depth_bias() {
+        let html = page_html();
+        let mesh = html
+            .split("function buildEgoCubeMesh()")
+            .nth(1)
+            .and_then(|rest| rest.split("return {").next())
+            .expect("cube mesh builder present");
+        assert!(mesh.contains("Eight shared corner vertices"));
+        assert!(mesh.contains("var corners = ["));
+        assert!(mesh.contains(
+            "Math.sqrt(point[0] * point[0] + point[1] * point[1] + point[2] * point[2])"
+        ));
+        assert!(
+            mesh.contains("normals.push(point[0] / length, point[1] / length, point[2] / length);")
+        );
+        assert!(!mesh.contains("face.n"));
+        assert!(html.contains("uniform float uOutlineDepthBias;"));
+        assert!(html.contains("aPosition + aNormal * (0.07 * uOutline)"));
+        assert!(html.contains("gl_Position.z -= (uOutlineDepthBias * uOutline) * gl_Position.w;"));
+        assert!(
+            html.contains("outlineDepthBias: gl.getUniformLocation(program, 'uOutlineDepthBias')")
+        );
+        assert!(html.contains("gl.uniform1f(egoLoc.outlineDepthBias, 0.0025);"));
+        assert!(html.contains("Negative NDC z bias applied only to the outline pass"));
+        assert!(html.contains("gl.enable(gl.DEPTH_TEST);"));
+        assert!(html.contains("gl.depthFunc(gl.LEQUAL);"));
+        assert!(html.contains("gl.cullFace(gl.FRONT);"));
+        assert!(html.contains("gl.cullFace(gl.BACK);"));
     }
 }

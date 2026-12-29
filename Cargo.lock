@@ -14,6 +14,10 @@ name = "aiweb-core"
 version = "0.1.0"
 
 [[package]]
+name = "aiweb-headed"
+version = "0.1.0"
+
+[[package]]
 name = "aiwebctl"
 version = "0.1.0"
 dependencies = [

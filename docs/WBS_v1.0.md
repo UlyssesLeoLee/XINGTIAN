@@ -277,6 +277,21 @@ WP-3.05 → WP-3.08 → WP-3.09 → WP-7.03 → WP-7.06 → (release_gate 放行
 >
 > 本节数字即主工作区最终 HEAD 独立复跑口径（`evidence/execution_2026-12-29_p11_ego_cartoon3d.md` §6）；所有门槛与放行判定未因此改变。
 
+## 11.8 阶段状态追加（2026-12-29，P12 代码审查修复与交付同步）
+
+> 本段仅追加 P12 代码审查修复与交付状态，不改写上文 §11.1–§11.7 任何历史事实。独立 worktree `F:/XINGTIAN_wt/p12-05`（分支 `wp-p12-05-delivery-sync`，基于 dev HEAD `7919e8e`）仅同步交付数字、证据文档与 `MANIFEST.sha256`；修复本体由并行分支 `wp-p12-01-ego-core`（`c885d1c`）、`wp-p12-02-console-api`（`2c1c17b`）、`wp-p12-03-docs-alignment`（`1331735`）交付并已并入 dev HEAD `7919e8e`，红绿门禁扩展由并行工作包 `wp-p12-04-redgreen` 执行。
+>
+> **P12 审查修复范围**：
+> 1. Ego `reset()` 严格递增 epoch 与 generation 并保留旧临时引用名，使旧 lease 一律 `StaleLease`、旧 `@N` 一律 `StaleSnapshot`；`handOff`/`takeOver` 均推进 generation 使交接期引用失效，`takeOver` 先校验 lease 再校验控制权；用户接管态下 `snapshot`/`mutate`/`add_context`/`close_page`/`record_experience` 及窗口写入按钮一律拒绝（`Unauthorized`）。
+> 2. GDI 资源：`CONTROL_FONT` 以 `swap(0)` 幂等回收，消除重复 `DeleteObject`；`StretchDIBits` 返回 `GDI_ERROR` 时经 `release_dib` 回收内存 DC/位图并放弃本帧，不向 FFI 传播 panic。
+> 3. 选中立方体抬升至 `y=2.4`、半边长缩为 `0.85`，并新增 4×32 yaw 角点视口内回归守卫，消除默认视口与任意 yaw 下的裁切。
+> 4. 控制台 Ego 面板改为由既有 `/api/scenarios`、`/api/runs`、`/api/report` 派生 Space 控制/显示/选中/epoch/Snapshot 引用状态（无本地伪造计数器与硬编码状态，无 API 数据时显示 `no API data yet`）；Snapshot scope 对齐 `viewport`/`full`/`iframe`；WebGL inverted hull 改为 8 角共享平滑法线的闭合壳体，并对描边 pass 施加负 NDC 深度偏置 `0.0025` 避免 z-fighting。
+> 5. 文档口径对齐：SEC v1.9 `P11-SEC-03-07` 精确表述动态文本仅经 `textContent`、禁 `innerHTML`/`eval`/`document.write`（静态节点由 `createElement`/`appendChild` 构建）；`docs/WBS_Phase11_v1.0.md` 与 `tests/results/wbs_phase11_index.json` 的 P11-04/P11-05 编号与残留表述对齐；双语 README 补齐 Phase10/11 校验器与独立二进制启动清单；`validate_sec_catalog_v19.py` 增加对应口径断言。
+>
+> **已知主工作区 wave1 独立复跑数字（HEAD `7919e8e`）**：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings` rc=0；`cargo test --workspace --all-targets --quiet` **54 个测试套件 1664 passed / 0 failed / 2 ignored**（2 项 stress ignored，非 ST 证据）；**23/23 离线校验器 rc=0**（含 `validate_sec_catalog_v19.py --require-guards` 24 守卫磁盘解析通过）；红绿门禁当前 **55/55 PASS**，针对 P12 审查修复的 5 项变异**计划扩展至 60，最终实测由主会话校准**（本工作包不伪造 60/60 实测）；`run_all.sh` 待主会话最终校准；`release_gate.py` 保持 **rc=4（BLOCKED）**。G-P11-1..4 / G-P12 相关门槛全部未达成，56 项群组计划测试保持未执行，ADR/DEC 与 LICENSE 决策未签署，`verified_execution.json` 仍缺失，公网保持关闭。
+>
+> **「完成」口径与治理红线**：本节所称「完成」仅指交付物存在且可复现执行，不改变任何门槛达成状态或放行判定；`aiweb-ego` 与控制台 WebGL 视图仍仅是 `ego(lite)` **公开语义的夹具参照**，**不是**功能对等、协议一致、浏览器兼容、DOM / JS / 布局 / 渲染引擎、OS 沙箱、安全验收或持久化审计证据，不引用厂商自报营销数字。详见 `evidence/execution_2026-12-29_p12_review_improvements.md`。
+
 ---
 
 ## 12. 维护规则

@@ -61,7 +61,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 2
+        "green_restored": 1
       }
     },
     {
@@ -360,8 +360,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -560,8 +560,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -580,8 +580,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -681,7 +681,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 2
+        "green_restored": 1
       }
     },
     {
@@ -761,7 +761,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -800,7 +800,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 2
       }
     },
@@ -821,7 +821,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 2,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -849,6 +849,126 @@
       "guard_test": "red_p9_04_verify_route_valid_and_tampered",
       "test_target": "console_diagnostics_regressions",
       "package": "aiweb-console",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P10-01 headless mode refusal removed",
+      "guard_test": "red_p10_01_headless_mode_rejected",
+      "test_target": "headed_contract_regressions",
+      "package": "aiweb-headed",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P10-01 unknown --mode silently accepted",
+      "guard_test": "red_p10_01_unknown_mode_rejected",
+      "test_target": "headed_contract_regressions",
+      "package": "aiweb-headed",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P10-01 unknown scenario accepted",
+      "guard_test": "red_p10_01_unknown_scenario_rejected",
+      "test_target": "headed_contract_regressions",
+      "package": "aiweb-headed",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P10-01 bounded log cap removed",
+      "guard_test": "red_p10_02_view_model_log_buffer_bounded",
+      "test_target": "headed_contract_regressions",
+      "package": "aiweb-headed",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P10-01 kernel isolation flag flipped",
+      "guard_test": "fixture_red_p10_01_kernel_isolation_fields",
+      "test_target": "headed_contract_regressions",
+      "package": "aiweb-headed",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 2
+      }
+    },
+    {
+      "defect": "P10-01 mode banner weakened",
+      "guard_test": "red_p10_01_banner_declares_non_kernel_fixture",
+      "test_target": "headed_contract_regressions",
+      "package": "aiweb-headed",
       "green_baseline_rc": 0,
       "red_mutant_rc": 101,
       "green_restored_rc": 0,

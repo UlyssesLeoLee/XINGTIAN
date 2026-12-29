@@ -6,7 +6,7 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
-The gate covers 43 mutations. Unlike the original 8 (all guarding
+The gate covers 49 mutations. Unlike the original 8 (all guarding
 `adversarial_regressions`), each entry may name its own regression test binary
 via the optional `"target"` key (e.g. the P2 fixture regressions
 `clock_lease_regressions`, `effect_journal_regressions`,
@@ -32,7 +32,9 @@ additions (mutations 36..43) guard the P9-01 step trace / snapshot core, P9-02
 diagnostics UI and P9-04 diagnostics API routes with `"package":
 "aiweb-console"` and the `trace_core_regressions`,
 `ui_diagnostics_regressions` and `console_diagnostics_regressions` integration
-targets.
+targets. The P10 additions (mutations 44..49) guard the `aiweb-headed`
+standalone headed GUI binary contract, CLI and model with `"package":
+"aiweb-headed"` and the `headed_contract_regressions` integration target.
 
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
@@ -694,6 +696,94 @@ MUTATIONS = [
     }
     json_response(200, "OK", result)""",
         "mutant": """    json_response(200, "OK", result)""",
+    },
+    {
+        "defect": "P10-01 headless mode refusal removed",
+        "file": "apps/aiweb-headed/src/main.rs",
+        "test": "red_p10_01_headless_mode_rejected",
+        "target": "headed_contract_regressions",
+        "package": "aiweb-headed",
+        "fixed": """    if cli.mode == Mode::Headless {
+        eprintln!(
+            "{}: {}",
+            contract::HEADLESS_MODE_REFUSED,
+            contract::HEADLESS_MODE_REFUSED
+        );
+        return 2;
+    }""",
+        # The extra short-circuit avoids entering the Win32 GUI message loop on
+        # Windows, where the unguarded headless call would block instead of
+        # producing a test assertion failure.
+        "mutant": """    if false {
+        eprintln!(
+            "{}: {}",
+            contract::HEADLESS_MODE_REFUSED,
+            contract::HEADLESS_MODE_REFUSED
+        );
+        return 2;
+    }
+    if cli.mode == Mode::Headless {
+        return 0;
+    }""",
+    },
+    {
+        "defect": "P10-01 unknown --mode silently accepted",
+        "file": "apps/aiweb-headed/src/main.rs",
+        "test": "red_p10_01_unknown_mode_rejected",
+        "target": "headed_contract_regressions",
+        "package": "aiweb-headed",
+        "fixed": """                    other => {
+                        return Err((
+                            contract::INVALID_ARGUMENTS,
+                            format!("invalid --mode value: {other}"),
+                        ));
+                    }""",
+        # The trailing `Mode::Headed` keeps the match arm type-correct so the
+        # mutant fails the guard assertion rather than failing to compile.
+        "mutant": """                    other => {
+                        let _ = other;
+                        cli.mode = Mode::Headed;
+                        Mode::Headed
+                    }""",
+    },
+    {
+        "defect": "P10-01 unknown scenario accepted",
+        "file": "apps/aiweb-headed/src/model.rs",
+        "test": "red_p10_01_unknown_scenario_rejected",
+        "target": "headed_contract_regressions",
+        "package": "aiweb-headed",
+        "fixed": "                .ok_or(contract::UNKNOWN_SCENARIO)?,",
+        "mutant": "                .unwrap_or(0),",
+    },
+    {
+        "defect": "P10-01 bounded log cap removed",
+        "file": "apps/aiweb-headed/src/model.rs",
+        "test": "red_p10_02_view_model_log_buffer_bounded",
+        "target": "headed_contract_regressions",
+        "package": "aiweb-headed",
+        "fixed": """        while self.log.len() > MAX_LOG_ENTRIES {
+            self.log.pop_front();
+        }""",
+        "mutant": "        let _ = MAX_LOG_ENTRIES;",
+    },
+    {
+        "defect": "P10-01 kernel isolation flag flipped",
+        "file": "apps/aiweb-headed/src/contract.rs",
+        "test": "fixture_red_p10_01_kernel_isolation_fields",
+        "target": "headed_contract_regressions",
+        "package": "aiweb-headed",
+        "fixed": r'''            "\"depends_on_headless_kernel\":false,''',
+        "mutant": r'''            "\"depends_on_headless_kernel\":true,''',
+    },
+    {
+        "defect": "P10-01 mode banner weakened",
+        "file": "apps/aiweb-headed/src/contract.rs",
+        "test": "red_p10_01_banner_declares_non_kernel_fixture",
+        "target": "headed_contract_regressions",
+        "package": "aiweb-headed",
+        "fixed": """pub const MODE_BANNER: &str =
+    "HEADED GUI MODE (fixture) | NOT headless kernel | NOT browser/DOM/JS/sandbox";""",
+        "mutant": """pub const MODE_BANNER: &str = "HEADED GUI MODE (fixture)";""",
     },
 ]
 

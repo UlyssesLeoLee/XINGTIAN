@@ -50,4 +50,4 @@ cargo run -p aiwebctl          # 无头 CLI
 
 - **G-P10-1..4 全部未达成**（索引 `achieved=false`、`evidence_file=null`）；`tests/results/verified_execution.json` 缺失，`release_gate.py` 保持 rc=4（BLOCKED）。
 - **56 项群组计划测试保持未执行**；ADR/DEC 与 LICENSE 决策未签署；公网保持关闭。
-- **红绿门禁**：当前矩阵仍为 43/43；**红绿门禁 43→49 与最终主工作区复跑由主会话在合并后补充**（含 21 个离线校验器全绿与最终 `MANIFEST.sha256` HEAD 口径同步）。本文件不记录任何未执行的 49 项门禁结果或主工作区最终 HEAD 复跑数字。
+- **红绿门禁 43→49（已实测 49/49）**：独立 worktree `F:/XINGTIAN_wt/p10-05`（分支 `wp-p10-05-redgreen`，基于 `ad58bb1`，未 rebase / 未 merge，未触碰 `F:/XINGTIAN` 主工作区）将 `tests/scripts/run_red_green_gate.py` 从 43 扩展至 49 项，新增 #44..#49 守卫 `aiweb-headed` 独立有头 GUI 二进制契约/CLI/模型，使用 `"package": "aiweb-headed"` 与 `"target": "headed_contract_regressions"`。实测 `python3 tests/scripts/run_red_green_gate.py` rc=0，**49/49 PASS**：每条 red=`test_failed` rc=101、green=`ok` rc=0（含基线/恢复双绿），`tests/results/red_green_matrix.json` 49 条 `all_passed=true`。该结果仅为夹具级变异证伪，不改变 G-P10-1..4 未达成、`verified_execution.json` 缺失、`release_gate.py` rc=4 与 56 项计划测试未执行的判定。**最终主工作区复跑仍待主会话在合并后补充**（含 21 个离线校验器全绿与最终 `MANIFEST.sha256` HEAD 口径同步）。

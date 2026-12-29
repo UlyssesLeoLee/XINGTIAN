@@ -224,6 +224,11 @@ mod platform {
         if stored != 0 {
             drop(Box::from_raw(stored as *mut ego::EgoFixture));
         }
+        // swap(0) 保证 CONTROL_FONT 至多释放一次，与 release_fixture 幂等。
+        let font = CONTROL_FONT.swap(0, Ordering::SeqCst);
+        if font != 0 {
+            win32::DeleteObject(font as win32::HGDIOBJ);
+        }
     }
 
     /// 仅在当前消息期间有效的夹具引用；WM_DESTROY 前保证唯一且非空。
@@ -249,6 +254,10 @@ mod platform {
             {
                 drop(Box::from_raw(stored as *mut ego::EgoFixture));
             }
+        }
+        let font = CONTROL_FONT.swap(0, Ordering::SeqCst);
+        if font != 0 {
+            win32::DeleteObject(font as win32::HGDIOBJ);
         }
         CONTROLS.with(|controls| *controls.borrow_mut() = [0; 10]);
     }
@@ -415,9 +424,12 @@ mod platform {
                 }
             }
         }
-        // 字体随父窗口生命周期持有，WM_DESTROY 时由父窗口字体句柄统一回收。
+        // 字体随父窗口生命周期持有，WM_DESTROY 时由 release_fixture 统一回收。
         if !font.is_null() {
-            CONTROL_FONT.store(font as isize, Ordering::SeqCst);
+            let previous = CONTROL_FONT.swap(font as isize, Ordering::SeqCst);
+            if previous != 0 {
+                win32::DeleteObject(previous as win32::HGDIOBJ);
+            }
         }
     }
 
@@ -493,10 +505,15 @@ mod platform {
                 fixture.select_space(prev);
             }
             id if id == CONTROL_IDS[6] => {
-                let _ = fixture.snapshot("viewport");
+                // 用户接管态下不触发 Agent 写入类操作（语义入口亦会拒绝）。
+                if fixture.control() == ego::Control::Agent {
+                    let _ = fixture.snapshot("viewport");
+                }
             }
             id if id == CONTROL_IDS[7] => {
-                let _ = fixture.hand_off("desktop user handoff");
+                if fixture.control() == ego::Control::Agent {
+                    let _ = fixture.hand_off("desktop user handoff");
+                }
             }
             id if id == CONTROL_IDS[8] => {
                 let epoch = fixture.current_epoch();
@@ -545,7 +562,7 @@ mod platform {
         }
         let old = win32::SelectObject(mem_dc, bitmap);
         copy_nonoverlapping(pixels.as_ptr(), bits as *mut u8, pixels.len());
-        win32::StretchDIBits(
+        let drawn = win32::StretchDIBits(
             hdc,
             x,
             y,
@@ -560,6 +577,15 @@ mod platform {
             win32::DIB_RGB_COLORS,
             win32::SRCCOPY,
         );
+        if drawn < 0 {
+            // StretchDIBits 返回 GDI_ERROR：回收 GDI 资源并放弃本帧，不向 FFI 传播 panic。
+            release_dib(mem_dc, bitmap, old);
+            return;
+        }
+        release_dib(mem_dc, bitmap, old);
+    }
+
+    unsafe fn release_dib(mem_dc: win32::HDC, bitmap: win32::HBITMAP, old: win32::HGDIOBJ) {
         if !old.is_null() {
             win32::SelectObject(mem_dc, old);
         }

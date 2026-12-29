@@ -488,12 +488,13 @@ pub fn render_frame(
             .find(|space| space.id == *id)
             .expect("every SPACE_ID has state");
         let selected = idx == active;
+        // 选中块抬高并略缩半边长，保证默认视口与任意 yaw 下 8 个角点及描边完整可见。
         let center = Vec3 {
             x: -4.8 + idx as f32 * 3.2,
-            y: if selected { 0.45 } else { 0.0 },
+            y: if selected { 2.4 } else { 0.0 },
             z: if selected { 0.2 } else { 1.6 },
         };
-        let half = if selected { 0.95 } else { 0.72 };
+        let half = if selected { 0.85 } else { 0.72 };
         let base = if space.control == Control::User {
             Rgba {
                 r: 232,
@@ -693,6 +694,35 @@ mod unit_render3d {
         let left = render_frame(&fixture, 0.0, 0.0, 240, 160);
         let rotated = render_frame(&fixture, 0.42, 0.0, 240, 160);
         assert_ne!(left, rotated);
+    }
+
+    #[test]
+    fn unit_render3d_selected_cube_corners_fully_inside_default_viewport() {
+        let width = 362;
+        let height = 256;
+        let pitch = 0.12;
+        for active in 0..ego::SPACE_IDS.len() {
+            let fixture = EgoFixture::new(Some(ego::SPACE_IDS[active])).expect("space");
+            for step in 0..32 {
+                let yaw = (step as f32) * std::f32::consts::TAU / 32.0;
+                let center = Vec3 {
+                    x: -4.8 + active as f32 * 3.2,
+                    y: 2.4,
+                    z: 0.2,
+                };
+                let vertices = cube_vertices(center, 0.85);
+                for vertex in expanded_vertices(&vertices, HULL_SCALE) {
+                    let (sx, sy, _) = perspective_project(vertex, yaw, pitch, width, height)
+                        .expect("selected corner in front of near plane");
+                    assert!(
+                        sx >= 0.0 && sx < width as f32 && sy >= 0.0 && sy < height as f32,
+                        "selected corner clipped at space={active} yaw={yaw:.2}: ({sx:.1},{sy:.1})"
+                    );
+                }
+                let frame = render_frame(&fixture, yaw, pitch, width, height);
+                assert_eq!(frame.len(), width * height * 4);
+            }
+        }
     }
 
     #[test]

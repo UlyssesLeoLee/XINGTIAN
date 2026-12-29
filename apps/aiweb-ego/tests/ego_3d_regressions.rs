@@ -125,16 +125,17 @@ fn red_p11_01_3d_z_buffer_occlusion() {
     assert!(src.contains("let inv_z = w0 * inv_z0 + w1 * inv_z1 + w2 * inv_z2"));
     let fixture = ego::EgoFixture::new(None).expect("default");
     let width = 320;
-    let frame = render3d::render_frame(&fixture, 0.0, 0.0, width, 200);
+    // 选中块抬高以避免底部裁切；取其与远景蓝色块在屏幕上重叠且更近的 yaw/pitch 视角。
+    let frame = render3d::render_frame(&fixture, 4.71, 0.12, width, 200);
     // 选中 Space 更靠近相机且更大：其中心应为黄色卡通色，不被远景蓝色方块覆盖。
-    let (r, g, b, a) = pixel(&frame, width, 79, 143);
+    let (r, g, b, a) = pixel(&frame, width, 154, 138);
     assert_eq!(a, 255);
     assert!(
         r > 150 && g > 100 && b < 100,
         "selected cube center: {r},{g},{b}"
     );
-    for y in 126..=160 {
-        for x in 66..=92 {
+    for y in 132..=140 {
+        for x in 142..=147 {
             let (r, g, b, _) = pixel(&frame, width, x, y);
             assert!(
                 !(b > 150 && r < 100),

@@ -127,15 +127,36 @@ fn red_p11_01_banner_declares_non_kernel_fixture() {
     assert!(banner.contains("EGO-STYLE CARTOON 3D (fixture)"));
     assert!(banner.contains("NOT headless kernel"));
     assert!(banner.contains("NOT browser/DOM/JS/sandbox"));
+    for disclaimer in [
+        "NOT security acceptance",
+        "NOT durable audit evidence",
+        "NOT ego equivalence/compatibility",
+    ] {
+        assert!(banner.contains(disclaimer), "banner missing {disclaimer}");
+        assert!(
+            contract::BOUNDARY.contains(
+                &disclaimer
+                    .replace(' ', "_")
+                    .replace('/', "_OR_")
+                    .to_ascii_uppercase()
+            ),
+            "BOUNDARY missing {disclaimer}"
+        );
+        assert!(
+            contract::launch_contract_json().contains(disclaimer),
+            "launch contract JSON missing {disclaimer}"
+        );
+    }
     assert_eq!(
         contract::BOUNDARY,
-        "EGO_SEMANTIC_REFERENCE_FIXTURE_ONLY_NOT_BROWSER_NOT_HEADLESS_KERNEL"
+        "EGO_SEMANTIC_REFERENCE_FIXTURE_ONLY_NOT_BROWSER_NOT_HEADLESS_KERNEL_NOT_SECURITY_ACCEPTANCE_NOT_DURABLE_AUDIT_EVIDENCE_NOT_EGO_EQUIVALENCE_OR_COMPATIBILITY"
     );
     assert_eq!(window::CONTROL_LABELS[0], banner);
     let fixture = ego::EgoFixture::new(None).expect("default");
     assert_eq!(fixture.viewport_lines()[0], banner);
     assert!(fixture.status_line().contains("kernel=detached"));
     let body = contract::launch_contract_json();
+    assert!(body.contains("\"disclaimers\":[\"NOT security acceptance\",\"NOT durable audit evidence\",\"NOT ego equivalence/compatibility\"]"));
     assert!(body.contains("\"fixture_only\":true"));
     assert!(body.contains("\"acceptance\":\"fixture_only\""));
     assert!(body.contains("\"style\":\"american_cartoon_true_3d\""));
@@ -156,7 +177,7 @@ fn red_p11_01_bounded_output_no_audit_file() {
     assert_eq!(ego::CONTEXT_BUDGET, 120);
     let mut fixture = ego::EgoFixture::new(None).expect("default");
     for i in 0..ego::MAX_LOG_ENTRIES + 30 {
-        fixture.mutate(&format!("event-{i}"));
+        assert_eq!(fixture.mutate(&format!("event-{i}")), Ok(()));
         assert!(fixture.log_lines().len() <= ego::MAX_LOG_ENTRIES);
     }
     assert_eq!(fixture.log_lines().len(), ego::MAX_LOG_ENTRIES);
@@ -211,7 +232,7 @@ fn red_p11_01_snapshot_refs_stale_on_generation() {
     let r2 = fixture.snapshot("iframe").expect("iframe ref");
     assert_eq!(r2, "@2");
     assert_eq!(fixture.resolve_ref(&r2), Ok("iframe"));
-    fixture.mutate("dom-free fixture state change");
+    assert_eq!(fixture.mutate("dom-free fixture state change"), Ok(()));
     assert_eq!(fixture.resolve_ref(&r1), Err(ego::ERR_STALE_SNAPSHOT));
     assert_eq!(fixture.resolve_ref(&r2), Err(ego::ERR_STALE_SNAPSHOT));
     assert_eq!(fixture.snapshot("full").expect("full ref"), "@3");
@@ -413,4 +434,117 @@ fn red_p11_01_non_windows_fails_closed() {
         );
     }
     assert!(contract::launch_contract_json().contains("\"separate_binary\":true"));
+}
+
+#[test]
+fn red_p12_01_cross_space_isolation_rejected() {
+    let mut fixture = ego::EgoFixture::new(Some("space-alpha")).expect("alpha");
+    let alpha_ref = fixture.snapshot("viewport").expect("alpha ref");
+    assert_eq!(fixture.resolve_ref(&alpha_ref), Ok("viewport"));
+    assert_eq!(fixture.add_context("alpha-only", true, 7), Ok(()));
+    assert_eq!(
+        fixture.close_page("agent-task-1", fixture.current_epoch()),
+        Ok(())
+    );
+    let alpha_pages = fixture.spaces()[0].pages.clone();
+
+    assert!(fixture.select_space_by_id("space-beta"));
+    assert_eq!(
+        fixture.resolve_ref(&alpha_ref),
+        Err(ego::ERR_INVALID_LOCATOR)
+    );
+    assert_eq!(fixture.context_units(), 0);
+    assert!(fixture.pinned().is_empty());
+    let beta_ref = fixture.snapshot("iframe").expect("beta ref");
+    assert_eq!(beta_ref, "@1");
+    assert_eq!(fixture.resolve_ref(&beta_ref), Ok("iframe"));
+    assert_eq!(
+        fixture.close_page("agent-task-1", fixture.current_epoch()),
+        Err(ego::ERR_UNKNOWN_PAGE)
+    );
+    assert_eq!(
+        fixture.close_page("agent-task-2", fixture.current_epoch()),
+        Ok(())
+    );
+    assert_eq!(fixture.spaces()[0].pages, alpha_pages);
+    assert_eq!(fixture.spaces()[1].pages.len(), 1);
+
+    assert!(fixture.select_space_by_id("space-alpha"));
+    assert_eq!(fixture.resolve_ref(&beta_ref), Err(ego::ERR_STALE_SNAPSHOT));
+    let alpha_ref2 = fixture.snapshot("full").expect("alpha ref 2");
+    assert_eq!(alpha_ref2, "@2");
+    assert_eq!(fixture.resolve_ref(&alpha_ref2), Ok("full"));
+    assert!(fixture.select_space_by_id("space-beta"));
+    assert_eq!(
+        fixture.resolve_ref(&alpha_ref2),
+        Err(ego::ERR_INVALID_LOCATOR)
+    );
+}
+
+#[test]
+fn red_p12_01_reset_epoch_and_snapshot_fencing() {
+    let mut fixture = ego::EgoFixture::new(None).expect("default");
+    let old_ref = fixture.snapshot("viewport").expect("ref");
+    let epoch = fixture.hand_off("user step").expect("handoff");
+    let resumed = fixture.take_over(epoch).expect("take over");
+    assert_eq!(fixture.mutate("before reset"), Ok(()));
+    let generation_before = fixture.spaces()[fixture.space_index()].generation;
+    fixture.reset();
+    assert!(fixture.current_epoch() > resumed);
+    assert!(fixture.spaces()[fixture.space_index()].generation > generation_before);
+    for space in fixture.spaces() {
+        assert_eq!(space.epoch, fixture.current_epoch());
+        assert!(space.generation > 1);
+    }
+    assert_eq!(fixture.resolve_ref(&old_ref), Err(ego::ERR_STALE_SNAPSHOT));
+    assert_eq!(fixture.take_over(resumed), Err(ego::ERR_STALE_LEASE));
+    assert_eq!(
+        fixture.close_page("agent-task-1", resumed),
+        Err(ego::ERR_STALE_LEASE)
+    );
+}
+
+#[test]
+fn red_p12_01_user_control_blocks_agent_writes() {
+    let mut fixture = ego::EgoFixture::new(None).expect("default");
+    let epoch = fixture.hand_off("user takes control").expect("handoff");
+    let log_before = fixture.log_lines();
+    assert_eq!(fixture.snapshot("viewport"), Err(ego::ERR_UNAUTHORIZED));
+    assert_eq!(fixture.mutate("agent write"), Err(ego::ERR_UNAUTHORIZED));
+    assert_eq!(
+        fixture.add_context("note", true, 4),
+        Err(ego::ERR_UNAUTHORIZED)
+    );
+    assert_eq!(
+        fixture.close_page("agent-task-1", epoch),
+        Err(ego::ERR_UNAUTHORIZED)
+    );
+    assert_eq!(fixture.log_lines(), log_before);
+    assert_eq!(fixture.context_units(), 0);
+    assert_eq!(fixture.spaces()[0].pages.len(), 2);
+    assert!(fixture.take_over(epoch).is_ok());
+}
+
+#[test]
+fn red_p12_01_handoff_and_take_over_invalidate_refs() {
+    let mut fixture = ego::EgoFixture::new(None).expect("default");
+    let old_ref = fixture.snapshot("viewport").expect("ref");
+    assert_eq!(fixture.resolve_ref(&old_ref), Ok("viewport"));
+    let gen_before = fixture.spaces()[fixture.space_index()].generation;
+    let epoch = fixture.hand_off("user step").expect("handoff");
+    assert_eq!(
+        fixture.spaces()[fixture.space_index()].generation,
+        gen_before + 1
+    );
+    assert_eq!(fixture.resolve_ref(&old_ref), Err(ego::ERR_STALE_SNAPSHOT));
+    assert_eq!(fixture.snapshot("full"), Err(ego::ERR_UNAUTHORIZED));
+    let resumed = fixture.take_over(epoch).expect("take over");
+    assert_eq!(
+        fixture.spaces()[fixture.space_index()].generation,
+        gen_before + 2
+    );
+    assert_eq!(fixture.resolve_ref(&old_ref), Err(ego::ERR_STALE_SNAPSHOT));
+    let fresh_ref = fixture.snapshot("full").expect("fresh ref");
+    assert_eq!(fixture.resolve_ref(&fresh_ref), Ok("full"));
+    assert!(resumed > epoch);
 }

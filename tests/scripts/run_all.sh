@@ -27,6 +27,8 @@ python3 tests/scripts/validate_sec_catalog_v16.py
 python3 tests/scripts/validate_sec_catalog_v17.py
 python3 tests/scripts/validate_wbs_phase10.py
 python3 tests/scripts/validate_sec_catalog_v18.py
+python3 tests/scripts/validate_wbs_phase11.py
+python3 tests/scripts/validate_sec_catalog_v19.py
 if [[ "${RUN_BROWSER_ORACLE:-0}" == "1" ]]; then
   (cd tests/playwright && npm install && npx playwright install chromium && npm test)
 else

@@ -1,0 +1,176 @@
+{
+  "probe": "release_readiness",
+  "generated_at_utc": "2026-12-29T01:34:57Z",
+  "code_sha": "39fa3d29d47d9a1ecd2d230a46f78f905a8fe2ca",
+  "platform": {
+    "system": "Windows",
+    "machine": "AMD64",
+    "is_native_linux": false
+  },
+  "p0_cases": {
+    "source": "docs/design/Test_Design_UT_IT_ST_v1.0.md",
+    "total": 18,
+    "ready_count": 0,
+    "blocked_count": 18,
+    "cases": {
+      "RED-DD-001": {
+        "title": "表单值绕过 DOM 变更版本",
+        "implementation_status": "`crates/aiweb-core/tests/red_regressions.rs`（仅 Fixture 断言）",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-DD-002": {
+        "title": "一次 Action 可触发多条外部效果",
+        "implementation_status": "`crates/aiweb-core/tests/red_regressions.rs`（仅 Fixture 断言）",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-DD-003": {
+        "title": "失效租约 Worker 仍向外发送",
+        "implementation_status": "`crates/aiweb-core/tests/red_regressions.rs`（仅 Fixture 断言）",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-DD-004": {
+        "title": "跨源响应与凭证错配",
+        "implementation_status": "待实现",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-DD-005": {
+        "title": "共享缓存泄露认证内容",
+        "implementation_status": "待实现",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-DD-006": {
+        "title": "快照一致性被误认为跨 Frame 原子",
+        "implementation_status": "`crates/aiweb-core/tests/red_regressions.rs`（仅 Fixture 断言）",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-DD-007": {
+        "title": "Playwright 风格 Locator 伪兼容",
+        "implementation_status": "`crates/aiweb-core/tests/red_regressions.rs`（仅 Fixture 断言）",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-DD-008": {
+        "title": "确认级别误导业务成功",
+        "implementation_status": "`crates/aiweb-core/tests/red_regressions.rs`（仅 Fixture 断言）",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-DD-009": {
+        "title": "审批绕过跳转及动态目标",
+        "implementation_status": "`crates/aiweb-core/tests/red_regressions.rs`（仅 Fixture 断言）",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-DD-010": {
+        "title": "同页并发写事件序列被错误并行化",
+        "implementation_status": "`crates/aiweb-core/tests/red_regressions.rs`（仅 Fixture 断言）",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-BD-019": {
+        "title": "构造同源 top window/iframe 的同步互访，Promise 微任务和 MutationObserver 混合操作；与 HTML 规范 oracle 对照",
+        "implementation_status": "待实现",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-BD-020": {
+        "title": "固定 DOM 仅修改 scroll、CSS animation、focus、overlay 后提交旧坐标与 locator",
+        "implementation_status": "待实现",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-BD-021": {
+        "title": "在等待按钮期间多次 React/Vue style 重渲染替换同名按钮",
+        "implementation_status": "待实现",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-BD-022": {
+        "title": "read_only 页面自动执行 POST/Beacon/WS，注入 TCP 断线与重试",
+        "implementation_status": "待实现",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-BD-023": {
+        "title": "同一幂等键分别提交相同负载、不同摘要，并注入 202 回执丢失",
+        "implementation_status": "`crates/aiweb-core/tests/red_regressions.rs`（部分）",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-BD-024": {
+        "title": "以 tenant-A 凭据伪造 tenant-B body identity 与对象 ID",
+        "implementation_status": "`crates/aiweb-core/tests/red_regressions.rs`（部分）",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-BD-025": {
+        "title": "tenant-A 页面写入 cookie/cache/JS memory 标记，再销毁并创建 tenant-B",
+        "implementation_status": "待实现",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      },
+      "RED-BD-026": {
+        "title": "cross-site iframe、敏感 JSON、CORS preflight、DNS rebinding、重定向和代理升级",
+        "implementation_status": "待实现",
+        "execution_status": "未执行",
+        "ready_for_real_sandbox": false
+      }
+    }
+  },
+  "formal_evidence": {
+    "exists": false,
+    "release_gate_rc": 4,
+    "cases_passed_count": 0,
+    "immutable_fields_present": false
+  },
+  "native_gates": {
+    "security_gate_blocked_declared": true,
+    "perf_gate_blocked_declared": true
+  },
+  "signatures": {
+    "unsigned_files": [
+      "docs/adr/ADR-DD-006-action-status.md",
+      "docs/adr/ADR-DD-007-event-cursor.md",
+      "docs/adr/ADR-DD-008-clock-lease.md",
+      "docs/adr/ADR-RED-004-isolation.md",
+      "docs/adr/DEC-13-freeze-package.md",
+      "docs/assessment/DEC-02-03-poc-protocol.md",
+      "docs/assessment/ego-lite-capability-alignment.md"
+    ],
+    "unsigned_count": 7,
+    "adr_unsigned_count": 5,
+    "adr_dec_signed": false
+  },
+  "license_decision": {
+    "license_file_spdx": "MIT",
+    "cargo_license": "MIT OR Apache-2.0",
+    "consistent": false
+  },
+  "blocking_reasons": [
+    "no formal verified_execution.json",
+    "18 of 18 P0 cases still 待实现/未执行",
+    "not native Linux (no real Linux sandbox; Docker daemon not running, wsl.exe blocked)",
+    "DEC-02/03 not frozen/signed; real DOM/JS/layout implementation prohibited",
+    "7 unsigned ADR/DEC drafts or assessment docs (5 in docs/adr, 2 in docs/assessment)",
+    "LICENSE vs Cargo.toml mismatch (MIT vs MIT OR Apache-2.0); owner decision pending",
+    "native gates declare BLOCKED (renderer, network broker, persistence not implemented)"
+  ],
+  "verdict": "BLOCKED",
+  "hint": "evidence/release_readiness_2026-12-28.md"
+}
+
+放行就绪只读探针摘要：verdict=BLOCKED（rc=4），真实阻塞原因如下：
+  1. no formal verified_execution.json
+  2. 18 of 18 P0 cases still 待实现/未执行
+  3. not native Linux (no real Linux sandbox; Docker daemon not running, wsl.exe blocked)
+  4. DEC-02/03 not frozen/signed; real DOM/JS/layout implementation prohibited
+  5. 7 unsigned ADR/DEC drafts or assessment docs (5 in docs/adr, 2 in docs/assessment)
+  6. LICENSE vs Cargo.toml mismatch (MIT vs MIT OR Apache-2.0); owner decision pending
+  7. native gates declare BLOCKED (renderer, network broker, persistence not implemented)
+详细逐项核验清单见 evidence/release_readiness_2026-12-28.md；探针不生成 passed、不代签、不改变任何门禁状态。

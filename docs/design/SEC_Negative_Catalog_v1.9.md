@@ -80,7 +80,7 @@ supersedes_note: "v1.0/v1.1/v1.2/v1.3/v1.4/v1.5/v1.6/v1.7/v1.8 保留为历史�
 | P11-SEC-03-04 | 视图退化为写实灰模或缺失美式卡通调色板与墨线 | 检查调色板常量与墨线/描边绘制定义 | 具备明确美式卡通调色板与黑色墨线描边常量，且与 toon pass 一致 | `red_p11_02_cartoon_palette_and_ink_outlines` | fixture-only；视觉风格常量断言，非美术素材合规 |
 | P11-SEC-03-05 | 3D 画布与夹具 API 脱钩，展示硬编码或外部场景数据 | 检查画布场景数据获取路径与既有夹具 API 调用 | 3D 场景数据绑定本地回环夹具 API，不接受外部 URL 或任意输入 | `red_p11_02_canvas_3d_scene_bound_to_api` | fixture-only；本地 API 绑定断言，非协议一致 |
 | P11-SEC-03-06 | Space / Snapshot / handOff 面板缺失或伪造控制权状态 | 检查面板 DOM 结构与夹具状态字段映射 | 面板映射 Space 隔离、Snapshot 临时引用与 handOff/takeOver 夹具字段，不伪造真实浏览器控制权 | `red_p11_02_ego_space_snapshot_handoff_panels` | fixture-only；语义参照面板，非 ego(lite) 界面兼容 |
-| P11-SEC-03-07 | 面板以 `innerHTML` 或脚本拼接写入不可信文本 | 检查面板文本写入方式 | 仅使用 `textContent` 写入纯文本，无 DOM 树构造、脚本求值或布局计算 | `red_p11_02_textcontent_only_rendering` | fixture-only；文本写入断言，DEC-02/03 未冻结前不实现真实 DOM/JS |
+| P11-SEC-03-07 | 面板以 `innerHTML` 或脚本拼接写入不可信文本 | 检查面板文本写入方式 | 动态文本写入仅经 `textContent`；不构造带不可信内容的 DOM 节点，禁止 `innerHTML`/`eval`/`document.write` | `red_p11_02_textcontent_only_rendering` | fixture-only；文本写入断言，DEC-02/03 未冻结前不实现真实 DOM/JS |
 | P11-SEC-03-08 | 页面文案暗示 ego 兼容、内核能力、安全验收或持久化审计 | 读取页面 banner 与边界声明常量 | 明确声明 fixture-only、非真实浏览器、非 ego 对等/协议一致、非安全验收、非持久化审计证据、进程重启即丢失 | `red_p11_02_fixture_boundary_declared` | fixture-only；文案存在性检查，非安全验收 |
 
 ## 3. 覆盖统计（fixture-only）

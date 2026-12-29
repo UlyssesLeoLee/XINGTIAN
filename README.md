@@ -48,6 +48,8 @@ python3 tests/scripts/validate_wbs_phase6.py
 python3 tests/scripts/validate_wbs_phase7.py
 python3 tests/scripts/validate_wbs_phase8.py
 python3 tests/scripts/validate_wbs_phase9.py
+python3 tests/scripts/validate_wbs_phase10.py
+python3 tests/scripts/validate_wbs_phase11.py
 python3 tests/scripts/validate_supply_chain.py
 python3 tests/scripts/validate_sec_catalog.py
 python3 tests/scripts/validate_sec_catalog_v12.py
@@ -56,6 +58,10 @@ python3 tests/scripts/validate_sec_catalog_v14.py
 python3 tests/scripts/validate_sec_catalog_v15.py
 python3 tests/scripts/validate_sec_catalog_v16.py
 python3 tests/scripts/validate_sec_catalog_v17.py
+python3 tests/scripts/validate_sec_catalog_v18.py
+python3 tests/scripts/validate_sec_catalog_v19.py
+cargo run -p aiweb-headed
+cargo run -p aiweb-ego
 cargo run -p aiweb-console
 python3 tests/scripts/run_red_green_gate.py
 bash tests/scripts/run_all.sh

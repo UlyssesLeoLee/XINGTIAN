@@ -14,7 +14,7 @@ const NEAR_PLANE: f32 = 0.35;
 const FOCAL_SCALE: f32 = 0.95;
 const HULL_SCALE: f32 = 1.14;
 const HULL_DEPTH_BIAS: f32 = 0.05;
-const EDGE_DEPTH_BIAS: f32 = 0.015;
+const EDGE_DEPTH_BIAS: f32 = -0.02;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Vec3 {
@@ -54,16 +54,15 @@ fn rotate_dir(v: Vec3, yaw: f32, pitch: f32) -> Vec3 {
 }
 
 fn rotate_view(p: Vec3, yaw: f32, pitch: f32) -> Vec3 {
-    // 相机位于 z = -CAMERA_DIST 并朝 +z 观察；将世界绕相机反向旋转形成轨道视角。
-    rotate_dir(
-        Vec3 {
-            x: p.x,
-            y: p.y - CAMERA_Y,
-            z: p.z + CAMERA_DIST,
-        },
-        yaw,
-        pitch,
-    )
+    // 先让世界绕场景中心 (0,0,0) 轨道旋转，再平移到相机坐标系
+    // （相机位于 (0, CAMERA_Y, -CAMERA_DIST) 朝 +z 观察）。
+    // 这样任意 yaw 下四个 Space 立方体都保持在近平面之前，不会出现整屏空白。
+    let rotated = rotate_dir(p, yaw, pitch);
+    Vec3 {
+        x: rotated.x,
+        y: rotated.y - CAMERA_Y,
+        z: rotated.z + CAMERA_DIST,
+    }
 }
 
 /// 透视投影：返回屏幕坐标 `(x, y)` 与相机空间深度 `z`；近平面之后返回 `None`。
@@ -694,5 +693,31 @@ mod unit_render3d {
         let left = render_frame(&fixture, 0.0, 0.0, 240, 160);
         let rotated = render_frame(&fixture, 0.42, 0.0, 240, 160);
         assert_ne!(left, rotated);
+    }
+
+    #[test]
+    fn unit_render3d_all_yaws_keep_space_cubes_in_front() {
+        let fixture = EgoFixture::new(None).expect("default");
+        for step in 0..32 {
+            let yaw = (step as f32) * std::f32::consts::TAU / 32.0;
+            let frame = render_frame(&fixture, yaw, 0.0, 320, 200);
+            let colored = frame
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|c| {
+                    let (r, g, b) = (c[2], c[1], c[0]);
+                    (r, g, b) != (105, 195, 250)
+                        && (r, g, b) != (250, 238, 210)
+                        && (r, g, b) != (76, 168, 230)
+                        && (r, g, b) != (216, 194, 158)
+                        && (r, g, b) != (0, 0, 0)
+                })
+                .count();
+            assert!(
+                colored > 500,
+                "Space cubes disappeared at yaw={yaw:.2}: only {colored} colored pixels"
+            );
+        }
     }
 }

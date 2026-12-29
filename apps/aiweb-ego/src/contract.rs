@@ -24,10 +24,9 @@ pub const INVALID_ARGUMENTS: &str = "invalid_arguments";
 pub const SPACE_IDS: [&str; 4] = ["space-alpha", "space-beta", "space-gamma", "space-delta"];
 
 /// 只作进程内语义参照的公开条目（不表示功能对等或兼容）。
-pub const EGO_SEMANTICS: [&str; 8] = [
+pub const EGO_SEMANTICS: [&str; 7] = [
     "space",
     "snapshot",
-    "handoFF",
     "handoff",
     "take_over",
     "page_ownership",
@@ -166,7 +165,6 @@ mod unit_contract {
         for semantic in [
             "space",
             "snapshot",
-            "handoFF",
             "handoff",
             "take_over",
             "page_ownership",

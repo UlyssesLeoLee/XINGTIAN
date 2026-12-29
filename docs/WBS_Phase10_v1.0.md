@@ -61,3 +61,9 @@ predecessor: AIPWE-WBS-P9-001 v1.0（docs/WBS_Phase9_v1.0.md，6 个工作包 / 
 - **P10-05 红绿门禁基线**：独立 worktree `F:/XINGTIAN_wt/p10-05`（分支 `wp-p10-05-redgreen`，基于 `ad58bb1`，未 rebase / 未 merge）将 `tests/scripts/run_red_green_gate.py` 从 43 扩展到 49 项并实测 **49/49 PASS**（`tests/results/red_green_matrix.json` `all_passed=true`；#44..#49 使用 `"package": "aiweb-headed"`、`"target": "headed_contract_regressions"`；每条 red=`test_failed` rc=101、green=`ok` rc=0）。该实测仅证明夹具级守卫可证伪对应变异，不代表任何门槛达成。
 - **交付边界**：不触碰 `F:/XINGTIAN` 主工作区；不修改 `apps/aiweb-headed/`、`Cargo.toml`、`Cargo.lock`、`docs/supply_chain/`、`README*.md`、`tests/scripts/run_red_green_gate.py`、`MANIFEST.sha256`；历史 SEC 目录 v1.0..v1.7 整文件 SHA-256 固定不修改。
 - **未达成项与红线**：G-P10-1、G-P10-2、G-P10-3、G-P10-4 全部未达成（索引中 `achieved=false`、`evidence_file=null`）；`tests/results/verified_execution.json` 缺失，`release_gate.py` 保持 rc=4；56 项群组计划逐项保持“未执行”；红绿矩阵已由 P10-05 实测 49/49（`all_passed=true`），但 49/49 门禁通过不代表任何门槛达成；ADR/DEC 与 LICENSE 决策未签署，本轮不代签任何 ADR/DEC/LICENSE。`aiweb-headed` 即使实现完成也仅是独立桌面窗口夹具，**不是**真实浏览器 / 无头浏览器 / DOM / JS 引擎 / OS 沙箱 / 网络实现，**不构成**浏览器兼容证据、安全验收、持久化审计或需求覆盖结论；测试通过、21 个校验器 rc=0 与 49/49 门禁均不代表任何门槛达成。
+
+## 6. 主工作区最终合并复跑补充
+
+- P10-01..P10-05 全部按 `git rebase dev` → `git merge --no-ff` 合入 `dev`；主工作区独立 `CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target` 复跑：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --all-targets --quiet` 均 rc=0，**51 个测试套件 1414 passed / 0 failed / 2 ignored**；**21 个离线校验器全部 rc=0**；`python3 tests/scripts/run_red_green_gate.py` **49/49 PASS**；`bash tests/scripts/run_all.sh` rc=0；`release_gate.py` 与只读就绪探针均 rc=4（BLOCKED）。
+- 实机分离启动验证：`aiweb-headed --probe` rc=0，`--mode headless` / `--mode headless --probe` / `--scenario bad-id` 均 rc=2；Windows 桌面窗口实测启动并响应（标题含 `NOT headless kernel`、`MODE=headed_gui`、`kernel=detached`），验证后已关闭。
+- 上述复跑仅校准夹具交付事实，不改变任何门槛未达成、56 项计划未执行与治理红线状态；详见 `evidence/execution_2026-12-28_p10_headed_gui.md` §6。

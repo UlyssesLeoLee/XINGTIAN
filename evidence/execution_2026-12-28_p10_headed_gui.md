@@ -50,4 +50,24 @@ cargo run -p aiwebctl          # 无头 CLI
 
 - **G-P10-1..4 全部未达成**（索引 `achieved=false`、`evidence_file=null`）；`tests/results/verified_execution.json` 缺失，`release_gate.py` 保持 rc=4（BLOCKED）。
 - **56 项群组计划测试保持未执行**；ADR/DEC 与 LICENSE 决策未签署；公网保持关闭。
-- **红绿门禁 43→49（已实测 49/49）**：独立 worktree `F:/XINGTIAN_wt/p10-05`（分支 `wp-p10-05-redgreen`，基于 `ad58bb1`，未 rebase / 未 merge，未触碰 `F:/XINGTIAN` 主工作区）将 `tests/scripts/run_red_green_gate.py` 从 43 扩展至 49 项，新增 #44..#49 守卫 `aiweb-headed` 独立有头 GUI 二进制契约/CLI/模型，使用 `"package": "aiweb-headed"` 与 `"target": "headed_contract_regressions"`。实测 `python3 tests/scripts/run_red_green_gate.py` rc=0，**49/49 PASS**：每条 red=`test_failed` rc=101、green=`ok` rc=0（含基线/恢复双绿），`tests/results/red_green_matrix.json` 49 条 `all_passed=true`。该结果仅为夹具级变异证伪，不改变 G-P10-1..4 未达成、`verified_execution.json` 缺失、`release_gate.py` rc=4 与 56 项计划测试未执行的判定。**最终主工作区复跑仍待主会话在合并后补充**（含 21 个离线校验器全绿与最终 `MANIFEST.sha256` HEAD 口径同步）。
+- **红绿门禁 43→49（已实测 49/49）**：独立 worktree `F:/XINGTIAN_wt/p10-05`（分支 `wp-p10-05-redgreen`，基于 `ad58bb1`，合并提交 `39fa3d2`）将 `tests/scripts/run_red_green_gate.py` 从 43 扩展至 49 项，新增 #44..#49 守卫 `aiweb-headed` 独立有头 GUI 二进制契约/CLI/模型，使用 `"package": "aiweb-headed"` 与 `"target": "headed_contract_regressions"`。实测 `python3 tests/scripts/run_red_green_gate.py` rc=0，**49/49 PASS**：每条 red=`test_failed` rc=101、green=`ok` rc=0（含基线/恢复双绿），`tests/results/red_green_matrix.json` 49 条 `all_passed=true`。该结果仅为夹具级变异证伪，不改变 G-P10-1..4 未达成、`verified_execution.json` 缺失、`release_gate.py` rc=4 与 56 项计划测试未执行的判定。**最终主工作区复跑见 §6**（含 21 个离线校验器全绿与最终 `MANIFEST.sha256` HEAD 口径同步）。
+
+## 6. 主工作区最终 HEAD 独立复跑校准（合并 P10 全部分支后）
+
+> 主工作区 `F:/XINGTIAN`、独立 `CARGO_TARGET_DIR=F:/XINGTIAN/.audit_target`，不采信任何子代理自报；日志见 `evidence/logs/2026-12-28_p10_final_verify.log`、`2026-12-28_p10_final_gate.log`、`2026-12-28_p10_final_runall.log`、`2026-12-28_p10_final_readiness.json`。
+
+| 检查项 | 实测结果 |
+|---|---|
+| `cargo fmt --all -- --check` | rc=0 |
+| `cargo clippy --workspace --all-targets -- -D warnings` | rc=0 |
+| `cargo test --workspace --all-targets --quiet` | rc=0，**51 个测试套件 1414 passed / 0 failed / 2 ignored**（2 项 stress ignored，非 ST 证据） |
+| 21 个离线校验器（含 `validate_wbs_phase10.py`、`validate_sec_catalog_v18.py`、`validate_supply_chain.py`） | **21/21 rc=0**；`validate_sec_catalog_v18.py` 24 场景 / 24 磁盘守卫逐字对齐；供应链 4 个本地包、0 第三方 crate、许可证差异仍按 `DRAFT_PENDING_OWNER_SIGNATURE` 待权利人决策 |
+| `python3 tests/scripts/run_red_green_gate.py` | rc=0，**49/49 PASS**（每条 red=`test_failed` rc=101、green=`ok` rc=0），`tests/results/red_green_matrix.json` 49 条 `all_passed=true` |
+| `bash tests/scripts/run_all.sh` | rc=0 |
+| `python3 tests/scripts/release_gate.py` | **rc=4 BLOCKED**（`no verified_execution.json from actual native Linux sandbox test run`） |
+| `python3 tests/scripts/probe_release_readiness.py` | rc=4 `verdict=BLOCKED`；`ready_count=0`、`blocked_count=18`、`unsigned_count=7`、`license_decision.consistent=false`、7 类阻塞原因 |
+| `MANIFEST.sha256` | 原有 42 条路径与顺序不变，按最终 HEAD 规范 blob 字节校准 **42/42 一致** |
+| CLI 分离契约实测（`.audit_target/debug/aiweb-headed.exe`） | `--probe` rc=0（单行契约 JSON，8 场景、3 条独立启动命令、隔离字段全 false 且 `separate_binary:true`）；`--mode headless` 与 `--mode headless --probe` rc=2 `headless_mode_refused`；`--scenario bad-id` rc=2 `unknown_scenario`；`--help` rc=0 |
+| Windows 有头窗口实机冒烟 | `aiweb-headed.exe --scenario origin-isolation` 启动响应中的桌面窗口，标题显示 `AIWEB Headed GUI (fixture) - NOT headless kernel \| MODE=headed_gui \| kernel=detached \| scenario=origin-isolation \| step=0/3 \| runs=0 \| resets=0 \| log=0/64`；验证后已关闭进程 |
+
+§3 中 `validate_sec_catalog_v18.py` rc=1 与 1390 passed 为 P10-04 合并前的中间态记录；§6 为最终合并后口径。所有测试、校验器、变异门禁与窗口冒烟仅为夹具级验证，**不改变** G-P10-1..4 未达成、56 项计划测试未执行、ADR/DEC/LICENSE 未签署与 `release_gate.py` rc=4 的治理红线。

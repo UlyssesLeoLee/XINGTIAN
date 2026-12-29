@@ -93,28 +93,6 @@
     },
     {
       "id": "P11-04",
-      "name": "红绿门禁 49→55",
-      "track": "GOVERNANCE",
-      "parent_wps": [
-        "WP-7.01",
-        "WP-7.03"
-      ],
-      "scope": "planning_only",
-      "status": "planned",
-      "blocking_decisions": [
-        "DEC-12"
-      ],
-      "estimate_days": [
-        1,
-        3
-      ],
-      "owner_role": "qa-lead",
-      "exit_evidence": [
-        "python3 tests/scripts/run_red_green_gate.py"
-      ]
-    },
-    {
-      "id": "P11-05",
       "name": "供应链与交付同步",
       "track": "GOVERNANCE",
       "parent_wps": [
@@ -133,6 +111,28 @@
       "owner_role": "supply-chain-reviewer",
       "exit_evidence": [
         "python3 tests/scripts/validate_supply_chain.py"
+      ]
+    },
+    {
+      "id": "P11-05",
+      "name": "红绿门禁 49→55",
+      "track": "GOVERNANCE",
+      "parent_wps": [
+        "WP-7.01",
+        "WP-7.03"
+      ],
+      "scope": "planning_only",
+      "status": "planned",
+      "blocking_decisions": [
+        "DEC-12"
+      ],
+      "estimate_days": [
+        1,
+        3
+      ],
+      "owner_role": "qa-lead",
+      "exit_evidence": [
+        "python3 tests/scripts/run_red_green_gate.py"
       ]
     },
     {
@@ -186,5 +186,5 @@
     }
   ],
   "notes": "P11 builds deterministic in-process fixture semantic references from public ego(lite) semantic entries (Space, Snapshot temporary refs, handOff/takeOver, page ownership, context budget, experience) and cartoon true-3D visualization (pure-std software 3D pipeline in apps/aiweb-ego; native WebGL1 in local-loopback apps/aiweb-console), both started separately from the headless kernel. State lives only in process memory, is lost on restart and is NOT durable audit evidence. verified_execution.json remains absent; release gate stays BLOCKED (rc=4); no status implies real browser/DOM/JS/layout/rendering, OS sandbox, security acceptance, ego(lite) functional parity, protocol conformance, vendor marketing numbers or 56 planned group cases passed. Real DOM/JS/layout implementation remains prohibited until DEC-02/DEC-03 are frozen.",
-  "integration_note": "Plan baseline 41254b4 (dev HEAD, P10 delivered with 49/49 red-green matrix). P11-03 branch wp-p11-03-wbs-sec in isolated worktree F:/XINGTIAN_wt/p11-03 delivers docs/WBS_Phase11_v1.0.md (AIPWE-WBS-P11-001 v1.0.0 DRAFT_PENDING_SIGNATURE), this index, tests/scripts/validate_wbs_phase11.py, docs/design/SEC_Negative_Catalog_v1.9.md (AIPWE-SEC-CAT-010 v1.9.0, 3 sections/24 scenarios/24 guards FIXTURE_COVERAGE_MAP_NOT_SECURITY_ACCEPTANCE), tests/scripts/validate_sec_catalog_v19.py (v1.0..v1.8 whole-file SHA-256 pinned), and two validator lines appended to run_all.sh and run_all.ps1. P11-01/P11-02 and the planned 49->55 red-green gate package run in parallel; apps/aiweb-ego/ and the 8 red_p11_02_* guards in apps/aiweb-console/src/ui.rs are not yet present in this worktree, so validate_wbs_phase11.py source-existence assertions become green only after P11-01 merges, and validate_sec_catalog_v19.py reports PENDING until all 24 pinned disk guard functions exist. Unachieved: G-P11-1..G-P11-4 all achieved=false with evidence_file=null, verified_execution.json missing, release gate BLOCKED (rc=4), 56 planned group cases unexecuted, ADR/DEC and LICENSE decisions unsigned (not signed by agent). No claim of browser compatibility, ego(lite) parity, security acceptance, durable audit evidence, requirement coverage or gate achievement."
+  "integration_note": "Plan baseline 41254b4 (dev HEAD, P10 delivered with 49/49 red-green matrix). P11-03 branch wp-p11-03-wbs-sec in isolated worktree F:/XINGTIAN_wt/p11-03 delivers docs/WBS_Phase11_v1.0.md (AIPWE-WBS-P11-001 v1.0.0 DRAFT_PENDING_SIGNATURE), this index, tests/scripts/validate_wbs_phase11.py, docs/design/SEC_Negative_Catalog_v1.9.md (AIPWE-SEC-CAT-010 v1.9.0, 3 sections/24 scenarios/24 guards FIXTURE_COVERAGE_MAP_NOT_SECURITY_ACCEPTANCE), tests/scripts/validate_sec_catalog_v19.py (v1.0..v1.8 whole-file SHA-256 pinned), and two validator lines appended to run_all.sh and run_all.ps1. Final HEAD has all 24 pinned guard functions on disk (16 red_p11_01_* in apps/aiweb-ego/tests/ego_contract_regressions.rs and 8 red_p11_02_* in apps/aiweb-console/src/ui.rs); validate_wbs_phase11.py and validate_sec_catalog_v19.py --require-guards strictly verify disk sources and return rc=0. P11-04 corresponds to merged branch wp-p11-04-delivery-sync (supply chain and delivery sync); P11-05 corresponds to merged branch wp-p11-05-redgreen (49->55 red-green gate, measured 55/55 PASS). Main-workspace final HEAD independent rerun is recorded in evidence/execution_2026-12-29_p11_ego_cartoon3d.md section 6. Unachieved: G-P11-1..G-P11-4 all achieved=false with evidence_file=null, verified_execution.json missing, release gate BLOCKED (rc=4), 56 planned group cases unexecuted, ADR/DEC and LICENSE decisions unsigned (not signed by agent). No claim of browser compatibility, ego(lite) parity, security acceptance, durable audit evidence, requirement coverage or gate achievement."
 }

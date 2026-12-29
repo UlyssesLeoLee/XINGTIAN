@@ -23,6 +23,10 @@ Checks (never modifies anything, never calls git, stdlib only):
   guard per row matching the pinned mapping;
 - total scenario rows are exactly 24, no P11-SEC row sits outside the three
   sections, every backticked `red_p11_*` name belongs to the pinned 24 guards;
+- P11-SEC-03-07 states the accurate DOM-writing boundary (dynamic text only via
+  textContent; no DOM nodes built from untrusted content; innerHTML/eval/
+  document.write forbidden), matching the static createElement/appendChild nodes
+  already used by the console fixture;
 - once both guard files exist (apps/aiweb-ego/tests/ego_contract_regressions.rs
   and apps/aiweb-console/src/ui.rs), every pinned guard must exist as
   `fn <name>(` in its own guard file, with no extra red_p11_* name outside the
@@ -422,6 +426,20 @@ def main():
         fail(
             f"expected exactly {EXPECTED_TOTAL_ROWS} scenario rows in total, "
             f"found {total_rows}"
+        )
+
+    # P11-SEC-03-07 must not overstate the DOM boundary: static nodes are built
+    # with createElement/appendChild, while dynamic text goes through textContent.
+    textcontent_anchor = (
+        "动态文本写入仅经 `textContent`；不构造带不可信内容的 DOM 节点，"
+        "禁止 `innerHTML`/`eval`/`document.write`"
+    )
+    row_0307 = [ln for ln in lines if ln.startswith("| P11-SEC-03-07 |")]
+    if len(row_0307) != 1 or textcontent_anchor not in row_0307[0]:
+        fail(
+            "P11-SEC-03-07 must state dynamic text only via `textContent`, no "
+            "DOM nodes built from untrusted content, and forbid "
+            "`innerHTML`/`eval`/`document.write`"
         )
 
     # Disk guard verification: strict once the parallel P11-01/P11-02 guard

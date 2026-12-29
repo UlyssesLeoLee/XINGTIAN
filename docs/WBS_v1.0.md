@@ -263,6 +263,22 @@ WP-3.05 → WP-3.08 → WP-3.09 → WP-7.03 → WP-7.06 → (release_gate 放行
 
 ---
 
+## 11.7 阶段状态追加（2026-12-29，P11 Ego 对标功能 + 美式卡通真 3D 双路径交付与边界）
+
+> 本段仅追加 P11 状态说明，不改写上文任何历史事实。`docs/WBS_Phase11_v1.0.md`（AIPWE-WBS-P11-001，6 个工作包 / 4 道门槛，计划基线 `41254b4`）以 `docs/assessment/ego-lite-capability-alignment.md` 的公开语义为参照，交付两条与无头内核**分离启动**的美式卡通真 3D 路径：
+> 1. 新增第 5 个独立工作区二进制 `apps/aiweb-ego` / `aiweb-ego`（`cargo run -p aiweb-ego`）：纯 Rust std、零第三方 crate、不依赖 `aiweb-core`、不监听网络、不共享进程/会话状态；进程内确定性夹具参照 Space 隔离工作区、Snapshot `@1..@N` 临时引用、`handOff`/`takeOver` epoch fencing、页面归属、上下文预算失败关闭与仅成功运行经验沉淀；真实软件 3D 管线（透视投影、z-buffer、三角形光栅化、分段 toon 光照、黑色粗描边）；`--probe` 输出启动契约 JSON（rc=0）、`--mode headless` 拒绝（rc=2）。
+> 2. `cargo run -p aiweb-console` 内嵌界面升级为美式卡通 + 原生 WebGL1 真 3D Space 舞台与 Ego 功能面板（着色器、深度测试、inverted hull 描边、分段 toon 光照；零外链、仅 `textContent` 渲染），与 `aiweb-headed`、`aiwebctl` 分别启动。
+>
+> **当前已知主工作区 wave1 复跑数字**：`cargo fmt --all -- --check` 与 `cargo clippy --workspace --all-targets -- -D warnings` rc=0；`cargo test --workspace --all-targets --quiet` **54 个测试套件 1612 passed / 0 failed / 2 ignored**（2 项 stress 按设计 ignored，非 ST 证据）；SEC v1.9（`docs/design/SEC_Negative_Catalog_v1.9.md`，AIPWE-SEC-CAT-010，3 节 24 场景 / 24 守卫）24 个守卫磁盘解析通过；**23 个离线校验器中 22 个 rc=0**，`validate_supply_chain.py` 待本工作包同步（同步后在本 worktree 实测 23/23 rc=0）；红绿门禁计划由 **49→55**（最终实测由主会话校准）；`release_gate.py` 保持 **rc=4（BLOCKED）**。G-P11-1..4 全部未达成（索引 `achieved=false`、`evidence_file=null`），56 项群组计划测试保持未执行；ADR/DEC 与 LICENSE 决策未签署；`verified_execution.json` 仍缺失；公网保持关闭。
+>
+> **本工作包范围**：独立 worktree `F:/XINGTIAN_wt/p11-04`（分支 `wp-p11-04-delivery-sync`，基于 dev HEAD `817a8d7`）同步供应链校验器与 `SBOM.json`、双语 README、主 WBS §11.7、证据文档与 `MANIFEST.sha256`（42/42 逐条与 HEAD blob 一致）；不触碰 `apps/aiweb-ego/`、`apps/aiweb-console/`、SEC 目录/校验器、`docs/WBS_Phase11_v1.0.md`、`run_all.sh`/`run_all.ps1`、`LICENSE`、根 `Cargo.toml`、ADR/DEC、红绿矩阵与验证结果文件。
+>
+> **边界声明**：`aiweb-ego` 与 WebGL 控制台视图仅是 `ego(lite)` **公开语义的夹具参照**，**不是**功能对等、协议一致、浏览器兼容、DOM / JS / 布局 / 渲染引擎、OS 沙箱、安全验收或持久化审计证据；不引用任何厂商自报营销数字；进程内 Space/Snapshot/交接/预算/经验与帧缓冲状态仅驻留内存、重启即丢失，不解除 §8 的实现禁令。详见 `evidence/execution_2026-12-29_p11_ego_cartoon3d.md`。
+>
+> **主工作区最终 HEAD 全量复跑由主会话补充**（含 23 个离线校验器全绿、49→55 红绿门禁最终实测与 55 项矩阵校准后的最终口径）。
+
+---
+
 ## 12. 维护规则
 
 - 任何 WP 状态从“未开始/部分完成”改为“完成”，必须同时提交：可复现测试命令、真实退出码、代码 SHA、环境 digest，并更新 `test_registry.json` 与追踪矩阵。

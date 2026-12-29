@@ -67,6 +67,12 @@
 - ADR/DEC 与 LICENSE 决策未签署；`docs/supply_chain/LICENSE_DECISION_MEMO.md` 保持 `DRAFT_PENDING_OWNER_SIGNATURE` 与空白签署栏；供应链差异待权利人决策。
 - 公网保持关闭；零第三方 crate；不触碰 `apps/aiweb-ego/`、`apps/aiweb-console/`、`docs/WBS_Phase11_v1.0.md`、SEC 目录/校验器、`run_all.sh`/`run_all.ps1`、`LICENSE`、根 `Cargo.toml`、ADR/DEC、红绿矩阵与验证结果文件；不触碰 `F:/XINGTIAN` 主工作区。
 
-## 6. 待主会话补充项
+## 6. 主工作区最终 HEAD 独立复跑（2026-12-29）
 
-**红绿门禁 49→55 已在 `F:/XINGTIAN_wt/p11-05`（分支 `wp-p11-05-redgreen`）实测 55/55 PASS**（矩阵 55 条 `all_passed=true`，未改变任何门槛 `achieved` / `release_gate` 判定）；最终主工作区独立复跑（含 `run_all.sh`/`run_all.ps1` 全绿、有头窗口实机冒烟与最终口径校准）仍由主会话在合并后补充；本证据不伪造任何未执行结果。
+- 并行分支逐个 `git rebase dev` → `git merge --no-ff` 合并后，主工作区 `.audit_target` 独立复跑：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings` rc=0；`cargo test --workspace --all-targets --quiet` **54 个测试套件 1612 passed / 0 failed / 2 ignored**（2 项 stress 按设计 ignored，非 ST 证据）。
+- **23/23 离线校验器 rc=0**，含 `python3 tests/scripts/validate_sec_catalog_v19.py --require-guards`（3 节 24 场景 / 24 守卫全部磁盘解析）与 `validate_wbs_phase11.py`；`bash tests/scripts/run_all.sh` rc=0；`MANIFEST.sha256` 42/42 与 HEAD git blob 一致。
+- 主工作区独立复跑 `python3 tests/scripts/run_red_green_gate.py` **55/55 PASS**（`tests/results/red_green_matrix.json` 55 条 `all_passed=true`，#50..#55 red 均 `test_failed` rc=101、green 均 `ok` rc=0；55 项 `fixed` 片段在最终 HEAD 全部唯一存在）。
+- **实机视觉缺陷修复与复验**：首轮实机截图发现相机轨道中心偏置导致 yaw 约 2.0–4.4 rad 时 Space 立方体全部落到近平面后方（画面空白），且卡通描边线深度偏置为正被正面覆盖；在 `apps/aiweb-ego/src/render3d.rs` 改为「先绕场景中心轨道旋转、再平移到相机坐标系」、`EDGE_DEPTH_BIAS=-0.02`，并新增 `unit_render3d_all_yaws_keep_space_cubes_in_front`（32 个角度采样断言）防止回归；同时修正 `contract.rs` 中 `EGO_SEMANTICS` 的重复 `handoFF` 条目。修复提交 `f286759`。
+- 修复后 Windows 实机启动 `aiweb-ego.exe --space space-alpha`：窗口标题含 `Ego-style Cartoon 3D (fixture) | NOT headless kernel | MODE=ego_cartoon_3d | style=american_cartoon_true_3d | kernel=detached`，`Responding=True`；截图 `evidence/p11_ego_cartoon3d_viewport.png` 确认 4 个 Space 立方体（选中态黄色放大、其余蓝色）以透视、z-buffer、分段 toon 光照与黑色粗描边正确呈现，天空蓝 + 漫画网点地面与粗黑地平线稳定。
+- CLI 实测：`--probe` rc=0 输出 `fixture_only:true`、`style:"american_cartoon_true_3d"`、`kernel_isolation` 全 false 与 `separate_binary:true`、`ego_semantics` 7 项；`--mode headless` 与 `--mode headless --probe` rc=2 `headless_mode_refused`；`--space bad` rc=2 `unknown_space`；`--help` rc=0。
+- 最终 `python3 tests/scripts/release_gate.py` 仍为 **rc=4（BLOCKED）**；`probe_release_readiness.py` `verdict=BLOCKED`（`ready_count=0`、`blocked_count=18`、`unsigned_count=7`、`license_consistent=false`），G-P11-1..4 未达成、56 项计划测试未执行、ADR/DEC 与 LICENSE 未签署。上述结果仅为夹具层与独立窗口交付，**不改变任何放行判定**。

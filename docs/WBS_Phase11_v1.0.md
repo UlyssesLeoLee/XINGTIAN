@@ -57,7 +57,7 @@ predecessor: AIPWE-WBS-P10-001 v1.0（docs/WBS_Phase10_v1.0.md，6 个工作包 
 
 交付前：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace --all-targets --quiet`、**23 个离线校验器**（21 个既有 + `validate_wbs_phase11.py` + `validate_sec_catalog_v19.py`）、**红绿门禁 49→55（已实测 55/55，`tests/results/red_green_matrix.json` 55 条 `all_passed=true`）**、`run_all.sh` / `run_all.ps1`、`release_gate.py`（预期 **rc=4，BLOCKED**；`verified_execution.json` 缺失期间不得升级）。主工作区独立复跑，不采信子代理自报。
 
-本 worktree `F:/XINGTIAN_wt/p11-03`（分支 `wp-p11-03-wbs-sec`，基于 dev HEAD `41254b4`）仅交付 WBS/索引/两个离线校验器/SEC v1.9/run_all 追加行：`validate_sec_catalog_v19.py` 默认在守卫文件齐备时严格核验 24 个 `fn <name>(` 定义，合并前输出 PENDING（rc=0，使用 `--require-guards` 可强制失败）；`validate_wbs_phase11.py` 默认严格断言 `apps/aiweb-ego/Cargo.toml` 与 `apps/aiweb-ego/src/main.rs` 存在，在 P11-01 合并前预期失败，提供 `--skip-source-check` 仅供合并前结构预检。本 WBS 的 49→55 门禁描述由 `F:/XINGTIAN_wt/p11-05`（分支 `wp-p11-05-redgreen`）按实测 55/55 同步；fmt/clippy/test、23 个离线校验器与 `run_all` 合并后由主会话复核 rc=0。
+本 worktree `F:/XINGTIAN_wt/p11-03`（分支 `wp-p11-03-wbs-sec`，基于 dev HEAD `41254b4`）仅交付 WBS/索引/两个离线校验器/SEC v1.9/run_all 追加行：`validate_sec_catalog_v19.py` 默认在守卫文件齐备时严格核验 24 个 `fn <name>(` 定义，合并前输出 PENDING（rc=0，使用 `--require-guards` 可强制失败）；`validate_wbs_phase11.py` 默认严格断言 `apps/aiweb-ego/Cargo.toml` 与 `apps/aiweb-ego/src/main.rs` 存在，在 P11-01 合并前预期失败，提供 `--skip-source-check` 仅供合并前结构预检。本 WBS 的 49→55 门禁描述由 `F:/XINGTIAN_wt/p11-05`（分支 `wp-p11-05-redgreen`）按实测 55/55 同步；主工作区最终 HEAD 独立复跑已由主会话完成：fmt/clippy/test rc=0（54 套件 1612 passed / 0 failed / 2 ignored）、23/23 离线校验器 rc=0、55/55 红绿门禁、`run_all.sh` rc=0、`release_gate.py` rc=4（BLOCKED），详见 `evidence/execution_2026-12-29_p11_ego_cartoon3d.md` §6。
 
 ## 5. 集成记录
 

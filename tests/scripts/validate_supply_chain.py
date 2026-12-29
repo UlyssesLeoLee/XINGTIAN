@@ -2,7 +2,7 @@
 """Read-only supply-chain / license consistency gate for XINGTIAN (AIWEB).
 
 Validates:
-  * Cargo.lock: exactly the three workspace packages, no `source =` (zero third-party crates).
+  * Cargo.lock: exactly the four workspace packages, no `source =` (zero third-party crates).
   * docs/supply_chain/SBOM.json: no third-party crates, components match Cargo.lock,
     workspace license declaration matches root Cargo.toml.
   * member crates' effective license matches the workspace license.
@@ -22,7 +22,12 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-EXPECTED_PACKAGES = {"aiweb-core": "0.1.0", "aiwebctl": "0.1.0", "aiweb-console": "0.1.0"}
+EXPECTED_PACKAGES = {
+    "aiweb-core": "0.1.0",
+    "aiwebctl": "0.1.0",
+    "aiweb-console": "0.1.0",
+    "aiweb-headed": "0.1.0",
+}
 EXPECTED_SCHEMA = "aiweb-sbom/v1"
 EXPECTED_MEMO_STATUS = "DRAFT_PENDING_OWNER_SIGNATURE"
 
@@ -172,7 +177,7 @@ def validate_lockfile() -> set[tuple[str, str]]:
         found[name] = version
     if found != EXPECTED_PACKAGES:
         fail(f"Cargo.lock packages mismatch: expected {EXPECTED_PACKAGES}, got {found}")
-    print("OK: Cargo.lock has exactly aiweb-core, aiwebctl and aiweb-console 0.1.0; no source entries; 0 third-party crates")
+    print("OK: Cargo.lock has exactly four workspace packages (aiweb-core, aiwebctl, aiweb-console, aiweb-headed 0.1.0); no source entries; 0 third-party crates")
     return {(n, v) for n, v in found.items()}
 
 

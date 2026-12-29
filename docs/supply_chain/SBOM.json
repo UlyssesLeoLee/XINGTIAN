@@ -4,7 +4,7 @@
   "generated": {
     "date": "2026-12-18",
     "tool": "manual inventory from root Cargo.toml, per-crate Cargo.toml and Cargo.lock (no third-party SBOM generator used)",
-    "code_sha": "aac8ea3d0d63315297b05f73edc9f1eaae090346"
+    "code_sha": "7cad201528a2925c455bbe8921d8d0203052c9c9"
   },
   "workspace": {
     "root_manifest": "Cargo.toml",
@@ -57,6 +57,16 @@
         }
       ],
       "notes": "Localhost-only fixture control panel added in P5. Rust stdlib only; no crates.io dependency, no browser engine, no third-party supply-chain component."
+    },
+    {
+      "name": "aiweb-headed",
+      "version": "0.1.0",
+      "path": "apps/aiweb-headed",
+      "type": "binary",
+      "license": "MIT OR Apache-2.0",
+      "dependencies": [],
+      "workspace_path_dependencies": [],
+      "notes": "Independent headed GUI desktop window fixture added in P10. Rust stdlib only; does not depend on aiweb-core, shares no process/session state or network listener with the headless kernel, and has no third-party crates."
     }
   ],
   "third_party_crates": [],
@@ -72,7 +82,7 @@
     "result": "pass"
   },
   "notes": [
-    "Cargo.lock contains exactly three packages: aiweb-core, aiwebctl and aiweb-console (all workspace members).",
+    "Cargo.lock contains exactly four packages: aiweb-core, aiwebctl, aiweb-console and aiweb-headed (all workspace members).",
     "No third-party crate is present, so there are no transitive third-party components in this SBOM.",
     "This SBOM must be regenerated and re-reviewed whenever a dependency is added, especially after DEC-03 (HTML parsing / Styling / Layout component selection) is frozen."
   ]

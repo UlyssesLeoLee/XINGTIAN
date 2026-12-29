@@ -251,6 +251,18 @@ WP-3.05 → WP-3.08 → WP-3.09 → WP-7.03 → WP-7.06 → (release_gate 放行
 
 ---
 
+## 11.6 阶段状态追加（2026-12-28，P10 有头 GUI 模式交付与边界）
+
+> 本段仅追加 P10 状态说明，不改写上文任何历史事实。`docs/WBS_Phase10_v1.0.md`（AIPWE-WBS-P10-001，6 个工作包 / 4 道门槛，计划基线 `8595f90`）新增第 4 个独立工作区二进制 `apps/aiweb-headed` / `aiweb-headed`（`cargo run -p aiweb-headed`）：纯 Rust std 桌面窗口夹具，独立于 `aiweb-core` 无头内核，不共享进程/会话状态/网络监听；`--probe` 输出启动契约 JSON，`--mode headless` 显式拒绝 rc=2，`--scenario <id>` 仅限 8 个白名单场景。它与本地回环夹具控制台 `cargo run -p aiweb-console`、无头 CLI `cargo run -p aiwebctl` 分离启动，便于不同场景单独使用。本工作包 `wp-p10-04-delivery-sync`（worktree `F:/XINGTIAN_wt/p10-04`，基于 `7cad201`）同步供应链校验器与 `SBOM.json`、双语 README、主 WBS 与证据，并校准 `MANIFEST.sha256`；不修改 `apps/aiweb-headed/`、SEC 目录/校验器、`docs/WBS_Phase10_v1.0.md`、`tests/results/wbs_phase10_index.json`、`run_all.sh`/`run_all.ps1`、`LICENSE`、根 `Cargo.toml`、ADR/DEC 或红绿/验证结果文件。
+>
+> **已知主工作区独立复跑数字（合并 P10-01 后）**：**51 个测试套件 1390 passed / 0 failed / 2 ignored**（2 项 stress 按设计 ignored，非 ST 证据），`cargo fmt --all -- --check` 与 `cargo clippy --workspace --all-targets -- -D warnings` 均 rc=0；21 个离线校验器中 **19 个 rc=0**，`validate_supply_chain.py`（待本工作包同步）与 `validate_sec_catalog_v18.py`（待 P10-03 守卫红测补齐）同步后应为 rc=0；红绿门禁当前仍为 43/43，计划扩展至 49（49 项门禁复跑待并行门禁工作包补齐）；`release_gate.py` 保持 **rc=4（BLOCKED）**。G-P10-1..4 全部保持未达成（索引 `achieved=false`、`evidence_file=null`）；`verified_execution.json` 仍缺失；56 项群组计划测试保持未执行；ADR/DEC 与 LICENSE 决策未签署；公网保持关闭。
+>
+> **边界声明**：`aiweb-headed` 仅是独立桌面窗口夹具展示层，**不是**真实浏览器 / DOM / JS / 布局 / 渲染 / OS 沙箱 / 网络实现，不构成浏览器兼容、安全验收、持久化审计或需求覆盖结论；窗口与视图模型状态仅驻留进程内存、重启即丢失，不解除 §8 的实现禁令。详见 `evidence/execution_2026-12-28_p10_headed_gui.md`。
+>
+> **主工作区最终 HEAD 全量复跑由主会话补充**（含 21 个离线校验器全绿与 43→49 红绿门禁完成后的最终口径）。
+
+---
+
 ## 12. 维护规则
 
 - 任何 WP 状态从“未开始/部分完成”改为“完成”，必须同时提交：可复现测试命令、真实退出码、代码 SHA、环境 digest，并更新 `test_registry.json` 与追踪矩阵。

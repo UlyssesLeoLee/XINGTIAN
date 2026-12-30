@@ -99,6 +99,46 @@ fn red_p14_04_main_menu_order_bounds_and_separators_never_execute() {
         items,
         "builder is deterministic for identical state"
     );
+
+    // 追加：非分隔行 (label, shortcut) 完整固定序列，顺序或快捷键标注被改即失败。
+    let ws_seq = BrowserWorkspace::new(None, None).expect("workspace");
+    let non_sep_pairs = |bar_visible: bool| {
+        build_main_menu_items(&ws_seq, bar_visible)
+            .into_iter()
+            .filter(|it| it.label != "-")
+            .map(|it| (it.label, it.shortcut))
+            .collect::<Vec<_>>()
+    };
+    let expected_on: Vec<(String, String)> = [
+        ("New Tab", "Ctrl+T"),
+        ("Close Tab", "Ctrl+W"),
+        ("History", "Ctrl+H"),
+        ("Bookmarks", "Ctrl+Shift+O"),
+        ("Hide Bookmarks Bar", "Ctrl+Shift+B"),
+        ("Find in Page", "Ctrl+F"),
+        ("Zoom In", "Ctrl++"),
+        ("Zoom Out", "Ctrl+-"),
+        ("Reset Zoom", "Ctrl+0"),
+        ("Hand off to User", ""),
+        ("Take over (User)", ""),
+        ("Release to Agent", ""),
+        ("Local Demo", ""),
+    ]
+    .into_iter()
+    .map(|(l, s)| (l.to_string(), s.to_string()))
+    .collect();
+    assert_eq!(non_sep_pairs(true), expected_on);
+    let expected_off: Vec<(String, String)> = expected_on
+        .iter()
+        .map(|(l, s)| {
+            if l == "Hide Bookmarks Bar" {
+                ("Show Bookmarks Bar".to_string(), s.clone())
+            } else {
+                (l.clone(), s.clone())
+            }
+        })
+        .collect();
+    assert_eq!(non_sep_pairs(false), expected_off);
 }
 
 #[test]

@@ -443,6 +443,57 @@ fn omnibox_layout_scheme_badges_and_buttons() {
             assert_ne!(frames[i], frames[j], "scheme badge pixel diff {i} vs {j}");
         }
     }
+
+    // 追加：Https hint 徽标必须显示醒目拒绝色 "HTTPS"，绝不画成绿色安全锁；旧 url_text 不影响。
+    for url in ["https://127.0.0.1:8443/", "about:home"] {
+        let mut hv = rich_view();
+        hv.scheme_hint = OmniboxSchemeHint::Https;
+        hv.url_text = url.to_string();
+        hv.zoom_percent = 125;
+        hv.omnibox_focused = true;
+        let (hbuf, hov, htexts) = render_toon_chrome(1360, 860, &[], &hv);
+        let badge = htexts
+            .iter()
+            .find(|t| t.text == "HTTPS")
+            .expect("Https hint must emit HTTPS badge text");
+        assert!(
+            badge.color != (118, 232, 170),
+            "HTTPS must not use mint/green safe color"
+        );
+        assert_eq!(
+            badge.color,
+            (255, 247, 224),
+            "HTTPS uses light paper text on red badge"
+        );
+        assert!(!badge.text.contains('🔒') && !badge.text.contains('锁'));
+        // 徽标底色填充为拒绝红 RED=(226,50,40)（缓冲为 BGRA）。
+        let x0 = (hov.omnibox_inner.x - 60).max(0) as usize;
+        let x1 = (hov.omnibox_inner.x - 6).max(0) as usize;
+        let y0 = hov.omnibox_inner.y.max(0) as usize;
+        let y1 = hov.omnibox_inner.bottom().max(0) as usize;
+        let red_px = (y0..y1).any(|y| {
+            (x0..x1).any(|x| {
+                let idx = (y * 1360 + x) * 4;
+                hbuf[idx..idx + 4] == [40, 50, 226, 255]
+            })
+        });
+        assert!(red_px, "HTTPS chip must be filled with red rejection color");
+        let want_zoom = format!("{}%", hv.zoom_percent);
+        assert!(
+            htexts.iter().any(|t| t.text == want_zoom),
+            "zoom percent text {want_zoom} must be drawn"
+        );
+    }
+    // 非 https 输入且 hint=Http 时不应出现 HTTPS 徽标；默认 100% 缩放文本已绘制。
+    let mut iv = rich_view();
+    iv.scheme_hint = OmniboxSchemeHint::Http;
+    iv.url_text = "http://127.0.0.1:8080/".into();
+    let (_, _, itexts) = render_toon_chrome(1360, 860, &[], &iv);
+    assert!(itexts.iter().all(|t| t.text != "HTTPS"));
+    assert!(itexts.iter().any(|t| t.text == "HTTP"));
+    assert!(itexts
+        .iter()
+        .any(|t| t.text == format!("{}%", iv.zoom_percent)));
 }
 
 #[test]
@@ -630,6 +681,23 @@ fn hover_link_bubble_and_toast_texts_and_banner() {
         .all(|t| !t.text.contains("http://127.0.0.1:8080/page")));
     assert!(texts2.iter().all(|t| !t.text.contains("Bookmark added")));
     assert!(texts2.iter().any(|t| t.text.contains("custom banner")));
+
+    // 追加：悬停链接气泡位于视口左下区域（左半屏且下半屏，不横跨右侧）。
+    let bubble = texts
+        .iter()
+        .find(|t| t.text == "http://127.0.0.1:8080/page")
+        .expect("hover link bubble text");
+    assert!(
+        bubble.x < 1360 / 2,
+        "bubble x {} not in left half",
+        bubble.x
+    );
+    assert!(
+        bubble.y > 860 / 2,
+        "bubble y {} not in bottom half",
+        bubble.y
+    );
+    assert!(bubble.clip.x < 1360 / 2 && bubble.clip.right() < 1360);
 }
 
 #[test]

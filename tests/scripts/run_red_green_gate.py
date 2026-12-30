@@ -84,14 +84,24 @@ explicit INFRA_ERROR tag. A mutation is only counted as red when the mutant
 actually fails a test assertion ("test_failed"), and only as green when both
 the baseline and the restored run classify as "ok".
 
-Never mutates the caller's working tree. Output: tests/results/red_green_matrix.json
+Never mutates the caller's working tree. Before running anything, a full
+preflight checks every mutation's target file, non-empty/changed `fixed`
+snippet and exactly-one `fixed` occurrence (after CRLF->LF normalization) in
+the fresh isolated worktree checked out at the caller's current HEAD. Preflight
+errors abort with exit code 2 without modifying any source file or writing the
+matrix. Each mutant is written as UTF-8 bytes and restored byte-for-byte in a
+`finally` block, followed by a green restored run. All mutations are attempted
+and the matrix is written with an auto-generated `note` reflecting the actual
+number of mutations measured. Output: tests/results/red_green_matrix.json
 """
-import json, pathlib, shutil, subprocess, sys, time
+import json, os, pathlib, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-# Works both from the main workspace (F:/XINGTIAN) and from a sibling worktree
-# under F:/XINGTIAN_wt: the isolated mutation worktree is always
-# F:/XINGTIAN_wt/mutation.
+# Cross-platform relative layout: the isolated mutation worktree lives in a
+# sibling "mutation" directory next to the repository root when this checkout
+# is inside a sibling worktree directory (e.g. XINGTIAN_wt/<branch>), or under
+# <parent-of-root>/XINGTIAN_wt/mutation for a main checkout named differently.
+# Each run re-syncs this worktree to the calling repository's current HEAD.
 if ROOT.parent.name == "XINGTIAN_wt":
     WT = ROOT.parent / "mutation"
 else:
@@ -1211,10 +1221,10 @@ MUTATIONS = [
         "test": "bookmarks_api_enforces_dedup_bounds_and_cap",
         "target": "chrome_workspace_regressions",
         "package": "aiweb-ego",
-        "fixed": """        if let Some(pos) = self.bookmarks.iter().position(|b| b.url == url) {
+        "fixed": """        if let Some(pos) = self.bookmarks.iter().position(|b| b.url == canonical) {
             self.remove_bookmark(pos);
             false""",
-        "mutant": """        if let Some(pos) = self.bookmarks.iter().position(|b| b.url == url) {
+        "mutant": """        if let Some(pos) = self.bookmarks.iter().position(|b| b.url == canonical) {
             let _ = pos;
             false""",
     },
@@ -1225,7 +1235,6 @@ MUTATIONS = [
         "target": "chrome_workspace_regressions",
         "package": "aiweb-ego",
         "fixed": """            OmniboxResolution::LocalSearch(query) => {
-                self.last_search_query = query.clone();
                 let search_url = search_url_for_query(&query);
                 let html = render_search_page(self, &query);
                 self.open_generated_page(&search_url, &html, true)
@@ -1417,8 +1426,50 @@ MUTATIONS = [
 ]
 
 
+def read_normalized_source(raw: bytes) -> str:
+    """Decode UTF-8 and normalize CRLF to LF for snippet matching."""
+    return raw.decode("utf-8").replace("\r\n", "\n")
+
+
+def preflight_mutations(wt: pathlib.Path, mutations) -> list[str]:
+    """Pure read-only preflight over `mutations` against worktree `wt`.
+
+    Returns a list of human-readable error strings (empty list means OK).
+    Checks that every target file exists and is a file, `fixed` is non-empty and
+    differs from `mutant`, and `fixed` occurs EXACTLY ONCE in the LF-normalized
+    UTF-8 file content (matching how main() replaces it).
+    """
+    errors = []
+    for idx, m in enumerate(mutations, 1):
+        label = f"#{idx} ({m.get('defect', '<no defect>')})"
+        rel_file = m.get("file", "")
+        path = wt / rel_file
+        if not path.is_file():
+            errors.append(f"{label}: file missing or not a regular file: {rel_file}")
+            continue
+        fixed = m.get("fixed", "")
+        mutant = m.get("mutant", "")
+        if not fixed:
+            errors.append(f"{label}: 'fixed' snippet is empty")
+        if fixed == mutant:
+            errors.append(f"{label}: 'fixed' and 'mutant' snippets are identical")
+        try:
+            text = read_normalized_source(path.read_bytes())
+        except (OSError, UnicodeDecodeError) as exc:
+            errors.append(f"{label}: cannot read {rel_file} as UTF-8: {exc}")
+            continue
+        fixed_norm = fixed.replace("\r\n", "\n")
+        if fixed_norm:
+            count = text.count(fixed_norm)
+            if count != 1:
+                errors.append(
+                    f"{label}: 'fixed' snippet must occur exactly once in {rel_file} "
+                    f"(found {count})"
+                )
+    return errors
+
+
 def run_test(test, target=TEST, package="aiweb-core", unit_bin=False):
-    import os
     env = dict(os.environ)
     env.update(ENV)
     kind = "--bin" if unit_bin else "--test"
@@ -1455,103 +1506,181 @@ def run_test_classified(test, target=TEST, package="aiweb-core", attempts=4, del
     return rc, "infra_error", output, attempts
 
 
+def _registered_worktrees(repo_root: pathlib.Path) -> list[pathlib.Path]:
+    p = subprocess.run(["git", "worktree", "list", "--porcelain"],
+                       cwd=repo_root, capture_output=True, text=True, check=True)
+    out = []
+    for line in p.stdout.splitlines():
+        if line.startswith("worktree "):
+            out.append(pathlib.Path(line[len("worktree "):].strip()).resolve())
+    return out
+
+
+def sync_isolated_worktree(repo_root: pathlib.Path = ROOT, wt: pathlib.Path = WT) -> None:
+    """Re-create the isolated mutation worktree at repo_root's current HEAD."""
+    wt_resolved = wt.resolve()
+    registered = _registered_worktrees(repo_root)
+    if wt_resolved in registered or os.path.normcase(str(wt_resolved)) in {
+            os.path.normcase(str(p)) for p in registered}:
+        subprocess.run(["git", "worktree", "remove", "--force", str(wt)],
+                       cwd=repo_root, capture_output=True, text=True, check=True)
+    subprocess.run(["git", "worktree", "prune"],
+                   cwd=repo_root, capture_output=True, text=True, check=True)
+    # Delete stale temporary branch if left over from an earlier run.
+    subprocess.run(["git", "branch", "-D", "wp-redgreen-audit"],
+                   cwd=repo_root, capture_output=True, text=True)
+    subprocess.run(["git", "worktree", "add", "-b", "wp-redgreen-audit",
+                    str(wt), "HEAD"], cwd=repo_root, check=True,
+                   capture_output=True, text=True)
+
+
+def run_one_mutation(m):
+    """Run green -> red -> byte-exact restore -> green restored for one mutation."""
+    test_target = m.get("target", TEST)
+    package = m.get("package", "aiweb-core")
+    unit_bin = m.get("bin", False)
+    path = WT / m["file"]
+    raw_bytes = path.read_bytes()
+    text = read_normalized_source(raw_bytes)
+    fixed_norm = m["fixed"].replace("\r\n", "\n")
+    mutant_norm = m["mutant"].replace("\r\n", "\n")
+    if text.count(fixed_norm) != 1:
+        raise RuntimeError(f"fixed snippet count != 1 for {m['defect']}")
+    mutated = text.replace(fixed_norm, mutant_norm, 1)
+
+    # GREEN baseline (fix present)
+    green_rc, green_kind, green_out, green_n = run_test_classified(
+        m["test"], test_target, package, unit_bin=unit_bin)
+    # RED (fix reverted); raw bytes are always restored in finally.
+    try:
+        path.write_bytes(mutated.encode("utf-8"))
+        red_rc, red_kind, red_out, red_n = run_test_classified(
+            m["test"], test_target, package, unit_bin=unit_bin)
+    finally:
+        path.write_bytes(raw_bytes)
+    # GREEN restored (only run after original bytes are back on disk)
+    restored_rc, restored_kind, restored_out, restored_n = run_test_classified(
+        m["test"], test_target, package, unit_bin=unit_bin)
+
+    # Red must be a real test assertion failure; infra errors never count.
+    red_ok = red_kind == "test_failed"
+    green_ok = green_kind == "ok" and restored_kind == "ok"
+    ok = red_ok and green_ok
+    entry = {
+        "defect": m["defect"],
+        "guard_test": m["test"],
+        "test_target": test_target,
+        "package": package,
+        "cargo_mode": "--bin" if unit_bin else "--test",
+        "green_baseline_rc": green_rc,
+        "red_mutant_rc": red_rc,
+        "green_restored_rc": restored_rc,
+        "red": red_ok,
+        "green": green_ok,
+        "passed": ok,
+        "red_classification": red_kind,
+        "green_baseline_classification": green_kind,
+        "green_restored_classification": restored_kind,
+        "attempts": {
+            "green_baseline": green_n,
+            "red": red_n,
+            "green_restored": restored_n,
+        },
+    }
+    logs = []
+    for step_name, step_rc, step_kind, step_out, step_n in (
+        ("green_baseline", green_rc, green_kind, green_out, green_n),
+        ("red", red_rc, red_kind, red_out, red_n),
+        ("green_restored", restored_rc, restored_kind, restored_out, restored_n),
+    ):
+        if step_kind == "infra_error":
+            tail = (step_out or "").splitlines()[-20:]
+            logs.append(f"  INFRA_ERROR [{step_name}]: rc={step_rc} after "
+                        f"{step_n} attempt(s); last {len(tail)} line(s) of cargo output:")
+            logs.extend(f"    | {line}" for line in tail)
+    if not red_ok:
+        if red_kind == "infra_error":
+            logs.append("  INFRA_ERROR: red step never produced a test failure; "
+                        "mutation is NOT counted as red")
+        else:
+            logs.append("  WARNING: mutation did NOT turn test red — guard may be vacuous")
+    return entry, ok, logs
+
+
 def main():
-    if not WT.exists():
-        # Remove a stale branch from an earlier aborted run, if present.
-        subprocess.run(["git", "branch", "-D", "wp-redgreen-audit"],
-                       cwd=ROOT, capture_output=True, text=True)
-        subprocess.run(["git", "worktree", "add", "-b", "wp-redgreen-audit",
-                        str(WT), "HEAD"], cwd=ROOT, check=True,
-                       capture_output=True, text=True)
+    try:
+        sync_isolated_worktree(ROOT, WT)
+    except subprocess.CalledProcessError as exc:
+        print(f"ERROR: failed to sync isolated worktree {WT} to HEAD: {exc}", file=sys.stderr)
+        if getattr(exc, "stderr", None):
+            print(exc.stderr, file=sys.stderr)
+        return 2
+
+    # Full preflight BEFORE running any test, writing any source, or touching matrix.
+    errors = preflight_mutations(WT, MUTATIONS)
+    if errors:
+        print(f"ERROR: red-green gate preflight failed with {len(errors)} error(s); "
+              f"no tests run, no sources modified, matrix NOT written:", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 2
 
     results = []
     all_ok = True
     for m in MUTATIONS:
-        test_target = m.get("target", TEST)
-        package = m.get("package", "aiweb-core")
-        unit_bin = m.get("bin", False)
-        path = WT / m["file"]
-        original = path.read_text(encoding="utf8")
-        if m["fixed"] not in original:
-            print(f"ERROR: fixed snippet not found for {m['defect']}")
+        try:
+            entry, ok, logs = run_one_mutation(m)
+        except Exception as exc:
+            # Keep going through the rest of the list; never lose prior results.
             all_ok = False
-            break
-        mutated = original.replace(m["fixed"], m["mutant"], 1)
-
-        # GREEN baseline (fix present)
-        green_rc, green_kind, green_out, green_n = run_test_classified(
-            m["test"], test_target, package, unit_bin=unit_bin)
-        # RED (fix reverted)
-        path.write_text(mutated, encoding="utf8")
-        red_rc, red_kind, red_out, red_n = run_test_classified(
-            m["test"], test_target, package, unit_bin=unit_bin)
-        # Restore
-        path.write_text(original, encoding="utf8")
-        restored_rc, restored_kind, restored_out, restored_n = run_test_classified(
-            m["test"], test_target, package, unit_bin=unit_bin)
-
-        # Red must be a real test assertion failure; infra errors never count.
-        red_ok = red_kind == "test_failed"
-        green_ok = green_kind == "ok" and restored_kind == "ok"
-        ok = red_ok and green_ok
+            results.append({
+                "defect": m.get("defect", "<unknown>"),
+                "guard_test": m.get("test", ""),
+                "test_target": m.get("target", TEST),
+                "package": m.get("package", "aiweb-core"),
+                "cargo_mode": "--bin" if m.get("bin", False) else "--test",
+                "green_baseline_rc": -1,
+                "red_mutant_rc": -1,
+                "green_restored_rc": -1,
+                "red": False,
+                "green": False,
+                "passed": False,
+                "red_classification": "infra_error",
+                "green_baseline_classification": "infra_error",
+                "green_restored_classification": "infra_error",
+                "attempts": {"green_baseline": 0, "red": 0, "green_restored": 0},
+            })
+            print(f"[FAIL] {m.get('defect')}: unexpected error: {exc}")
+            continue
         all_ok = all_ok and ok
-        results.append({
-            "defect": m["defect"],
-            "guard_test": m["test"],
-            "test_target": test_target,
-            "package": package,
-            "cargo_mode": "--bin" if unit_bin else "--test",
-            "green_baseline_rc": green_rc,
-            "red_mutant_rc": red_rc,
-            "green_restored_rc": restored_rc,
-            "red": red_ok,
-            "green": green_ok,
-            "passed": ok,
-            "red_classification": red_kind,
-            "green_baseline_classification": green_kind,
-            "green_restored_classification": restored_kind,
-            "attempts": {
-                "green_baseline": green_n,
-                "red": red_n,
-                "green_restored": restored_n,
-            },
-        })
-        print(f"[{'PASS' if ok else 'FAIL'}] {m['defect']}: package={package} target={test_target} "
-              f"red={red_ok} (rc={red_rc}, {red_kind}, attempts={red_n}) "
-              f"green={green_ok} (rc={green_rc}/{restored_rc}, "
-              f"{green_kind}/{restored_kind}, "
-              f"attempts={green_n}/{restored_n})")
-        for step_name, step_rc, step_kind, step_out, step_n in (
-            ("green_baseline", green_rc, green_kind, green_out, green_n),
-            ("red", red_rc, red_kind, red_out, red_n),
-            ("green_restored", restored_rc, restored_kind, restored_out, restored_n),
-        ):
-            if step_kind == "infra_error":
-                tail = (step_out or "").splitlines()[-20:]
-                print(f"  INFRA_ERROR [{step_name}]: rc={step_rc} after "
-                      f"{step_n} attempt(s); last {len(tail)} line(s) of cargo output:")
-                for line in tail:
-                    print(f"    | {line}")
-        if not red_ok:
-            if red_kind == "infra_error":
-                print("  INFRA_ERROR: red step never produced a test failure; "
-                      "mutation is NOT counted as red")
-            else:
-                print("  WARNING: mutation did NOT turn test red — guard may be vacuous")
+        results.append(entry)
+        print(f"[{'PASS' if ok else 'FAIL'}] {m['defect']}: package={entry['package']} "
+              f"target={entry['test_target']} "
+              f"red={entry['red']} (rc={entry['red_mutant_rc']}, {entry['red_classification']}, "
+              f"attempts={entry['attempts']['red']}) "
+              f"green={entry['green']} (rc={entry['green_baseline_rc']}/{entry['green_restored_rc']}, "
+              f"{entry['green_baseline_classification']}/{entry['green_restored_classification']}, "
+              f"attempts={entry['attempts']['green_baseline']}/{entry['attempts']['green_restored']})")
+        for line in logs:
+            print(line)
 
+    matrix_all_ok = bool(all_ok and len(results) == len(MUTATIONS))
     matrix = {
         "document_id": "AIPWE-REDGREEN-001",
         "date": "2026-12-19",
         "method": "mutation testing in isolated worktree; revert fix => red, restore fix => green",
         "classification": "red requires test_failed assertion failure; build/link/infra errors are retried and never counted as red or green",
         "mutations": results,
-        "all_passed": all_ok,
-        "note": "fixture-level only; not browser/sandbox/security evidence",
+        "all_passed": matrix_all_ok,
+        "note": "fixture-level only; not browser/sandbox/security evidence"
+                + f"; generated end-to-end by run_red_green_gate.py over {len(MUTATIONS)} mutations "
+                  "in isolated worktree at current HEAD (all entries measured by run_test_classified "
+                  "in this run; no manual JSON edits)",
     }
     out = ROOT / "tests/results/red_green_matrix.json"
     out.write_text(json.dumps(matrix, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
     print(f"\nMatrix written to {out.relative_to(ROOT)}")
-    return 0 if all_ok else 1
+    return 0 if matrix_all_ok else 1
 
 
 if __name__ == "__main__":

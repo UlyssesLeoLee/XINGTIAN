@@ -213,6 +213,145 @@ def parse_frontmatter(text):
     return fm
 
 
+_CHAR_LIT_RE = re.compile(
+    r"'(?:\\(?:[nrt\\'\"0]|x[0-9A-Fa-f]{2}|u\{[0-9A-Fa-f_]{1,6}\})|[^'\\\n\r])'"
+)
+
+
+def strip_rust_comments_and_strings(src: str) -> str:
+    """Replace Rust comments and string/char literals with spaces.
+
+    Preserves newlines and character positions so line numbers and structure
+    stay intact. Handles `//` line comments, nestable `/* ... */` block comments,
+    normal `"..."` strings (with backslash escapes), raw strings `r"..."` /
+    `r#"..."#` (arbitrary `#` count), byte strings `b"..."` / `br#"..."#`, and
+    char literals (`'.'`, `'\\n'`, `'\\u{1F600}'`, `b'x'`). Lifetimes such as
+    `'a` are NOT treated as char literals (only exact char-literal shapes match).
+    """
+    out = list(src)
+    n = len(src)
+
+    def blank(start, end):
+        for k in range(start, min(end, n)):
+            if out[k] != "\n":
+                out[k] = " "
+
+    def prev_is_ident(idx):
+        return idx > 0 and (src[idx - 1].isalnum() or src[idx - 1] == "_")
+
+    i = 0
+    while i < n:
+        ch = src[i]
+        if src.startswith("//", i):
+            end = src.find("\n", i + 2)
+            end = n if end == -1 else end
+            blank(i, end)
+            i = end
+            continue
+        if src.startswith("/*", i):
+            depth = 1
+            j = i + 2
+            while j < n and depth > 0:
+                if src.startswith("/*", j):
+                    depth += 1
+                    j += 2
+                elif src.startswith("*/", j):
+                    depth -= 1
+                    j += 2
+                else:
+                    j += 1
+            blank(i, j)
+            i = j
+            continue
+        if ch == '"':
+            j = i + 1
+            while j < n:
+                if src[j] == "\\":
+                    j += 2
+                    continue
+                if src[j] == '"':
+                    j += 1
+                    break
+                j += 1
+            blank(i, j)
+            i = min(j, n)
+            continue
+        if not prev_is_ident(i):
+            if src.startswith('b"', i):
+                j = i + 2
+                while j < n:
+                    if src[j] == "\\":
+                        j += 2
+                        continue
+                    if src[j] == '"':
+                        j += 1
+                        break
+                    j += 1
+                blank(i, j)
+                i = min(j, n)
+                continue
+            r_pos = None
+            if ch == "r":
+                r_pos = i
+            elif ch == "b" and src.startswith("br", i):
+                r_pos = i + 1
+            if r_pos is not None:
+                k = r_pos + 1
+                hashes = 0
+                while k < n and src[k] == "#":
+                    hashes += 1
+                    k += 1
+                if k < n and src[k] == '"':
+                    term = '"' + "#" * hashes
+                    end_pos = src.find(term, k + 1)
+                    j = n if end_pos == -1 else end_pos + len(term)
+                    blank(i, j)
+                    i = j
+                    continue
+            if src.startswith("b'", i):
+                m = _CHAR_LIT_RE.match(src, i + 1)
+                if m:
+                    blank(i, m.end())
+                    i = m.end()
+                    continue
+        if ch == "'":
+            m = _CHAR_LIT_RE.match(src, i)
+            if m:
+                blank(i, m.end())
+                i = m.end()
+                continue
+        i += 1
+    return "".join(out)
+
+
+def effective_sh_python_calls(text: str) -> list[str]:
+    """Extract non-comment `python3 tests/scripts/validate_*.py` call paths."""
+    calls = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        code_part = line.split(" #", 1)[0]
+        m = re.search(r"\bpython3\s+(tests/scripts/validate_[A-Za-z0-9_]*\.py)\b", code_part)
+        if m:
+            calls.append(m.group(1))
+    return calls
+
+
+def effective_ps1_python_calls(text: str) -> list[str]:
+    """Extract non-comment `python tests/scripts/validate_*.py` call paths."""
+    calls = []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        code_part = line.split(" #", 1)[0]
+        m = re.search(r"\bpython\s+(tests/scripts/validate_[A-Za-z0-9_]*\.py)\b", code_part)
+        if m:
+            calls.append(m.group(1))
+    return calls
+
+
 def main():
     if len(GUARDS) != 24 or len({g[2] for g in GUARDS}) != 24 or len({g[4] for g in GUARDS}) != 24:
         fail("internal pinned GUARDS mapping must contain 24 unique scenario ids and 24 unique test fns")
@@ -321,28 +460,42 @@ def main():
     guard_files = tuple(dict.fromkeys(f for _, _, f in [(m, n, gf) for m, n, gf in MODULE_ORDER]))
     all_guard_file_fns = set()
     for gf in guard_files:
-        src = read_text(ROOT / gf, f"guard file {gf}")
+        src = strip_rust_comments_and_strings(read_text(ROOT / gf, f"guard file {gf}"))
         all_guard_file_fns.update(re.findall(r"\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(", src))
     leaked = sorted(outside_bt & all_guard_file_fns)
     if leaked:
         fail(f"guard file function names must only be backticked inside the 24 scenario rows, leaked outside: {leaked}")
 
     # Strict on-disk resolution in BOTH default and --require-guards mode; no PENDING pass.
-    src_cache = {gf: read_text(ROOT / gf, f"guard file {gf}") for gf in guard_files}
+    # Comments and string/char literals are stripped first so fake `fn name(` text
+    # inside them can never satisfy or inflate the guard declaration count.
+    src_cache = {
+        gf: strip_rust_comments_and_strings(read_text(ROOT / gf, f"guard file {gf}"))
+        for gf in guard_files
+    }
     for _, _, sid, gf, fn in GUARDS:
         pattern = r"\bfn\s+" + re.escape(fn) + r"\s*\("
         count = len(re.findall(pattern, src_cache[gf]))
         if count != 1:
             fail(f"{sid}: expected exactly one 'fn {fn}(' in {gf}, found {count}")
 
-    # run_all.sh / run_all.ps1 sync.
+    # run_all.sh / run_all.ps1 sync (non-comment effective execution lines only).
     run_all_sh = read_text(RUN_ALL_SH, "tests/scripts/run_all.sh")
     run_all_ps1 = read_text(RUN_ALL_PS1, "tests/scripts/run_all.ps1")
+    sh_calls = effective_sh_python_calls(run_all_sh)
+    ps1_calls = effective_ps1_python_calls(run_all_ps1)
+    if len(sh_calls) != 27:
+        fail(f"run_all.sh must have exactly 27 effective python3 validate_*.py lines, found {len(sh_calls)}")
+    if len(ps1_calls) != 27:
+        fail(f"run_all.ps1 must have exactly 27 effective python validate_*.py lines, found {len(ps1_calls)}")
+    if sh_calls != ps1_calls:
+        fail(f"run_all.sh and run_all.ps1 validator call order mismatch: sh={sh_calls} ps1={ps1_calls}")
     for name in ("validate_wbs_phase14.py", "validate_sec_catalog_v111.py"):
-        if name not in run_all_sh:
-            fail(f"tests/scripts/run_all.sh does not invoke {name}")
-        if name not in run_all_ps1:
-            fail(f"tests/scripts/run_all.ps1 does not invoke {name}")
+        rel_script = f"tests/scripts/{name}"
+        if rel_script not in sh_calls:
+            fail(f"tests/scripts/run_all.sh does not invoke {name} on an effective python3 line")
+        if rel_script not in ps1_calls:
+            fail(f"tests/scripts/run_all.ps1 does not invoke {name} on an effective python line")
 
     # Governance state checks.
     if VERIFIED_EXECUTION.exists():

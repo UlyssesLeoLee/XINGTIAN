@@ -119,7 +119,7 @@
     },
     {
       "id": "P13-05",
-      "name": "SEC v1.10、红绿门禁 60→68 与多页演示站点",
+      "name": "SEC v1.10、红绿门禁 60→72 与多页演示站点",
       "track": "GOVERNANCE",
       "parent_wps": [
         "WP-7.01",
@@ -151,7 +151,7 @@
         "WP-8.03"
       ],
       "scope": "planning_only",
-      "status": "planned",
+      "status": "delivery_synced",
       "blocking_decisions": [
         "DEC-12",
         "DEC-03"
@@ -182,7 +182,7 @@
     },
     {
       "id": "G-P13-3",
-      "name": "离线校验器、红绿门禁 60→68 与交付文档/MANIFEST 同步",
+      "name": "离线校验器、红绿门禁 60→72 与交付文档/MANIFEST 同步",
       "achieved": false,
       "evidence_file": null
     },
@@ -194,5 +194,5 @@
     }
   ],
   "notes": "P13 delivers a native std-only HTML DOM/CSS-subset/layout/BGRA software-rasterizer subset and a loopback-HTTP + file:// + about: loader in crates/aiweb-core, and aiweb-ego links aiweb-core for 3D-assisted browsing. Public internet stays disabled by default (EgressPolicy::LoopbackOnly, 公网保持关闭); https:// is refused because pure std has no TLS (never downgraded to plaintext); no JavaScript, no WebSocket, no disk cookie persistence, no OS sandbox, not Chromium/WebKit/Gecko compatible and not ego(lite) parity. Cookies, sessions and snapshots live in process memory, are lost on restart and are NOT durable audit evidence. The 56 group/adversarial planned cases stay 未执行 in test_registry.json; verified_execution.json remains absent and release_gate.py stays rc=4 (BLOCKED). All ADR/DEC remain DRAFT_PENDING_SIGNATURE with blank signature lines; the LICENSE (MIT text) vs Cargo.toml (MIT OR Apache-2.0) mismatch stays pending owner decision and is not modified by the agent.",
-  "integration_note": "Branch wp-p13-03-wbs-sec in worktree F:/XINGTIAN_wt/p13-03-wbs-sec delivers docs/WBS_Phase13_v1.0.md (AIPWE-WBS-P13-001 v1.0.0 DRAFT_PENDING_SIGNATURE), this index, tests/scripts/validate_wbs_phase13.py, docs/design/SEC_Negative_Catalog_v1.10.md (AIPWE-SEC-CAT-011 v1.10.0, 4 sections / 24 scenarios / 24 red_p13 guards, FIXTURE_COVERAGE_MAP_NOT_SECURITY_ACCEPTANCE), tests/scripts/validate_sec_catalog_v110.py (v1.0..v1.9 whole-file SHA-256 pinned, PENDING mode before guard files merge, --require-guards strict), run_all.sh / run_all.ps1 validator lines, and the four-page native browser fixture site under tests/fixtures/browser_site/. P12 was a review-fix round and has no separate WBS phase document; predecessor_document references AIPWE-WBS-P11-001 v1.0. G-P13-1..G-P13-4 all remain achieved=false with evidence_file=null."
+  "integration_note": "P13 code, governance catalog, demo site, 3D UI and visual polish were implemented across parallel worktrees/branches and merged into dev with --no-ff (final code merge fb18a05, tree identical to b0311da). The P13-06 documentation/evidence sync runs on branch wp-p13-docs-evidence in worktree F:/XINGTIAN_wt/p13-08-docs (README.md, README.zh-CN.md, docs/WBS_v1.0.md §11.9, evidence/execution_2026-12-29_p13_native_browser.md and this WBS/index), with P13-06 status=delivery_synced and scope=planning_only. All 24 SEC v1.10 guard functions (plus the 24 SEC v1.9 P11 guards) are present on disk and pass validate_sec_catalog_v110.py / validate_sec_catalog_v19.py with --require-guards; P13 red-green mutations now total 72 (#61..#68 native core + #69..#72 3D UI, after the intermediate 60->68 step). run_all.sh and run_all.ps1 invoke 25 offline validators. MANIFEST.sha256 is left untouched by the sync branch and recalibrated by the main session after merge. G-P13-1..G-P13-4 remain with achieved=false and evidence_file=null (not because guard files are pending, but because verified_execution.json is absent, release_gate.py stays rc=4 BLOCKED, and subset fixture tests / GUI smoke do not constitute sandbox evidence, security acceptance or gate sign-off). The 56 planned tests stay 未执行, public internet stays closed, and ADR/DEC and LICENSE decisions remain unsigned/pending owner decision."
 }

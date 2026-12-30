@@ -1,6 +1,6 @@
 {
   "document_id": "AIPWE-REDGREEN-001",
-  "date": "2026-12-19",
+  "date": "2026-12-29",
   "method": "mutation testing in isolated worktree; revert fix => red, restore fix => green",
   "classification": "red requires test_failed assertion failure; build/link/infra errors are retried and never counted as red or green",
   "mutations": [
@@ -441,7 +441,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },
@@ -504,7 +504,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 2
       }
     },
@@ -588,7 +588,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },
@@ -631,7 +631,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -651,8 +651,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -672,8 +672,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -693,8 +693,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -714,8 +714,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -735,7 +735,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 2
       }
     },
@@ -756,8 +756,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -777,7 +777,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 1
       }
     },
@@ -861,7 +861,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 1
       }
     },
@@ -1029,7 +1029,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 1
       }
     },
@@ -1239,7 +1239,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },
@@ -1261,10 +1261,262 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
+        "green_restored": 2
+      }
+    },
+    {
+      "defect": "P13-01 relative dot-dot path normalization removed",
+      "guard_test": "red_p13_url_relative_resolution_and_schemes",
+      "test_target": "url_http_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P13-01 https refusal bypassed",
+      "guard_test": "red_p13_https_refused_without_plaintext_downgrade",
+      "test_target": "url_http_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P13-01 http content-length body cap bypassed",
+      "guard_test": "red_p13_http_body_cap_cookie_jar_and_file_loader",
+      "test_target": "url_http_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P13-02 html void element pushed onto open stack",
+      "guard_test": "red_p13_html_dom_entities_attributes_and_void",
+      "test_target": "html_css_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P13-03 css specificity tuple order reversed",
+      "guard_test": "red_p13_css_specificity_descendant_and_source_order",
+      "test_target": "html_css_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P13-04 layout display none subtree not skipped",
+      "guard_test": "red_p13_layout_display_none_and_overflow_wrapping",
+      "test_target": "browser_kernel_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P13-04 browser snapshot generation staleness check removed",
+      "guard_test": "red_p13_browser_navigate_history_and_generation_ref_invalidation",
+      "test_target": "browser_kernel_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P13-04 browser agent_navigate epoch fencing bypassed",
+      "guard_test": "red_p13_browser_failed_fetch_keeps_page_and_user_control_blocks_agent_epoch",
+      "test_target": "browser_kernel_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P13-05 workspace pin generation staleness check removed",
+      "guard_test": "red_p13_ego_3d_snapshot_pins_come_from_live_dom_and_activate_links",
+      "test_target": "ego_browser_3d_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P13-05 3D page quad click UV mapping removed",
+      "guard_test": "red_p13_ego_3d_viewport_maps_click_to_page_hit_test_and_navigation",
+      "test_target": "ego_browser_3d_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 2,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P13-05 3D Back dock action replaced with Home navigation",
+      "guard_test": "red_p13_ego_control_actions_nav_back_forward_reload_url_and_policy",
+      "test_target": "ego_browser_3d_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P13-05 workspace agent_open_url bypasses handoff epoch fencing",
+      "guard_test": "red_p13_ego_user_control_state_blocks_agent_actions_in_3d_console",
+      "test_target": "ego_browser_3d_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 2,
+        "red": 2,
         "green_restored": 1
       }
     }
   ],
   "all_passed": true,
-  "note": "fixture-level only; not browser/sandbox/security evidence"
+  "note": "fixture-level only; not browser/sandbox/security evidence. Provenance: full 72-mutation gate run on commit 6b97c99 (all red rc=101 test_failed, green rc=0 ok); mutations #69..#72 were additionally re-measured on polished code merge commit fb18a05 in isolated worktree F:/XINGTIAN_wt/p13-rg-recheck with independent CARGO_TARGET_DIR, and entries #69..#72 record those fb18a05 measurements (red rc=101 test_failed, green rc=0 ok). Mutated files for #1..#68 are unchanged between 6b97c99 and fb18a05."
 }

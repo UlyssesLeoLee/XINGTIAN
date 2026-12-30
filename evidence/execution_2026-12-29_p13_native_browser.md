@@ -1,6 +1,6 @@
 # P13 原生网页内核子集与美式卡通真 3D 浏览辅助交付证据（2026-12-29）
 
-> 本文件记录 P13 真实交付、代码集成、实机 GUI 冒烟与本交付同步分支的实际校验事实；未在本分支执行的项目（全量 `cargo test`/`clippy`、72 项全量红绿门禁、`run_all.sh` 全量复跑、`release_gate.py`）均如实说明由主会话在合并后独立复跑并填入最终验证块，不伪造数字、不提前宣称门槛达成或安全验收。
+> 本文件记录 P13 真实交付、代码集成、实机 GUI 冒烟、红绿门禁与交付同步的全部事实。文档子分支先行写入子分支内可独立完成的离线校验结果，随后合并回 `dev`（文档合并提交 `063e29b`），由主会话在主工作区完成全量 `cargo fmt`/`clippy`/`cargo test`、72 项红绿门禁核对、`run_all.sh`、`--require-guards`、`release_gate.py` 与 `MANIFEST.sha256` 最终复跑并写入 §9.2–§9.3 实测结果；不伪造数字、不提前宣称门槛达成或安全验收。
 
 ## 1. 概览、用户需求与交付基线
 
@@ -8,7 +8,7 @@
 - **为什么 P11 的纯夹具 Ego 不够**：P11 交付的 `aiweb-ego`（见 `evidence/execution_2026-12-29_p11_ego_cartoon3d.md`）只是 `ego(lite)` 公开语义的进程内确定性**夹具参照**——Space 隔离、Snapshot 临时引用与交接 epoch 仅作用于内存中的模拟状态，**不实现真实 URL/HTTP 加载、HTML DOM、CSS 层叠、布局、页面像素光栅化或网页链接点击导航**，明确声明不加载网页、不依赖 `aiweb-core`（其 3D 画面是四个卡通立方体而非真实网页）。因此它无法回答“在自有内核上打开一个网页并用 3D 界面辅助浏览”的需求。P13 在保留 P11 夹具模块与 `--probe` 契约不变的前提下，补齐了纯 std 受限原生内核与驱动该内核的 3D 浏览工作区。
 - **交付基线与代码合并**：P13 代码最终合并进 `dev` 的 `--no-ff` 合并提交为 **`fb18a05`**（代码树与视觉打磨提交 **`b0311da`** 完全一致）。本交付同步工作在独立 worktree `F:/XINGTIAN_wt/p13-08-docs`（分支 `wp-p13-docs-evidence`，起点提交 `b0311da`）内完成，仅修改文档与 P13 阶段 WBS/索引，不触碰 Rust 源码、`Cargo.toml`/`Cargo.lock`、`LICENSE`、ADR/DEC、`test_registry.json`、红绿矩阵、`MANIFEST.sha256`、门禁脚本或任何 SEC v1.0..v1.9 目录/校验器。
 - **工具链与供应链事实**：纯 Rust `std`、零第三方 crate；`Cargo.lock` 恰有 **5 个**工作区包（`aiweb-console`、`aiweb-core`、`aiweb-ego`、`aiweb-headed`、`aiwebctl`）且无任何 `source` 字段；`apps/aiweb-ego/Cargo.toml` 使用标准段声明 `aiweb-core = { path = "../../crates/aiweb-core" }`（此前某代理使用混淆 TOML 写法的尝试已被拒绝并在 `35ed240` 修正为标准写法）。
-- **本同步分支刻意未执行的重型命令**：按并行任务边界，本分支**未运行** `tests/scripts/run_red_green_gate.py`（另一 worktree 正在后台运行全量门禁，本分支绝不触碰 `F:/XINGTIAN_wt/mutation` 与 `F:/XINGTIAN/.mutation_target`），未运行全量 `cargo test`/`clippy` 或 `release_gate.py`。本分支只执行纯 stdlib 离线校验器（实测退出码见 §9）。
+- **重型命令执行位置说明**：为避免并发干扰，文档子分支内只运行纯 stdlib 离线校验器（§9.1）；全量 72 项红绿门禁在隔离 worktree `F:/XINGTIAN_wt/mutation`（`CARGO_TARGET_DIR` 独立）对 `6b97c99` 完整运行并返回 rc=0（72/72 PASS），#69..#72 另在 `F:/XINGTIAN_wt/p13-rg-recheck`（独立 `CARGO_TARGET_DIR`）对最终代码合并 `fb18a05` 复测 4/4 PASS；全量 `cargo fmt`/`clippy`/`cargo test`、`run_all.sh` 与 `release_gate.py` 由主会话在合并后的主工作区独立复跑（实测结果见 §9.3）。
 
 ## 2. 治理红线（全程未违背）
 
@@ -18,7 +18,7 @@
 4. **不越界宣称**：不声称 Chromium/WebKit/Gecko 兼容、完整 HTML5/CSS3 规范符合性、ego(lite) 功能对等（parity）或协议兼容、OS 沙箱、安全验收或持久化审计证据（`NOT durable audit evidence`）。SEC v1.10 状态为 `FIXTURE_COVERAGE_MAP_NOT_SECURITY_ACCEPTANCE`。
 5. **门槛与计划测试不动**：`G-P13-1`..`G-P13-4` 在索引中全部保持 `achieved: false`、`evidence_file: null`；`tests/results/test_registry.json` 中 **56 项**群组/对抗计划测试全部保持 `未执行`（该文件未改动）；`tests/results/verified_execution.json` 保持缺失（未创建）；`release_gate.py` 保持 **rc=4（BLOCKED）**。
 6. **签署与授权红线**：所有 ADR/DEC 保持 `DRAFT_PENDING_SIGNATURE` 且签名行留空；`LICENSE`（MIT 文本）与 `Cargo.toml`（`MIT OR Apache-2.0`）授权字段不一致问题保持原样，留待所有者决策，代理不修改、不代签。
-7. **MANIFEST 处理边界**：按本工作包硬性边界，本分支**不修改 `MANIFEST.sha256`**（README 改动引起的哈希漂移由主会话在合并及最终复跑后统一重算，详见 §9）。
+7. **MANIFEST 处理边界**：文档子分支内未改动 `MANIFEST.sha256`；合并后由主会话统一重算 5 项漂移条目并验证最终 HEAD 42/42 与 git blob 一致（详见 §9.2）。
 
 ## 3. 架构与模块清单
 
@@ -55,7 +55,7 @@
 | 内核红绿扩展 | P13-05（红绿 #61..#68） | `wp-p13-06-redgreen`，原提交 `ceba9a4`（rebase 后 `439aa1c`） | `17e98be` | `run_red_green_gate.py` 新增内核变异 #61..#68 |
 | 3D 界面红绿扩展 | P13-05（红绿 #69..#72） | 主会话追加提交 `6b97c99` | `6b97c99`（随后续链进入 `dev`） | 新增 3D 工作区/映射/dock/交接围栏变异 #69..#72，红绿计划总数达 **72** |
 | 3D 视觉打磨（行文 P13-07） | 属 P13-04 后续打磨（阶段 WBS 正式编号仍为 6 个工作包 `P13-01`..`P13-06`，不新增 `P13-07` WP ID） | `wp-p13-07-3d-visual-polish`，提交 `b0311da` | `fb18a05`（`dev` 最终代码合并） | 放大 3D 页面（`PAGE_W=7.4`、`PAGE_H=4.8`、`PAGE_CY=0.30`，配合 `FOCAL_SCALE=1.45`、`CAMERA_DIST=11.0` 使 dock 与页面 AABB 间距清晰且 dock 完整入画）、可见链接高亮/引线/菱形与 `@N` 角标防堆叠、两张实机截图与 GUI 冒烟日志 |
-| 文档与证据同步 | P13-06 | `wp-p13-docs-evidence`（worktree `F:/XINGTIAN_wt/p13-08-docs`） | 待主会话合并 | 双语 README、主 WBS §11.9、阶段 WBS/索引（P13-06 `delivery_synced`）、本证据文档 |
+| 文档与证据同步 | P13-06 | `wp-p13-docs-evidence`（worktree `F:/XINGTIAN_wt/p13-08-docs`） | `063e29b` | 双语 README、主 WBS §11.9、阶段 WBS/索引（P13-06 `delivery_synced`）、本证据文档 |
 
 > 注：P12 为代码评审整改轮，未单独发布阶段 WBS 文件，故 P13 阶段 WBS 的 `predecessor_document` 仍为 `AIPWE-WBS-P11-001 v1.0`。
 
@@ -163,7 +163,7 @@
 
 - **Red（红）**：变异应用后，守卫测试必须出现真实断言失败，即 cargo 输出包含 `test result: FAILED` 且退出码非零（cargo 通常为 **rc=101**，分类为 `test_failed`）。编译失败、链接失败（如 `LNK1104`）、无 `test result:` 摘要或空输出一律归类为 `infra_error`，**绝不算红**，脚本会按间隔重试（最多 4 次，间隔 1.5s），持续 infra 错误则判该变异失败。
 - **Green（绿）**：恢复修复代码后，基线与恢复运行均须 **rc=0** 且输出含 `test result: ok.`（分类 `ok`）。
-- **矩阵文件现状说明**：本分支起点 `b0311da` 中的 `tests/results/red_green_matrix.json` 仍是上一轮 **60 条**的历史执行记录（本工作包边界禁止改动该文件）。主会话正在另一 worktree 后台运行完整 **72 项**红绿门禁，合并后由主会话更新矩阵并独立复核 72/72 `all_passed=true`，精确实测结果填入 §9.3 最终验证块的对应红绿占位符（全局唯一处）。
+- **矩阵文件来源与核对**：`tests/results/red_green_matrix.json` 已由完整 72 项红绿门禁运行更新为 **72 条**且 `all_passed=true`（全部门禁在 `6b97c99` 隔离 worktree 实测通过；其中 #69..#72 因后续视觉打磨改动涉及 `scene3d.rs`/`browser_window.rs`，已在最终代码合并 `fb18a05` 上以独立 worktree/target 重新做 green→red→restored 三步实测，用该次实测结果覆写第 #69..#72 条并写入 `note` 来源说明；脚本已断言 #1..#68 所变异的源文件在 `6b97c99` 与 `fb18a05` 之间逐字节未变）。72 条记录全部 `red_classification="test_failed"`（`red_mutant_rc=101`）、`green_baseline_classification="ok"` 与 `green_restored_classification="ok"`（`rc=0`）。
 
 ## 7. CLI 与用户操作指南
 
@@ -232,20 +232,20 @@
 | `python3 tests/scripts/validate_traceability.py` | 0 | `OK: 157 requirements, 81 controls, 34 inherited + 22 red cases, all unexecuted; paths resolved` |
 | `python3 tests/scripts/validate_supply_chain.py` | 0 | 5 个工作区包、0 第三方 crate；`license_consistency=mismatch_documented_pending_owner_decision`，rc=0 |
 
-### 9.2 `MANIFEST.sha256` 状态核查（本分支未改动 `MANIFEST.sha256`）
+### 9.2 `MANIFEST.sha256` 重算与核对
 
-- `MANIFEST.sha256` 仍为 42 条记录，存的是各路径 **git 规范化（LF）blob 内容的 SHA-256**（本仓库 `core.autocrlf=true`，工作区 CRLF 字节与 git blob LF 字节的 sha256 不同，需按 blob 字节核对）。
-- 核对 `HEAD` blob 发现：在本工作包开始之前，`b0311da` 中已有 **3 条**因早期 P13 提交未重算而滞后——`crates/aiweb-core/src/lib.rs`（`2f2235a` 修改）、`tests/scripts/run_all.sh` 与 `tests/scripts/run_all.ps1`（P13-03 加入 v1.10 校验器行时修改）。
-- 本同步分支修改 `README.md` 与 `README.zh-CN.md`（二者在 MANIFEST 42 条内）后，待提交 HEAD blob 相对旧 `MANIFEST.sha256` 预计共 **5 条漂移**（上述 3 条 + 两个 README），其余 37 条不变；`docs/WBS_v1.0.md`、`docs/WBS_Phase13_v1.0.md`、`tests/results/wbs_phase13_index.json` 与本证据文件均不在 42 条路径内。**主会话在合并本分支后应重算上述 5 条（或全量核对 42 条）SHA-256，使 `MANIFEST.sha256` 恢复 42/42 与最终 HEAD blob 一致**，并将实测结果填入下方 §9.3 的 MANIFEST 占位符（全局唯一处）。
+- `MANIFEST.sha256` 共 42 条记录，存的是各路径 **git blob（LF 规范化）字节**的 SHA-256（仓库 `core.autocrlf=true`，因此核对按 `git show HEAD:<path>` 的 blob 字节计算，而非工作区 CRLF 字节）。
+- 合并文档分支后，相对旧 `MANIFEST.sha256` 发生变化的恰为 5 条：`crates/aiweb-core/src/lib.rs`（`2f2235a`）、`tests/scripts/run_all.sh` 与 `tests/scripts/run_all.ps1`（P13-03 增加 v1.10 校验器行）、`README.md` 与 `README.zh-CN.md`（P13 同步）；其余 37 条未变。
+- 已将上述 5 条更新为对应 HEAD git blob 的 SHA-256 并提交（`MANIFEST.sha256` 自身不在 42 条内，无自引用），随后对最终 HEAD 全部 42 条逐一重算核对：**42/42 完全一致**。
 
-### 9.3 最终全量验证块（主会话合并后统一复跑并替换下列 4 个字面占位符）
+### 9.3 最终全量验证块（主工作区合并后独立复跑实测）
 
-> 以下占位符由主会话在完成最终合并、全量测试、72 项红绿门禁与 MANIFEST 重算后一次性替换为精确实测字符串；本分支不预先编造数字。
+> 测量环境：Windows x64、纯 `std` 工具链、独立干净 `CARGO_TARGET_DIR=F:/XINGTIAN_wt/targets/main-final`；文档与矩阵合并提交 `063e29b` 之后实测（Rust 代码树与 `fb18a05` 完全相同）。
 
-- **全量 cargo fmt / clippy / test 摘要**：`@@TEST_SUMMARY@@`
-- **72 项红绿门禁摘要**：`@@REDGREEN_SUMMARY@@`
-- **25/25 离线校验器（含 `run_all.sh` / `run_all.ps1` 与 `--require-guards`）摘要**：`@@VALIDATOR_SUMMARY@@`
-- **`MANIFEST.sha256` 42/42 核对摘要**：`@@MANIFEST_SUMMARY@@`
+- **全量 cargo fmt / clippy / test 摘要**：cargo fmt --all -- --check 与 clippy -D warnings 均 rc=0，cargo test --workspace --all-targets rc=0（**58 个测试套件 / 1749 passed / 0 failed / 2 ignored**，2 项 ignored 为 stress 夹具、非 ST 证据；干净独立 CARGO_TARGET_DIR 直跑与 run_all.sh 内复跑数字一致）
+- **72 项红绿门禁摘要**：**72/72 PASS**（60→72：新增 #61..#68 原生内核 + #69..#72 3D 界面 12 项；全量 72 项在隔离 worktree 对 `6b97c99` 实测 rc=0、`all_passed=true`，且 #69..#72 在最终代码合并 `fb18a05` 上以独立 worktree 与独立 target 另测 4/4 红 `rc=101 test_failed`、绿 `rc=0 ok`，`red_green_matrix.json` 如实记录来源；所有红均为真实断言失败而非编译错误）
+- **25/25 离线校验器（含 `run_all.sh` / `run_all.ps1` 与 `--require-guards`）摘要**：**25/25 离线校验器 rc=0**（`bash tests/scripts/run_all.sh` 实测 rc=0，内部 `cargo fmt`/`clippy -D warnings`/全工作区测试全部通过；`run_all.ps1` 同步同一组 25 个命令；Chromium oracle 按默认跳过并如实提示，仅参考非兼容结论），另单独实测 `validate_sec_catalog_v19.py --require-guards`（24/24）与 `validate_sec_catalog_v110.py --require-guards`（24/24）均 rc=0；`release_gate.py` 实测保持 rc=4（BLOCKED），`verified_execution.json` 不存在
+- **`MANIFEST.sha256` 42/42 核对摘要**：重算上述 5 项变化条目并提交后，按最终 HEAD `git show HEAD:<path>` blob 字节 SHA-256 逐条核对，**42/42 一致**（另以脚本实测确认）。
 
 ## 10. 治理边界声明（复述，不因交付而放宽）
 

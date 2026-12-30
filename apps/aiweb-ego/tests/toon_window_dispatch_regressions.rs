@@ -54,7 +54,7 @@ fn red_p14_04_banner_title_and_demo_url_keep_honest_boundary() {
     assert!(local_demo_url().starts_with("file://"));
 
     // 源码中 DockAction::Back  verbatim 守卫块唯一存在（红绿变异 #71）。
-    let src = include_str!("../src/browser_window.rs");
+    let src = include_str!("../src/browser_window.rs").replace("\r\n", "\n");
     let exact_block = "            DockAction::Back => {\n                let _ = workspace.go_back();\n            }";
     assert_eq!(src.matches(exact_block).count(), 1);
 }

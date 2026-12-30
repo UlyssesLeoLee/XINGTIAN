@@ -6,7 +6,7 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
-The gate covers 60 mutations. Unlike the original 8 (all guarding
+The gate covers 82 mutations. Unlike the original 8 (all guarding
 `adversarial_regressions`), each entry may name its own regression test binary
 via the optional `"target"` key (e.g. the P2 fixture regressions
 `clock_lease_regressions`, `effect_journal_regressions`,
@@ -57,7 +57,13 @@ CSS/layout/browser-session kernel with `"package": "aiweb-core"` and the
 normalization, #62 HTTPS plaintext-downgrade refusal, #63 HTTP body cap,
 #64 HTML void-element stack handling, #65 CSS specificity tuple order, #66
 layout `display:none` subtree skipping, #67 snapshot generation ref
-invalidation, and #68 browser agent-navigate epoch fencing.
+invalidation, and #68 browser agent-navigate epoch fencing. The P14 additions (mutations 73..82)
+guard the P14 Chrome-like browsing basics and unified toon chrome:
+#73 link_at link-kind check, #74 case-insensitive find query lowering, #75
+zoom font-size scaling, #76 background-tab switch-back in open_in_new_tab,
+#77 bookmark toggle removal, #78 omnibox LocalSearch routing, #79
+about:clear-history interception, #80 toon Back button enabled state, #81
+main-menu disabled-item guard and #82 CopyLinkUrl output buffer fill.
 
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
@@ -1162,6 +1168,107 @@ MUTATIONS = [
         "package": "aiweb-ego",
         "fixed": "        match self.active_session_mut().agent_navigate(epoch, url) {",
         "mutant": "        match self.open_target(url) {",
+    },
+    {
+        "defect": "P14-01 link_at ignores link kind and returns URL for non-link controls",
+        "file": "crates/aiweb-core/src/browser.rs",
+        "test": "link_at_resolves_links_and_skips_controls_text_and_empty_area",
+        "target": "chrome_basics_regressions",
+        "package": "aiweb-core",
+        "fixed": "        if region.kind != InteractiveKind::Link {",
+        "mutant": "        if false {",
+    },
+    {
+        "defect": "P14-01 find_in_page query is not lowercased (case sensitivity regression)",
+        "file": "crates/aiweb-core/src/browser.rs",
+        "test": "find_in_page_is_case_insensitive_ordered_and_read_only",
+        "target": "chrome_basics_regressions",
+        "package": "aiweb-core",
+        "fixed": "    let q_lower: String = trimmed.chars().flat_map(|c| c.to_lowercase()).collect();",
+        "mutant": "    let q_lower: String = trimmed.chars().collect();",
+    },
+    {
+        "defect": "P14-01 zoom relayout fails to scale font size",
+        "file": "crates/aiweb-core/src/browser.rs",
+        "test": "set_zoom_scales_layout_geometry_and_fonts_and_sanitizes_inputs",
+        "target": "chrome_basics_regressions",
+        "package": "aiweb-core",
+        "fixed": "                run.font_size *= factor;",
+        "mutant": "                run.font_size *= 1.0;",
+    },
+    {
+        "defect": "P14-03 background open_in_new_tab steals foreground tab focus",
+        "file": "apps/aiweb-ego/src/workspace.rs",
+        "test": "next_prev_tab_wrap_around_and_open_in_new_tab_modes",
+        "target": "chrome_workspace_regressions",
+        "package": "aiweb-ego",
+        "fixed": "        if background && orig < self.tab_count(self.active) {",
+        "mutant": "        if false && background && orig < self.tab_count(self.active) {",
+    },
+    {
+        "defect": "P14-03 toggle_bookmark_current fails to remove existing bookmark",
+        "file": "apps/aiweb-ego/src/workspace.rs",
+        "test": "bookmarks_api_enforces_dedup_bounds_and_cap",
+        "target": "chrome_workspace_regressions",
+        "package": "aiweb-ego",
+        "fixed": """        if let Some(pos) = self.bookmarks.iter().position(|b| b.url == url) {
+            self.remove_bookmark(pos);
+            false""",
+        "mutant": """        if let Some(pos) = self.bookmarks.iter().position(|b| b.url == url) {
+            let _ = pos;
+            false""",
+    },
+    {
+        "defect": "P14-03 open_omnibox routes local search query to about:home instead of search",
+        "file": "apps/aiweb-ego/src/workspace.rs",
+        "test": "omnibox_local_search_renders_grouped_links_and_supports_back_forward",
+        "target": "chrome_workspace_regressions",
+        "package": "aiweb-ego",
+        "fixed": """            OmniboxResolution::LocalSearch(query) => {
+                self.last_search_query = query.clone();
+                let search_url = search_url_for_query(&query);
+                let html = render_search_page(self, &query);
+                self.open_generated_page(&search_url, &html, true)
+            }""",
+        "mutant": """            OmniboxResolution::LocalSearch(_) => {
+                self.open_target("about:home")
+            }""",
+    },
+    {
+        "defect": "P14-03 open_target stops intercepting about:clear-history command",
+        "file": "apps/aiweb-ego/src/workspace.rs",
+        "test": "history_is_newest_first_deduped_capped_and_clearable_from_page",
+        "target": "chrome_workspace_regressions",
+        "package": "aiweb-ego",
+        "fixed": '        if lower == "about:clear-history" {',
+        "mutant": '        if false && lower == "about:clear-history" {',
+    },
+    {
+        "defect": "P14-02 toon toolbar Back button remains clickable when history empty",
+        "file": "apps/aiweb-ego/src/toon_chrome.rs",
+        "test": "disabled_back_forward_are_not_clickable",
+        "target": "toon_chrome_regressions",
+        "package": "aiweb-ego",
+        "fixed": "        (ChromeAction::Back, view.can_back, IconKind::Back, CYAN),",
+        "mutant": "        (ChromeAction::Back, true, IconKind::Back, CYAN),",
+    },
+    {
+        "defect": "P14-04 main menu disabled items bypass enabled guard and execute",
+        "file": "apps/aiweb-ego/src/browser_window.rs",
+        "test": "red_p14_04_main_menu_zoom_reset_respects_enabled_flag",
+        "target": "toon_window_dispatch_regressions",
+        "package": "aiweb-ego",
+        "fixed": "    if !main_menu_entry(cmd, ws, *bookmarks_bar_visible).enabled {",
+        "mutant": "    if false {",
+    },
+    {
+        "defect": "P14-04 CopyLinkUrl context command fails to fill clipboard output buffer",
+        "file": "apps/aiweb-ego/src/browser_window.rs",
+        "test": "red_p14_04_context_dispatch_none_guards_and_copy_link_side_effect",
+        "target": "toon_window_dispatch_regressions",
+        "package": "aiweb-ego",
+        "fixed": "                *copied_link_out = Some(url.clone());",
+        "mutant": "                *copied_link_out = None;",
     },
 ]
 

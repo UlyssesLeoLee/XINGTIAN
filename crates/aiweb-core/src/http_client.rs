@@ -151,8 +151,39 @@ impl HttpFetcher {
         )
     }
 
+    /// Decode `%XX` sequences in a `file://` URL path into a UTF-8 string. Invalid escapes fail closed.
+    fn percent_decode_path(path: &str) -> Result<String, String> {
+        if !path.as_bytes().contains(&b'%') {
+            return Ok(path.to_string());
+        }
+        let bytes = path.as_bytes();
+        let mut out = Vec::with_capacity(bytes.len());
+        let mut i = 0;
+        while i < bytes.len() {
+            if bytes[i] == b'%' {
+                if i + 2 >= bytes.len() {
+                    return Err("file_path_bad_percent_encoding: truncated escape".to_string());
+                }
+                let hi = (bytes[i + 1] as char)
+                    .to_digit(16)
+                    .ok_or_else(|| "file_path_bad_percent_encoding: non-hex digit".to_string())?;
+                let lo = (bytes[i + 2] as char)
+                    .to_digit(16)
+                    .ok_or_else(|| "file_path_bad_percent_encoding: non-hex digit".to_string())?;
+                out.push(((hi << 4) | lo) as u8);
+                i += 3;
+            } else {
+                out.push(bytes[i]);
+                i += 1;
+            }
+        }
+        String::from_utf8(out)
+            .map_err(|_| "file_path_bad_percent_encoding: invalid utf-8".to_string())
+    }
+
     fn fetch_file(&self, url: &Url) -> Result<FetchResponse, String> {
-        let path_str = &url.path;
+        let decoded = Self::percent_decode_path(&url.path)?;
+        let path_str = decoded.as_str();
         #[cfg(windows)]
         let fs_path = if path_str.len() > 3
             && path_str.starts_with('/')
@@ -161,10 +192,10 @@ impl HttpFetcher {
         {
             path_str[1..].to_string()
         } else {
-            path_str.clone()
+            path_str.to_string()
         };
         #[cfg(not(windows))]
-        let fs_path = path_str.clone();
+        let fs_path = path_str.to_string();
 
         if let Ok(meta) = std::fs::metadata(&fs_path) {
             if meta.len() > self.max_body_bytes as u64 {

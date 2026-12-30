@@ -1,5 +1,9 @@
-//! AIWEB controlled-fixture POC, NOT a browser engine and NOT a security sandbox.
-//! Trust assumptions are deliberately narrow: no internet, no untrusted JS, no cross-process IPC.
+//! AIWEB native Rust core: controlled-fixture semantics plus a P13 std-only browsing subset
+//! (URL resolution, loopback-guarded HTTP/1.1 and file:// loader, HTML DOM parser, CSS-subset
+//! cascade and block/inline layout, generation-bound snapshots and handoff-fenced sessions).
+//! Still NOT a full HTML5/CSS3/JavaScript browser engine (no JS execution, no TLS/HTTPS), NOT
+//! a security sandbox, and public internet egress stays closed by default (`LoopbackOnly`).
+//! Trust assumptions for legacy fixture modules remain narrow: no cross-process IPC, no untrusted JS.
 pub mod a2a_task;
 pub mod action;
 pub mod action_status;

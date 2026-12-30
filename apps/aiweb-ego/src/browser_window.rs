@@ -1,144 +1,22 @@
-//! 原生内核浏览器的卡通真 3D Win32 桌面窗口与跨平台布局/点击分发逻辑。
+//! 原生内核浏览器的统一美式卡通 Win32 桌面窗口与跨平台菜单/点击分发逻辑。
+//!
+//! 窗口标题栏、标签栏、工具栏、书签栏、查找栏、右键菜单、主菜单、Omnibox 建议
+//! 下拉、悬停链接气泡、Toast 与日志抽屉全部由 `toon_chrome` 卡通渲染；原生
+//! 子 HWND 仅剩两个无边框 `EDIT`（Omnibox 与页内查找），没有原生灰按钮、列表框
+//! 或原生灰标题栏。键盘快捷键与鼠标交互对接 `BrowserWorkspace`。
 //!
 //! 诚实边界：`BROWSER_BANNER` 明示本窗口驱动的是纯 Rust HTML/CSS 子集内核，
 //! 仅支持回环 HTTP、本地 `file://` 与内置 `about:`；无 JavaScript、无 TLS/HTTPS，
-//! 不是完整浏览器兼容、OS 沙箱或安全验收。非 Windows 平台 `run` 返回
-//! `PLATFORM_UNSUPPORTED`（主程序映射为退出码 3）。
+//! 不绘制锁形图标，不宣称 Chromium 兼容或功能对等、OS 沙箱或安全验收。
+//! 非 Windows 平台 `run` 返回 `PLATFORM_UNSUPPORTED`（主程序映射为退出码 3）。
 
 use super::scene3d::{self, DockAction, SceneClickTarget, SceneOverlay};
+use super::toon_chrome::{ContextCommand, MenuItem};
 use super::workspace::{BrowserWorkspace, PAGE_TEX_H, PAGE_TEX_W};
 
 pub const BROWSER_WINDOW_TITLE: &str =
     "XINGTIAN Native Core Browser | Cartoon True 3D (aiweb-core)";
 pub const BROWSER_BANNER: &str = "XINGTIAN NATIVE RUST BROWSER | HTML/CSS-subset (loopback/file/about) | NO JS | NO TLS/HTTPS | Cartoon True 3D | NOT full browser compat / sandbox / security acceptance";
-
-pub const CONTROL_COUNT: usize = 19;
-pub const VIEWPORT_INDEX: usize = 17;
-
-pub const CONTROL_IDS: [u16; CONTROL_COUNT] = [
-    3101, 3102, 3103, 3104, 3105, 3106, 3107, 3108, 3109, 3110, 3111, 3112, 3113, 3114, 3115, 3116,
-    3117, 3118, 3119,
-];
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct BrowserUiLayout {
-    pub banner: (i32, i32, i32, i32),
-    pub btn_back: (i32, i32, i32, i32),
-    pub btn_forward: (i32, i32, i32, i32),
-    pub btn_reload: (i32, i32, i32, i32),
-    pub btn_home: (i32, i32, i32, i32),
-    pub url_edit: (i32, i32, i32, i32),
-    pub btn_go: (i32, i32, i32, i32),
-    pub btn_space_prev: (i32, i32, i32, i32),
-    pub btn_space_next: (i32, i32, i32, i32),
-    pub btn_snapshot: (i32, i32, i32, i32),
-    pub btn_scope: (i32, i32, i32, i32),
-    pub btn_handoff: (i32, i32, i32, i32),
-    pub btn_takeover: (i32, i32, i32, i32),
-    pub btn_release: (i32, i32, i32, i32),
-    pub btn_demo: (i32, i32, i32, i32),
-    pub space_list: (i32, i32, i32, i32),
-    pub log_list: (i32, i32, i32, i32),
-    pub viewport: (i32, i32, i32, i32),
-    pub status: (i32, i32, i32, i32),
-}
-
-impl BrowserUiLayout {
-    pub fn get(&self, idx: usize) -> (i32, i32, i32, i32) {
-        match idx {
-            0 => self.banner,
-            1 => self.btn_back,
-            2 => self.btn_forward,
-            3 => self.btn_reload,
-            4 => self.btn_home,
-            5 => self.url_edit,
-            6 => self.btn_go,
-            7 => self.btn_space_prev,
-            8 => self.btn_space_next,
-            9 => self.btn_snapshot,
-            10 => self.btn_scope,
-            11 => self.btn_handoff,
-            12 => self.btn_takeover,
-            13 => self.btn_release,
-            14 => self.btn_demo,
-            15 => self.space_list,
-            16 => self.log_list,
-            17 => self.viewport,
-            18 => self.status,
-            _ => (0, 0, 0, 0),
-        }
-    }
-}
-
-pub fn browser_ui_layout(width: i32, height: i32) -> BrowserUiLayout {
-    let margin = 10;
-    let gap = 6;
-    let w = width.max(960);
-    let h = height.max(560);
-    let inner_w = w - 2 * margin;
-
-    let banner = (margin, margin, inner_w, 32);
-    let nav_y = margin + 32 + gap;
-    let nav_h = 28;
-    let btn_back = (margin, nav_y, 72, nav_h);
-    let btn_forward = (margin + 78, nav_y, 72, nav_h);
-    let btn_reload = (margin + 156, nav_y, 72, nav_h);
-    let btn_home = (margin + 234, nav_y, 72, nav_h);
-    let url_x = margin + 312;
-    let url_w = (inner_w - 374).max(80);
-    let url_edit = (url_x, nav_y, url_w, nav_h);
-    let btn_go = (url_x + url_w + gap, nav_y, 56, nav_h);
-
-    let row2_y = nav_y + nav_h + gap;
-    let row2_h = 28;
-    let row2_w = (inner_w - 7 * gap) / 8;
-    let row2_x = |i: i32| margin + i * (row2_w + gap);
-    let btn_space_prev = (row2_x(0), row2_y, row2_w, row2_h);
-    let btn_space_next = (row2_x(1), row2_y, row2_w, row2_h);
-    let btn_snapshot = (row2_x(2), row2_y, row2_w, row2_h);
-    let btn_scope = (row2_x(3), row2_y, row2_w, row2_h);
-    let btn_handoff = (row2_x(4), row2_y, row2_w, row2_h);
-    let btn_takeover = (row2_x(5), row2_y, row2_w, row2_h);
-    let btn_release = (row2_x(6), row2_y, row2_w, row2_h);
-    let btn_demo = (row2_x(7), row2_y, margin + inner_w - row2_x(7), row2_h);
-
-    let content_y = row2_y + row2_h + gap;
-    let status_h = 26;
-    let status_y = h - margin - status_h;
-    let content_h = (status_y - gap - content_y).max(80);
-    let left_w = inner_w * 21 / 100;
-    let space_h = ((content_h - gap) * 38 / 100)
-        .max(100)
-        .min(content_h - gap - 60);
-    let log_h = (content_h - space_h - gap).max(40);
-    let space_list = (margin, content_y, left_w, space_h);
-    let log_list = (margin, content_y + space_h + gap, left_w, log_h);
-    let vx = margin + left_w + gap;
-    let viewport = (vx, content_y, inner_w - left_w - gap, content_h);
-    let status = (margin, status_y, inner_w, status_h);
-
-    BrowserUiLayout {
-        banner,
-        btn_back,
-        btn_forward,
-        btn_reload,
-        btn_home,
-        url_edit,
-        btn_go,
-        btn_space_prev,
-        btn_space_next,
-        btn_snapshot,
-        btn_scope,
-        btn_handoff,
-        btn_takeover,
-        btn_release,
-        btn_demo,
-        space_list,
-        log_list,
-        viewport,
-        status,
-    }
-}
 
 /// 将一次 3D 场景命中分发到真实工作区/会话动作；窗口鼠标处理与纯逻辑测试共用。
 pub fn dispatch_scene_click(
@@ -184,6 +62,305 @@ pub fn local_demo_url() -> String {
     ))
 }
 
+// ---------------------------------------------------------------------------
+// 跨平台主菜单：单一有序表驱动构建与执行，索引绝不漂移。
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MenuCommand {
+    NewTab,
+    CloseTab,
+    History,
+    Bookmarks,
+    ToggleBookmarksBar,
+    FindInPage,
+    ZoomIn,
+    ZoomOut,
+    ResetZoom,
+    HandOff,
+    TakeOver,
+    Release,
+    LocalDemo,
+}
+
+/// 唯一菜单顺序表：`None` 为分隔符，`Some(cmd)` 为可点击项（共 17 行，远小于 19 行上限）。
+const MAIN_MENU_ORDER: &[Option<MenuCommand>] = &[
+    Some(MenuCommand::NewTab),
+    Some(MenuCommand::CloseTab),
+    None,
+    Some(MenuCommand::History),
+    Some(MenuCommand::Bookmarks),
+    Some(MenuCommand::ToggleBookmarksBar),
+    Some(MenuCommand::FindInPage),
+    None,
+    Some(MenuCommand::ZoomIn),
+    Some(MenuCommand::ZoomOut),
+    Some(MenuCommand::ResetZoom),
+    None,
+    Some(MenuCommand::HandOff),
+    Some(MenuCommand::TakeOver),
+    Some(MenuCommand::Release),
+    None,
+    Some(MenuCommand::LocalDemo),
+];
+
+fn main_menu_entry(
+    cmd: MenuCommand,
+    ws: &BrowserWorkspace,
+    bookmarks_bar_visible: bool,
+) -> MenuItem {
+    match cmd {
+        MenuCommand::NewTab => MenuItem::new("New Tab", "Ctrl+T", true),
+        MenuCommand::CloseTab => MenuItem::new("Close Tab", "Ctrl+W", true),
+        MenuCommand::History => MenuItem::new("History", "Ctrl+H", true),
+        MenuCommand::Bookmarks => MenuItem::new("Bookmarks", "Ctrl+Shift+O", true),
+        MenuCommand::ToggleBookmarksBar => MenuItem::new(
+            if bookmarks_bar_visible {
+                "Hide Bookmarks Bar"
+            } else {
+                "Show Bookmarks Bar"
+            },
+            "Ctrl+Shift+B",
+            true,
+        ),
+        MenuCommand::FindInPage => MenuItem::new("Find in Page", "Ctrl+F", true),
+        MenuCommand::ZoomIn => MenuItem::new("Zoom In", "Ctrl++", true),
+        MenuCommand::ZoomOut => MenuItem::new("Zoom Out", "Ctrl+-", true),
+        MenuCommand::ResetZoom => MenuItem::new("Reset Zoom", "Ctrl+0", ws.zoom_percent() != 100),
+        MenuCommand::HandOff => MenuItem::new("Hand off to User", "", !ws.owner_is_user()),
+        MenuCommand::TakeOver => MenuItem::new("Take over (User)", "", true),
+        MenuCommand::Release => MenuItem::new("Release to Agent", "", ws.owner_is_user()),
+        MenuCommand::LocalDemo => MenuItem::new("Local Demo", "", true),
+    }
+}
+
+/// 构建主菜单行（与 `run_main_menu_index` 共享 `MAIN_MENU_ORDER`）。
+pub fn build_main_menu_items(ws: &BrowserWorkspace, bookmarks_bar_visible: bool) -> Vec<MenuItem> {
+    MAIN_MENU_ORDER
+        .iter()
+        .map(|slot| match slot {
+            None => MenuItem::separator(),
+            Some(cmd) => main_menu_entry(*cmd, ws, bookmarks_bar_visible),
+        })
+        .collect()
+}
+
+/// 执行指定主菜单索引：越界、分隔符或当前禁用项一律返回 `false` 且不执行任何动作；
+/// 其余合法项执行对应工作区动作并返回 `true`（书签栏开关同时翻转 `bookmarks_bar_visible`）。
+pub fn run_main_menu_index(
+    ws: &mut BrowserWorkspace,
+    index: usize,
+    bookmarks_bar_visible: &mut bool,
+) -> bool {
+    let Some(Some(cmd)) = MAIN_MENU_ORDER.get(index).copied() else {
+        return false;
+    };
+    // 先检查 enabled，禁用项绝不执行。
+    if !main_menu_entry(cmd, ws, *bookmarks_bar_visible).enabled {
+        return false;
+    }
+    match cmd {
+        MenuCommand::NewTab => {
+            let _ = ws.new_tab(None);
+        }
+        MenuCommand::CloseTab => {
+            let i = ws.active_tab_index();
+            ws.close_tab(i);
+        }
+        MenuCommand::History => {
+            let _ = ws.open_in_new_tab("about:history", false);
+        }
+        MenuCommand::Bookmarks => {
+            let _ = ws.open_in_new_tab("about:bookmarks", false);
+        }
+        MenuCommand::ToggleBookmarksBar => {
+            *bookmarks_bar_visible = !*bookmarks_bar_visible;
+        }
+        MenuCommand::FindInPage => ws.set_find_open(true),
+        MenuCommand::ZoomIn => {
+            ws.zoom_in();
+        }
+        MenuCommand::ZoomOut => {
+            ws.zoom_out();
+        }
+        MenuCommand::ResetZoom => {
+            ws.reset_zoom();
+        }
+        MenuCommand::HandOff => {
+            let _ = ws.hand_off("main menu handoff");
+        }
+        MenuCommand::TakeOver => {
+            let _ = ws.user_takeover();
+        }
+        MenuCommand::Release => {
+            let _ = ws.user_release();
+        }
+        MenuCommand::LocalDemo => {
+            let url = local_demo_url();
+            let _ = ws.open_target(&url);
+        }
+    }
+    true
+}
+
+// ---------------------------------------------------------------------------
+// 跨平台右键菜单：纯数据构建与命令分发（剪贴板由 Win32 宿主接管）。
+// ---------------------------------------------------------------------------
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ContextTarget {
+    pub link_url: Option<String>,
+    pub link_label: Option<String>,
+    pub bookmark_index: Option<usize>,
+    pub next_space_index: usize,
+}
+
+/// 按上下文目标构建右键菜单 `(命令, 显示项)`；分隔符项 `label == "-"` 且 `enabled == false`。
+pub fn build_context_menu_items(
+    ws: &BrowserWorkspace,
+    ctx: &ContextTarget,
+) -> Vec<(ContextCommand, MenuItem)> {
+    if ctx.bookmark_index.is_some() {
+        return vec![(
+            ContextCommand::RemoveBookmark,
+            MenuItem::new("Remove Bookmark", "", true),
+        )];
+    }
+    if ctx.link_url.is_some() {
+        return vec![
+            (
+                ContextCommand::OpenLinkInNewTab,
+                MenuItem::new("Open Link in New Tab", "", true),
+            ),
+            (
+                ContextCommand::OpenLinkInNewSpace,
+                MenuItem::new("Open Link in New Space", "", true),
+            ),
+            (
+                ContextCommand::CopyLinkUrl,
+                MenuItem::new("Copy Link URL", "", true),
+            ),
+            (
+                ContextCommand::BookmarkLink,
+                MenuItem::new("Bookmark Link", "", true),
+            ),
+            // 分隔符仅占位一个本组未出现的命令；`toon_chrome` 对 `label == "-"` 不生成热区。
+            (ContextCommand::BookmarkPage, MenuItem::separator()),
+            (
+                ContextCommand::GoBack,
+                MenuItem::new("Back", "Alt+Left", ws.active_session().can_go_back()),
+            ),
+            (
+                ContextCommand::GoForward,
+                MenuItem::new("Forward", "Alt+Right", ws.active_session().can_go_forward()),
+            ),
+            (
+                ContextCommand::Reload,
+                MenuItem::new("Reload", "Ctrl+R", true),
+            ),
+        ];
+    }
+    vec![
+        (
+            ContextCommand::GoBack,
+            MenuItem::new("Back", "Alt+Left", ws.active_session().can_go_back()),
+        ),
+        (
+            ContextCommand::GoForward,
+            MenuItem::new("Forward", "Alt+Right", ws.active_session().can_go_forward()),
+        ),
+        (
+            ContextCommand::Reload,
+            MenuItem::new("Reload", "Ctrl+R", true),
+        ),
+        // 分隔符占位命令同样在本组唯一，确保每组 `ContextCommand` 不重复。
+        (ContextCommand::RemoveBookmark, MenuItem::separator()),
+        (
+            ContextCommand::BookmarkPage,
+            MenuItem::new("Bookmark Page", "Ctrl+D", true),
+        ),
+        (
+            ContextCommand::FindInPage,
+            MenuItem::new("Find in Page", "Ctrl+F", true),
+        ),
+        (
+            ContextCommand::ResetZoom,
+            MenuItem::new("Reset Zoom", "Ctrl+0", ws.zoom_percent() != 100),
+        ),
+    ]
+}
+
+/// 执行右键菜单命令并返回是否执行成功；`CopyLinkUrl` 把链接写入 `copied_link_out`，
+/// 由 Win32 层写入系统剪贴板并弹出 Toast。`ResetZoom` 无条件重置缩放并返回 `true`。
+pub fn dispatch_context_command(
+    ws: &mut BrowserWorkspace,
+    cmd: ContextCommand,
+    ctx: &ContextTarget,
+    copied_link_out: &mut Option<String>,
+) -> bool {
+    match cmd {
+        ContextCommand::OpenLinkInNewTab => ctx
+            .link_url
+            .as_deref()
+            .map(|url| ws.open_in_new_tab(url, false).is_ok())
+            .unwrap_or(false),
+        ContextCommand::OpenLinkInNewSpace => ctx
+            .link_url
+            .as_deref()
+            .map(|url| ws.open_in_space_new_tab(ctx.next_space_index, url).is_ok())
+            .unwrap_or(false),
+        ContextCommand::CopyLinkUrl => {
+            if let Some(url) = &ctx.link_url {
+                *copied_link_out = Some(url.clone());
+                true
+            } else {
+                false
+            }
+        }
+        ContextCommand::BookmarkLink => ctx
+            .link_url
+            .as_deref()
+            .map(|url| ws.add_bookmark(url, ctx.link_label.as_deref().unwrap_or(url)))
+            .unwrap_or(false),
+        ContextCommand::GoBack => ws.go_back().unwrap_or(false),
+        ContextCommand::GoForward => ws.go_forward().unwrap_or(false),
+        ContextCommand::Reload => ws.reload().is_ok(),
+        ContextCommand::BookmarkPage => {
+            let _ = ws.toggle_bookmark_current();
+            true
+        }
+        ContextCommand::FindInPage => {
+            ws.set_find_open(true);
+            true
+        }
+        ContextCommand::ResetZoom => {
+            ws.reset_zoom();
+            true
+        }
+        ContextCommand::RemoveBookmark => ctx
+            .bookmark_index
+            .map(|i| ws.remove_bookmark(i))
+            .unwrap_or(false),
+    }
+}
+
+/// 由 URL/输入文本推断 Omnibox 协议徽标（绝不把 HTTPS 标成安全锁，HTTPS 由 `toon_chrome` 红色徽标拒绝显示）。
+#[cfg(windows)]
+fn scheme_hint_for(text: &str) -> super::toon_chrome::OmniboxSchemeHint {
+    let lower = text.trim().to_ascii_lowercase();
+    if lower.starts_with("about:search") {
+        super::toon_chrome::OmniboxSchemeHint::Search
+    } else if lower.starts_with("http://") {
+        super::toon_chrome::OmniboxSchemeHint::Http
+    } else if lower.starts_with("file:") {
+        super::toon_chrome::OmniboxSchemeHint::File
+    } else if lower.starts_with("about:") {
+        super::toon_chrome::OmniboxSchemeHint::About
+    } else {
+        super::toon_chrome::OmniboxSchemeHint::Unknown
+    }
+}
+
 #[cfg(not(windows))]
 pub fn run(_workspace: &mut BrowserWorkspace) -> Result<(), &'static str> {
     Err(super::contract::PLATFORM_UNSUPPORTED)
@@ -196,12 +373,17 @@ pub fn run(workspace: &mut BrowserWorkspace) -> Result<(), &'static str> {
 
 #[cfg(windows)]
 mod platform {
+    use super::super::toon_chrome::{
+        self, hit_test_chrome, BookmarkChip, ChromeAction, ChromeOverlay, ChromeViewState,
+        ContextMenuView, SpaceChip, SuggestionItem, TabChip,
+    };
     use super::super::win32;
+    use super::super::workspace::OmniboxSuggestion;
     use super::super::workspace::MAX_LOG_LINES;
     use super::*;
     use aiweb_core::browser::BrowserSession;
     use aiweb_core::layout::PaintItem;
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::collections::{btree_map::Entry, BTreeMap};
     use std::ffi::c_void;
     use std::mem::{size_of, transmute, zeroed};
@@ -209,18 +391,135 @@ mod platform {
     use std::ptr::{copy_nonoverlapping, null, null_mut};
     use std::sync::atomic::{AtomicIsize, AtomicU32, Ordering};
 
-    const CLASS_NAME: &str = "AIWEB_NATIVE_BROWSER_3D_CLASS";
-    const TEXT_COLOR: win32::COLORREF = 0x0014_1414;
+    const CLASS_NAME: &str = "AIWEB_P14_TOON_BROWSER_CLASS";
+    const INITIAL_W: i32 = 1440;
+    const INITIAL_H: i32 = 920;
+    const OMNIBOX_CONTROL_ID: u16 = 4101;
+    const FIND_CONTROL_ID: u16 = 4102;
+    const TOAST_TIMER_ID: usize = 1;
+    const CREAM_RGB: (u8, u8, u8) = (255, 253, 244);
+
+    // 非用户区与窗口消息常量（值来自 Win32 SDK）。
+    const WM_NCCALCSIZE: u32 = 0x0083;
+    const WM_NCPAINT: u32 = 0x0085;
+    const WM_NCHITTEST: u32 = 0x0084;
+    const WM_NCLBUTTONDBLCLK: u32 = 0x00A3;
+    const WM_ERASEBKGND: u32 = 0x0014;
+    const WM_ACTIVATE: u32 = 0x0006;
+    const WM_SYSKEYDOWN: u32 = 0x0104;
+    const WM_SETFOCUS: u32 = 0x0007;
+    const WM_KILLFOCUS: u32 = 0x0008;
+    const WM_CTLCOLOREDIT: u32 = 0x0133;
+    const WM_CTLCOLORSTATIC: u32 = 0x0138;
+    const WM_LBUTTONUP: u32 = 0x0202;
+    const WM_MBUTTONDOWN: u32 = 0x0207;
+    const WM_RBUTTONDOWN: u32 = 0x0204;
+    const WM_MOUSEMOVE: u32 = 0x0200;
+    const WM_MOUSELEAVE: u32 = 0x02A3;
+    const WM_CHAR: u32 = 0x0102;
+    const WM_PASTE: u32 = 0x0302;
+    const EN_CHANGE: u32 = 0x0300;
+    const ES_AUTOHSCROLL: u32 = 0x0080;
+
+    const HTCLIENT: isize = 1;
+    const HTCAPTION: isize = 2;
+    const HTLEFT: isize = 10;
+    const HTRIGHT: isize = 11;
+    const HTTOP: isize = 12;
+    const HTTOPLEFT: isize = 13;
+    const HTTOPRIGHT: isize = 14;
+    const HTBOTTOM: isize = 15;
+    const HTBOTTOMLEFT: isize = 16;
+    const HTBOTTOMRIGHT: isize = 17;
+
+    const VK_BACK: usize = 0x08;
+    const VK_TAB: usize = 0x09;
+    const VK_DELETE: usize = 0x2E;
+    const VK_SHIFT: i32 = 0x10;
+    const VK_CONTROL: i32 = 0x11;
+    const VK_MENU: i32 = 0x12;
+    const VK_ESCAPE: usize = 0x1B;
+    const VK_F3: usize = 0x72;
+    const VK_F11: usize = 0x7A;
+    const VK_F12: usize = 0x7B;
+    const VK_OEM_PLUS: usize = 0xBB;
+    const VK_OEM_MINUS: usize = 0xBD;
+    const VK_ADD: usize = 0x6B;
+    const VK_SUBTRACT: usize = 0x6D;
+    const VK_NUMPAD0: usize = 0x60;
+
+    const SW_HIDE: i32 = 0;
+    const SW_MAXIMIZE: i32 = 3;
+    const SW_SHOW: i32 = 5;
+    const SW_MINIMIZE: i32 = 6;
+    const SW_RESTORE: i32 = 9;
+    const SWP_NOZORDER: u32 = 0x0004;
+    const SWP_FRAMECHANGED: u32 = 0x0020;
+    const GWL_STYLE: i32 = -16;
+    const WS_POPUP: u32 = 0x8000_0000;
+    const SM_CXSCREEN: i32 = 0;
+    const SM_CYSCREEN: i32 = 1;
+    const ETO_CLIPPED: u32 = 0x0004;
+    const GMEM_MOVEABLE: u32 = 0x2000;
+    const CF_UNICODETEXT: u32 = 13;
 
     static OWNED_WORKSPACE: AtomicIsize = AtomicIsize::new(0);
-    static CONTROL_FONT: AtomicIsize = AtomicIsize::new(0);
-    static URL_EDIT_PREV_PROC: AtomicIsize = AtomicIsize::new(0);
+    static EDIT_FONT: AtomicIsize = AtomicIsize::new(0);
+    static CREAM_BRUSH: AtomicIsize = AtomicIsize::new(0);
+    static OMNIBOX_PREV_PROC: AtomicIsize = AtomicIsize::new(0);
+    static FIND_PREV_PROC: AtomicIsize = AtomicIsize::new(0);
     static YAW_BITS: AtomicU32 = AtomicU32::new(0);
     static PITCH_BITS: AtomicU32 = AtomicU32::new(0);
 
+    #[derive(Clone, Debug)]
+    struct UiState {
+        bookmarks_bar_visible: bool,
+        drawer_open: bool,
+        main_menu: Option<Vec<MenuItem>>,
+        context_menu: Option<ContextMenuView>,
+        context_target: ContextTarget,
+        suggestions: Vec<OmniboxSuggestion>,
+        selected_suggestion: Option<usize>,
+        omnibox_active: bool,
+        hover_action: Option<ChromeAction>,
+        pressed: Option<ChromeAction>,
+        hover_url: Option<String>,
+        toast: Option<String>,
+        mouse_tracking: bool,
+        fullscreen: bool,
+        saved_rect: (i32, i32, i32, i32),
+    }
+
+    impl Default for UiState {
+        fn default() -> Self {
+            Self {
+                bookmarks_bar_visible: true,
+                drawer_open: false,
+                main_menu: None,
+                context_menu: None,
+                context_target: ContextTarget::default(),
+                suggestions: Vec::new(),
+                selected_suggestion: None,
+                omnibox_active: false,
+                hover_action: None,
+                pressed: None,
+                hover_url: None,
+                toast: None,
+                mouse_tracking: false,
+                fullscreen: false,
+                saved_rect: (0, 0, INITIAL_W, INITIAL_H),
+            }
+        }
+    }
+
     thread_local! {
-        static CONTROLS: RefCell<[isize; CONTROL_COUNT]> = const { RefCell::new([0; CONTROL_COUNT]) };
-        static LAST_OVERLAY: RefCell<Option<SceneOverlay>> = const { RefCell::new(None) };
+        /// `[0]` = Omnibox EDIT，`[1]` = Find EDIT。
+        static EDITS: RefCell<[isize; 2]> = const { RefCell::new([0, 0]) };
+        static UI_STATE: RefCell<UiState> = RefCell::new(UiState::default());
+        static SYNCING_OMNIBOX: Cell<bool> = const { Cell::new(false) };
+        static LAST_CHROME_OVERLAY: RefCell<Option<ChromeOverlay>> = const { RefCell::new(None) };
+        static LAST_SCENE_OVERLAY: RefCell<Option<scene3d::SceneOverlay>> = const { RefCell::new(None) };
+        static LAST_WINDOW_TITLE: RefCell<String> = const { RefCell::new(String::new()) };
     }
 
     fn camera() -> (f32, f32) {
@@ -235,6 +534,10 @@ mod platform {
         PITCH_BITS.store(pitch.clamp(-0.25, 0.35).to_bits(), Ordering::SeqCst);
     }
 
+    fn edit_hwnd(slot: usize) -> win32::HWND {
+        EDITS.with(|e| e.borrow()[slot]) as win32::HWND
+    }
+
     pub fn run(workspace: &mut BrowserWorkspace) -> Result<(), &'static str> {
         let replacement =
             BrowserWorkspace::new(None, None).map_err(|_| "browser_workspace_init_failed")?;
@@ -242,12 +545,13 @@ mod platform {
         let raw = Box::into_raw(owned);
         OWNED_WORKSPACE.store(raw as isize, Ordering::SeqCst);
         set_camera(0.10, 0.08);
+        UI_STATE.with(|u| *u.borrow_mut() = UiState::default());
 
         unsafe {
             let instance = win32::GetModuleHandleW(null());
             let class_name = win32::to_wide(CLASS_NAME);
             let wc = win32::WNDCLASSW {
-                style: 0,
+                style: 0x0002, // CS_HREDRAW：尺寸变化时整窗重绘
                 lpfnWndProc: Some(wnd_proc),
                 cbClsExtra: 0,
                 cbWndExtra: 0,
@@ -258,7 +562,8 @@ mod platform {
                 lpszMenuName: null(),
                 lpszClassName: class_name.as_ptr(),
             };
-            if win32::RegisterClassW(&wc) == 0 {
+            // 类已存在（ERROR_CLASS_ALREADY_EXISTS = 1410）时允许复用，避免同进程二次打开失败。
+            if win32::RegisterClassW(&wc) == 0 && win32::GetLastError() != 1410 {
                 reclaim_owned();
                 return Err("browser_3d_class_registration_failed");
             }
@@ -270,8 +575,8 @@ mod platform {
                 win32::WS_OVERLAPPEDWINDOW | win32::WS_VISIBLE,
                 win32::CW_USEDEFAULT,
                 win32::CW_USEDEFAULT,
-                1360,
-                860,
+                INITIAL_W,
+                INITIAL_H,
                 null_mut(),
                 null_mut(),
                 instance,
@@ -298,17 +603,33 @@ mod platform {
         Ok(())
     }
 
+    unsafe fn delete_cached_gdi() {
+        let font = EDIT_FONT.swap(0, Ordering::SeqCst);
+        if font != 0 {
+            win32::DeleteObject(font as win32::HGDIOBJ);
+        }
+        let brush = CREAM_BRUSH.swap(0, Ordering::SeqCst);
+        if brush != 0 {
+            win32::DeleteObject(brush as win32::HGDIOBJ);
+        }
+    }
+
+    unsafe fn clear_thread_state() {
+        EDITS.with(|e| *e.borrow_mut() = [0, 0]);
+        LAST_CHROME_OVERLAY.with(|o| *o.borrow_mut() = None);
+        LAST_SCENE_OVERLAY.with(|o| *o.borrow_mut() = None);
+        LAST_WINDOW_TITLE.with(|t| t.borrow_mut().clear());
+        UI_STATE.with(|u| *u.borrow_mut() = UiState::default());
+        SYNCING_OMNIBOX.with(|s| s.set(false));
+    }
+
     unsafe fn reclaim_owned() {
         let stored = OWNED_WORKSPACE.swap(0, Ordering::SeqCst);
         if stored != 0 {
             drop(Box::from_raw(stored as *mut BrowserWorkspace));
         }
-        let font = CONTROL_FONT.swap(0, Ordering::SeqCst);
-        if font != 0 {
-            win32::DeleteObject(font as win32::HGDIOBJ);
-        }
-        CONTROLS.with(|controls| *controls.borrow_mut() = [0; CONTROL_COUNT]);
-        LAST_OVERLAY.with(|overlay| *overlay.borrow_mut() = None);
+        delete_cached_gdi();
+        clear_thread_state();
     }
 
     unsafe fn workspace_ptr(hwnd: win32::HWND) -> Option<&'static mut BrowserWorkspace> {
@@ -321,11 +642,17 @@ mod platform {
     }
 
     unsafe fn release_workspace(hwnd: win32::HWND) {
-        let url_edit = CONTROLS.with(|controls| controls.borrow()[5]) as win32::HWND;
-        let prev_proc = URL_EDIT_PREV_PROC.swap(0, Ordering::SeqCst);
-        if prev_proc != 0 && !url_edit.is_null() {
-            win32::SetWindowLongPtrW(url_edit, win32::GWLP_WNDPROC, prev_proc);
+        // 销毁前先恢复两个 EDIT 子类的原窗口过程。
+        let edits = EDITS.with(|e| *e.borrow());
+        let om_prev = OMNIBOX_PREV_PROC.swap(0, Ordering::SeqCst);
+        if om_prev != 0 && edits[0] != 0 {
+            win32::SetWindowLongPtrW(edits[0] as win32::HWND, win32::GWLP_WNDPROC, om_prev);
         }
+        let find_prev = FIND_PREV_PROC.swap(0, Ordering::SeqCst);
+        if find_prev != 0 && edits[1] != 0 {
+            win32::SetWindowLongPtrW(edits[1] as win32::HWND, win32::GWLP_WNDPROC, find_prev);
+        }
+        win32::KillTimer(hwnd, TOAST_TIMER_ID);
         let stored = win32::GetWindowLongPtrW(hwnd, win32::GWLP_USERDATA);
         if stored != 0 {
             win32::SetWindowLongPtrW(hwnd, win32::GWLP_USERDATA, 0);
@@ -338,33 +665,12 @@ mod platform {
                 drop(Box::from_raw(stored as *mut BrowserWorkspace));
             }
         }
-        let font = CONTROL_FONT.swap(0, Ordering::SeqCst);
-        if font != 0 {
-            win32::DeleteObject(font as win32::HGDIOBJ);
-        }
-        CONTROLS.with(|controls| *controls.borrow_mut() = [0; CONTROL_COUNT]);
-        LAST_OVERLAY.with(|overlay| *overlay.borrow_mut() = None);
+        delete_cached_gdi();
+        clear_thread_state();
     }
 
-    fn initial_label(index: usize) -> &'static str {
-        match index {
-            0 => BROWSER_BANNER,
-            1 => "< Back",
-            2 => "Forward >",
-            3 => "Reload",
-            4 => "Home",
-            6 => "Go",
-            7 => "< Space",
-            8 => "Space >",
-            9 => "Snapshot @N",
-            10 => "Scope: full",
-            11 => "Hand off",
-            12 => "Take over (User)",
-            13 => "Release to Agent",
-            14 => "Local Demo",
-            18 => "Native browser ready",
-            _ => "",
-        }
+    fn colorref(rgb: (u8, u8, u8)) -> u32 {
+        u32::from(rgb.0) | (u32::from(rgb.1) << 8) | (u32::from(rgb.2) << 16)
     }
 
     unsafe extern "system" fn wnd_proc(
@@ -376,6 +682,30 @@ mod platform {
         match catch_unwind(AssertUnwindSafe(|| dispatch(hwnd, msg, wparam, lparam))) {
             Ok(result) => result,
             Err(_) => win32::DefWindowProcW(hwnd, msg, wparam, lparam),
+        }
+    }
+
+    unsafe fn key_down(vk: i32) -> bool {
+        win32::GetKeyState(vk) < 0
+    }
+
+    fn lparam_xy(lparam: win32::LPARAM) -> (i32, i32) {
+        (
+            (lparam as u16 as i16) as i32,
+            ((lparam >> 16) as u16 as i16) as i32,
+        )
+    }
+
+    fn request_redraw(hwnd: win32::HWND) {
+        unsafe {
+            win32::InvalidateRect(hwnd, null(), 0);
+            win32::UpdateWindow(hwnd);
+        }
+    }
+
+    fn request_lazy_redraw(hwnd: win32::HWND) {
+        unsafe {
+            win32::InvalidateRect(hwnd, null(), 0);
         }
     }
 
@@ -391,77 +721,190 @@ mod platform {
                 if ptr != 0 {
                     win32::SetWindowLongPtrW(hwnd, win32::GWLP_USERDATA, ptr);
                 }
-                create_controls(hwnd);
-                refresh_controls(hwnd, true);
+                create_edit_controls(hwnd);
+                request_redraw(hwnd);
                 0
             }
+            WM_NCCALCSIZE => {
+                if wparam != 0 {
+                    // 客户区 = 完整窗口矩形，原生灰标题栏与边框完全消失。
+                    0
+                } else {
+                    win32::DefWindowProcW(hwnd, msg, wparam, lparam)
+                }
+            }
+            WM_NCPAINT => 0,
+            WM_NCHITTEST => {
+                let (sx, sy) = lparam_xy(lparam);
+                let mut pt = win32::POINT { x: sx, y: sy };
+                win32::ScreenToClient(hwnd, &mut pt);
+                let (cx, cy) = (pt.x, pt.y);
+                if win32::IsZoomed(hwnd) == 0 {
+                    let mut rc: win32::RECT = zeroed();
+                    win32::GetClientRect(hwnd, &mut rc);
+                    let (l, r, t, b) = (cx < 6, cx >= rc.right - 6, cy < 6, cy >= rc.bottom - 6);
+                    if t && l {
+                        return HTTOPLEFT;
+                    }
+                    if t && r {
+                        return HTTOPRIGHT;
+                    }
+                    if b && l {
+                        return HTBOTTOMLEFT;
+                    }
+                    if b && r {
+                        return HTBOTTOMRIGHT;
+                    }
+                    if l {
+                        return HTLEFT;
+                    }
+                    if r {
+                        return HTRIGHT;
+                    }
+                    if t {
+                        return HTTOP;
+                    }
+                    if b {
+                        return HTBOTTOM;
+                    }
+                }
+                let in_chrome = LAST_CHROME_OVERLAY.with(|o| {
+                    let o = o.borrow();
+                    o.as_ref().map(|ov| {
+                        if hit_test_chrome(ov, cx, cy).is_some() {
+                            Some(HTCLIENT)
+                        } else if ov.caption_drag.iter().any(|r| r.contains(cx, cy)) {
+                            Some(HTCAPTION)
+                        } else {
+                            None
+                        }
+                    })
+                });
+                match in_chrome.flatten() {
+                    Some(code) => code,
+                    None => HTCLIENT,
+                }
+            }
+            WM_NCLBUTTONDBLCLK => {
+                if wparam == HTCAPTION as usize {
+                    if win32::IsZoomed(hwnd) != 0 {
+                        win32::ShowWindow(hwnd, SW_RESTORE);
+                    } else {
+                        win32::ShowWindow(hwnd, SW_MAXIMIZE);
+                    }
+                    0
+                } else {
+                    win32::DefWindowProcW(hwnd, msg, wparam, lparam)
+                }
+            }
+            WM_ERASEBKGND => 1,
+            WM_ACTIVATE => {
+                request_lazy_redraw(hwnd);
+                win32::DefWindowProcW(hwnd, msg, wparam, lparam)
+            }
             win32::WM_SIZE => {
-                let width = (lparam & 0xFFFF) as i32;
-                let height = ((lparam >> 16) & 0xFFFF) as i32;
-                layout_controls(width, height);
-                win32::InvalidateRect(hwnd, null(), 0);
+                request_redraw(hwnd);
                 0
+            }
+            WM_SETFOCUS => {
+                UI_STATE.with(|u| u.borrow_mut().omnibox_active = false);
+                request_lazy_redraw(hwnd);
+                0
+            }
+            WM_CTLCOLOREDIT | WM_CTLCOLORSTATIC => {
+                let hdc = wparam as win32::HDC;
+                win32::SetBkColor(hdc, colorref(CREAM_RGB));
+                win32::SetBkMode(hdc, 2); // OPAQUE
+                let brush = cream_brush();
+                if !brush.is_null() {
+                    brush as win32::LRESULT
+                } else {
+                    win32::DefWindowProcW(hwnd, msg, wparam, lparam)
+                }
             }
             win32::WM_COMMAND => {
                 let control_id = (wparam & 0xFFFF) as u16;
-                let notify = (wparam >> 16) as u16;
-                handle_command(hwnd, control_id, notify);
+                let notify = ((wparam >> 16) & 0xFFFF) as u16;
+                if control_id == OMNIBOX_CONTROL_ID && u32::from(notify) == EN_CHANGE {
+                    handle_omnibox_change(hwnd);
+                }
+                0
+            }
+            win32::WM_TIMER => {
+                if wparam == TOAST_TIMER_ID {
+                    win32::KillTimer(hwnd, TOAST_TIMER_ID);
+                    UI_STATE.with(|u| u.borrow_mut().toast = None);
+                    request_redraw(hwnd);
+                }
+                0
+            }
+            WM_MOUSEMOVE => {
+                on_mouse_move(hwnd, lparam);
+                0
+            }
+            WM_MOUSELEAVE => {
+                let changed = UI_STATE.with(|u| {
+                    let mut ui = u.borrow_mut();
+                    let had = ui.hover_action.is_some() || ui.hover_url.is_some();
+                    ui.mouse_tracking = false;
+                    ui.hover_action = None;
+                    ui.hover_url = None;
+                    had
+                });
+                if changed {
+                    request_lazy_redraw(hwnd);
+                }
                 0
             }
             win32::WM_LBUTTONDOWN => {
-                if let Some(ws) = workspace_ptr(hwnd) {
-                    let mut rc: win32::RECT = zeroed();
-                    win32::GetClientRect(hwnd, &mut rc);
-                    let layout = browser_ui_layout(rc.right - rc.left, rc.bottom - rc.top);
-                    let x = (lparam as i16) as i32;
-                    let y = ((lparam >> 16) as i16) as i32;
-                    let fx = (x - layout.viewport.0) as f32;
-                    let fy = (y - layout.viewport.1) as f32;
-                    let overlay = LAST_OVERLAY.with(|o| o.borrow().clone());
-                    if let Some(overlay) = overlay {
-                        if let Some(target) = scene3d::scene_click_target(&overlay, fx, fy) {
-                            dispatch_scene_click(ws, &overlay, target);
-                        }
-                    }
-                    refresh_controls(hwnd, true);
-                }
+                let (x, y) = lparam_xy(lparam);
+                let hit = chrome_hit(x, y);
+                UI_STATE.with(|u| u.borrow_mut().pressed = hit);
+                request_lazy_redraw(hwnd);
+                0
+            }
+            WM_LBUTTONUP => {
+                on_lbutton_up(hwnd, lparam);
+                0
+            }
+            WM_MBUTTONDOWN => {
+                on_mbutton_down(hwnd, lparam);
+                0
+            }
+            WM_RBUTTONDOWN => {
+                on_rbutton_down(hwnd, lparam);
                 0
             }
             win32::WM_MOUSEWHEEL => {
                 if let Some(ws) = workspace_ptr(hwnd) {
-                    let delta = ((wparam >> 16) as i16) as i32;
-                    ws.scroll(-(delta as f32) * 1.5);
-                    refresh_controls(hwnd, false);
+                    let delta = i32::from((wparam >> 16) as u16 as i16);
+                    if key_down(VK_CONTROL) {
+                        if delta > 0 {
+                            ws.zoom_in();
+                        } else {
+                            ws.zoom_out();
+                        }
+                    } else {
+                        ws.scroll(-(delta as f32) * 1.5);
+                    }
+                    request_redraw(hwnd);
                 }
                 0
             }
-            win32::WM_KEYDOWN => {
-                let (yaw, pitch) = camera();
-                match wparam {
-                    win32::VK_LEFT => set_camera(yaw - 0.08, pitch),
-                    win32::VK_RIGHT => set_camera(yaw + 0.08, pitch),
-                    win32::VK_UP => {
-                        if let Some(ws) = workspace_ptr(hwnd) {
-                            ws.scroll(-40.0);
-                        }
-                    }
-                    win32::VK_DOWN => {
-                        if let Some(ws) = workspace_ptr(hwnd) {
-                            ws.scroll(40.0);
-                        }
-                    }
-                    win32::VK_F5 => {
-                        if let Some(ws) = workspace_ptr(hwnd) {
-                            let _ = ws.reload();
-                        }
-                    }
-                    _ => return win32::DefWindowProcW(hwnd, msg, wparam, lparam),
+            win32::WM_KEYDOWN | WM_SYSKEYDOWN => {
+                if handle_accel(hwnd, wparam) {
+                    0
+                } else {
+                    win32::DefWindowProcW(hwnd, msg, wparam, lparam)
                 }
-                refresh_controls(hwnd, false);
-                0
             }
             win32::WM_PAINT => {
-                paint(hwnd);
+                let mut ps: win32::PAINTSTRUCT = zeroed();
+                let hdc = win32::BeginPaint(hwnd, &mut ps);
+                if !hdc.is_null() {
+                    render_frame(hwnd, hdc);
+                    win32::EndPaint(hwnd, &ps);
+                }
                 0
             }
             win32::WM_CLOSE => {
@@ -477,44 +920,20 @@ mod platform {
         }
     }
 
-    unsafe extern "system" fn url_edit_proc(
-        hwnd: win32::HWND,
-        msg: win32::UINT,
-        wparam: win32::WPARAM,
-        lparam: win32::LPARAM,
-    ) -> win32::LRESULT {
-        let prev = URL_EDIT_PREV_PROC.load(Ordering::SeqCst);
-        let fallback = || {
-            if prev != 0 {
-                let proc_fn: win32::WNDPROC = transmute(prev);
-                win32::CallWindowProcW(proc_fn, hwnd, msg, wparam, lparam)
-            } else {
-                win32::DefWindowProcW(hwnd, msg, wparam, lparam)
-            }
-        };
-        let result = catch_unwind(AssertUnwindSafe(|| {
-            if msg == win32::WM_KEYDOWN && wparam == win32::VK_RETURN {
-                let parent = win32::GetParent(hwnd);
-                if !parent.is_null() {
-                    open_url_from_edit(parent);
-                    return Some(0);
-                }
-            }
-            None
-        }));
-        match result {
-            Ok(Some(code)) => code,
-            _ => fallback(),
+    unsafe fn cream_brush() -> win32::HBRUSH {
+        let existing = CREAM_BRUSH.load(Ordering::SeqCst);
+        if existing != 0 {
+            return existing as win32::HBRUSH;
         }
+        let brush = win32::CreateSolidBrush(colorref(CREAM_RGB));
+        if !brush.is_null() {
+            CREAM_BRUSH.store(brush as isize, Ordering::SeqCst);
+        }
+        brush
     }
 
-    #[allow(clippy::identity_op)]
-    unsafe fn create_controls(hwnd: win32::HWND) {
-        let mut rc: win32::RECT = zeroed();
-        win32::GetClientRect(hwnd, &mut rc);
-        let layout = browser_ui_layout(rc.right - rc.left, rc.bottom - rc.top);
-
-        let face = win32::to_wide("Segoe UI");
+    unsafe fn create_edit_controls(hwnd: win32::HWND) {
+        let face = win32::to_wide("Microsoft YaHei");
         let font = win32::CreateFontW(
             -14,
             0,
@@ -531,105 +950,66 @@ mod platform {
             win32::DEFAULT_PITCH,
             face.as_ptr(),
         );
-
-        for (i, &control_id) in CONTROL_IDS.iter().enumerate() {
-            // viewport 由父窗口 WM_PAINT 直接绘制真 3D 帧，绝不创建遮挡子控件。
-            if i == VIEWPORT_INDEX {
-                continue;
-            }
-            let (x, y, w, h) = layout.get(i);
-            let (class, style, ex_style) = match i {
-                0 | 18 => (
-                    "STATIC",
-                    win32::WS_CHILD | win32::WS_VISIBLE | win32::SS_LEFT,
-                    0,
-                ),
-                5 => (
-                    "EDIT",
-                    win32::WS_CHILD
-                        | win32::WS_VISIBLE
-                        | win32::WS_BORDER
-                        | win32::WS_TABSTOP
-                        | 0x0000,
-                    0,
-                ),
-                15 => (
-                    "LISTBOX",
-                    win32::WS_CHILD
-                        | win32::WS_VISIBLE
-                        | win32::WS_VSCROLL
-                        | win32::WS_BORDER
-                        | win32::LBS_NOTIFY
-                        | win32::LBS_HASSTRINGS,
-                    win32::WS_EX_CLIENTEDGE,
-                ),
-                16 => (
-                    "LISTBOX",
-                    win32::WS_CHILD
-                        | win32::WS_VISIBLE
-                        | win32::WS_VSCROLL
-                        | 0x0010_0000 // WS_HSCROLL：长日志行可横向滚动查看
-                        | win32::WS_BORDER
-                        | win32::LBS_NOTIFY
-                        | win32::LBS_HASSTRINGS,
-                    win32::WS_EX_CLIENTEDGE,
-                ),
-                _ => (
-                    "BUTTON",
-                    win32::WS_CHILD | win32::WS_VISIBLE | win32::WS_TABSTOP | win32::BS_PUSHBUTTON,
-                    0,
-                ),
-            };
-            let class_wide = win32::to_wide(class);
-            let label_wide = win32::to_wide(initial_label(i));
-            let control = win32::CreateWindowExW(
-                ex_style,
-                class_wide.as_ptr(),
-                label_wide.as_ptr(),
-                style,
-                x,
-                y,
-                w,
-                h,
-                hwnd,
-                control_id as usize as win32::HMENU,
-                win32::GetModuleHandleW(null()),
-                null_mut(),
-            );
-            CONTROLS.with(|controls| controls.borrow_mut()[i] = control as isize);
-            if control.is_null() {
+        // 仅创建两个无边框 EDIT 子窗口；没有任何 BUTTON / LISTBOX / STATIC 子控件。
+        let style = win32::WS_CHILD | win32::WS_TABSTOP | ES_AUTOHSCROLL;
+        let edit_class = win32::to_wide("EDIT");
+        let omnibox = win32::CreateWindowExW(
+            0,
+            edit_class.as_ptr(),
+            null(),
+            style | win32::WS_VISIBLE,
+            0,
+            0,
+            10,
+            20,
+            hwnd,
+            OMNIBOX_CONTROL_ID as usize as win32::HMENU,
+            win32::GetModuleHandleW(null()),
+            null_mut(),
+        );
+        let find_edit = win32::CreateWindowExW(
+            0,
+            edit_class.as_ptr(),
+            null(),
+            style, // 查找框初始隐藏
+            0,
+            0,
+            10,
+            20,
+            hwnd,
+            FIND_CONTROL_ID as usize as win32::HMENU,
+            win32::GetModuleHandleW(null()),
+            null_mut(),
+        );
+        if !find_edit.is_null() {
+            win32::ShowWindow(find_edit, SW_HIDE);
+        }
+        EDITS.with(|e| {
+            *e.borrow_mut() = [omnibox as isize, find_edit as isize];
+        });
+        for (idx, edit) in [omnibox, find_edit].into_iter().enumerate() {
+            if edit.is_null() {
                 continue;
             }
             if !font.is_null() {
-                win32::SendMessageW(control, win32::WM_SETFONT, font as usize, 1);
+                win32::SendMessageW(edit, win32::WM_SETFONT, font as usize, 1);
             }
-            if i == 5 {
-                let prev = win32::SetWindowLongPtrW(
-                    control,
-                    win32::GWLP_WNDPROC,
-                    url_edit_proc as *const () as usize as isize,
-                );
-                URL_EDIT_PREV_PROC.store(prev, Ordering::SeqCst);
+            let prev = win32::SetWindowLongPtrW(
+                edit,
+                win32::GWLP_WNDPROC,
+                edit_proc as *const () as usize as isize,
+            );
+            if idx == 0 {
+                OMNIBOX_PREV_PROC.store(prev, Ordering::SeqCst);
+            } else {
+                FIND_PREV_PROC.store(prev, Ordering::SeqCst);
             }
         }
         if !font.is_null() {
-            let previous = CONTROL_FONT.swap(font as isize, Ordering::SeqCst);
-            if previous != 0 {
-                win32::DeleteObject(previous as win32::HGDIOBJ);
+            let prev_font = EDIT_FONT.swap(font as isize, Ordering::SeqCst);
+            if prev_font != 0 {
+                win32::DeleteObject(prev_font as win32::HGDIOBJ);
             }
-        }
-    }
-
-    unsafe fn layout_controls(width: i32, height: i32) {
-        let layout = browser_ui_layout(width, height);
-        let controls = CONTROLS.with(|controls| *controls.borrow());
-        for (i, stored) in controls.iter().enumerate() {
-            if i == VIEWPORT_INDEX || *stored == 0 {
-                continue;
-            }
-            let control = *stored as win32::HWND;
-            let (x, y, w, h) = layout.get(i);
-            win32::MoveWindow(control, x, y, w, h, 1);
         }
     }
 
@@ -644,207 +1024,1545 @@ mod platform {
         String::from_utf16_lossy(&buf[..copied.min(len)])
     }
 
-    unsafe fn open_url_from_edit(hwnd: win32::HWND) {
-        let edit = CONTROLS.with(|controls| controls.borrow()[5]) as win32::HWND;
-        let text = window_text(edit);
-        if let Some(ws) = workspace_ptr(hwnd) {
-            let _ = ws.open_target(&text);
+    unsafe fn set_edit_text_guarded(edit: win32::HWND, text: &str) {
+        if edit.is_null() {
+            return;
         }
-        refresh_controls(hwnd, true);
-        if !edit.is_null() {
-            win32::SetFocus(edit);
-            win32::SendMessageW(edit, win32::EM_SETSEL, 0, -1);
-        }
+        SYNCING_OMNIBOX.with(|s| s.set(true));
+        let wide = win32::to_wide(text);
+        win32::SetWindowTextW(edit, wide.as_ptr());
+        SYNCING_OMNIBOX.with(|s| s.set(false));
     }
 
-    unsafe fn refresh_controls(hwnd: win32::HWND, sync_url: bool) {
-        let Some(ws) = workspace_ptr(hwnd) else {
+    unsafe fn sync_omnibox_url(ws: &BrowserWorkspace) {
+        set_edit_text_guarded(edit_hwnd(0), ws.active_session().current_url());
+    }
+
+    unsafe fn focus_omnibox(select_all: bool) {
+        let om = edit_hwnd(0);
+        if om.is_null() {
             return;
-        };
-        let controls = CONTROLS.with(|controls| *controls.borrow());
-        let url_edit = controls[5] as win32::HWND;
-        if sync_url && !url_edit.is_null() {
-            let url = win32::to_wide(ws.active_session().current_url());
-            win32::SetWindowTextW(url_edit, url.as_ptr());
         }
-        let scope_btn = controls[10] as win32::HWND;
-        if !scope_btn.is_null() {
-            let label = win32::to_wide(&format!("Scope: {}", ws.scope()));
-            win32::SetWindowTextW(scope_btn, label.as_ptr());
+        win32::SetFocus(om);
+        if select_all {
+            win32::SendMessageW(om, win32::EM_SETSEL, 0, -1);
         }
-        let space_list = controls[15] as win32::HWND;
-        if !space_list.is_null() {
-            win32::SendMessageW(space_list, win32::LB_RESETCONTENT, 0, 0);
-            for (i, session) in ws.sessions().iter().enumerate() {
-                let short_name = super::super::contract::SPACE_IDS[i].trim_start_matches("space-");
-                let line = format!("S{} {} [{}]", i + 1, short_name, session.control_label());
-                let wide = win32::to_wide(&line);
-                win32::SendMessageW(
-                    space_list,
-                    win32::LB_ADDSTRING,
-                    0,
-                    wide.as_ptr() as win32::LPARAM,
-                );
-            }
-            win32::SendMessageW(space_list, win32::LB_SETCURSEL, ws.active_index(), 0);
+        UI_STATE.with(|u| u.borrow_mut().omnibox_active = true);
+    }
+
+    unsafe fn focus_find_select_all(ws: &BrowserWorkspace) {
+        let fe = edit_hwnd(1);
+        if fe.is_null() {
+            return;
         }
-        let log_list = controls[16] as win32::HWND;
-        if !log_list.is_null() {
-            win32::SendMessageW(log_list, win32::LB_RESETCONTENT, 0, 0);
-            win32::SendMessageW(log_list, 0x0193, 640, 0); // LB_SETHORIZONTALEXTENT
-            for line in ws.log_lines().into_iter().take(MAX_LOG_LINES) {
-                let wide = win32::to_wide(&line);
-                win32::SendMessageW(
-                    log_list,
-                    win32::LB_ADDSTRING,
-                    0,
-                    wide.as_ptr() as win32::LPARAM,
-                );
+        let query = ws.find_query().to_string();
+        let overlay = LAST_CHROME_OVERLAY.with(|o| o.borrow().clone());
+        if let Some(ov) = overlay {
+            let r = ov.find_edit_inner;
+            if r.w > 0 && r.h > 0 {
+                win32::MoveWindow(fe, r.x, r.y, r.w, r.h, 0);
             }
         }
-        let status = controls[18] as win32::HWND;
-        if !status.is_null() {
-            let text = format!(
-                "{} | err={} | Left/Right yaw, Up/Down scroll, F5 reload",
-                ws.active_session().status_line(),
-                ws.last_error().unwrap_or("-")
+        win32::ShowWindow(fe, SW_SHOW);
+        set_edit_text_guarded(fe, &query);
+        win32::SetFocus(fe);
+        win32::SendMessageW(fe, win32::EM_SETSEL, 0, -1);
+    }
+
+    unsafe fn arm_toast_timer(hwnd: win32::HWND) {
+        win32::SetTimer(hwnd, TOAST_TIMER_ID, 2000, null_mut());
+    }
+
+    unsafe fn set_toast(hwnd: win32::HWND, msg: &str) {
+        UI_STATE.with(|u| u.borrow_mut().toast = Some(msg.to_string()));
+        arm_toast_timer(hwnd);
+    }
+
+    unsafe fn write_clipboard_text(hwnd: win32::HWND, text: &str) -> bool {
+        if win32::OpenClipboard(hwnd) == 0 {
+            return false;
+        }
+        win32::EmptyClipboard();
+        let wide = win32::to_wide(text);
+        let bytes = wide.len().saturating_mul(size_of::<u16>());
+        let hmem = win32::GlobalAlloc(GMEM_MOVEABLE, bytes);
+        if hmem.is_null() {
+            win32::CloseClipboard();
+            return false;
+        }
+        let dst = win32::GlobalLock(hmem) as *mut u16;
+        if dst.is_null() {
+            win32::GlobalFree(hmem);
+            win32::CloseClipboard();
+            return false;
+        }
+        copy_nonoverlapping(wide.as_ptr(), dst, wide.len());
+        win32::GlobalUnlock(hmem);
+        let ok = !win32::SetClipboardData(CF_UNICODETEXT, hmem).is_null();
+        if !ok {
+            // 失败时系统未接管句柄，必须自行释放；成功则由系统负责释放。
+            win32::GlobalFree(hmem);
+        }
+        win32::CloseClipboard();
+        ok
+    }
+
+    unsafe fn set_fullscreen(hwnd: win32::HWND, enter: bool) {
+        if enter {
+            let mut rc: win32::RECT = zeroed();
+            win32::GetWindowRect(hwnd, &mut rc);
+            UI_STATE.with(|u| {
+                let mut ui = u.borrow_mut();
+                ui.saved_rect = (rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top);
+                ui.fullscreen = true;
+            });
+            win32::SetWindowLongPtrW(hwnd, GWL_STYLE, (WS_POPUP | win32::WS_VISIBLE) as isize);
+            win32::SetWindowPos(
+                hwnd,
+                null_mut(),
+                0,
+                0,
+                win32::GetSystemMetrics(SM_CXSCREEN),
+                win32::GetSystemMetrics(SM_CYSCREEN),
+                SWP_FRAMECHANGED | SWP_NOZORDER,
             );
-            let wide = win32::to_wide(&text);
-            win32::SetWindowTextW(status, wide.as_ptr());
+        } else {
+            let saved = UI_STATE.with(|u| {
+                let mut ui = u.borrow_mut();
+                ui.fullscreen = false;
+                ui.saved_rect
+            });
+            win32::SetWindowLongPtrW(
+                hwnd,
+                GWL_STYLE,
+                (win32::WS_OVERLAPPEDWINDOW | win32::WS_VISIBLE) as isize,
+            );
+            let (x, y, w, h) = saved;
+            win32::SetWindowPos(
+                hwnd,
+                null_mut(),
+                x,
+                y,
+                w.max(200),
+                h.max(160),
+                SWP_FRAMECHANGED | SWP_NOZORDER,
+            );
         }
-        let title = format!("{BROWSER_WINDOW_TITLE} — {}", ws.active_session().title());
-        let title_wide = win32::to_wide(&title);
-        win32::SetWindowTextW(hwnd, title_wide.as_ptr());
-        win32::InvalidateRect(hwnd, null(), 0);
+        request_redraw(hwnd);
     }
 
-    unsafe fn handle_command(hwnd: win32::HWND, control_id: u16, notify: u16) {
-        let Some(ws) = workspace_ptr(hwnd) else {
-            return;
+    fn toggle_fullscreen(hwnd: win32::HWND) {
+        unsafe {
+            let now = UI_STATE.with(|u| !u.borrow().fullscreen);
+            set_fullscreen(hwnd, now);
+        }
+    }
+
+    /// 全局快捷键：主窗口、Omnibox 与查找框共享。返回 `true` 时已执行动作并完成刷新；
+    /// 绝不拦截 `Ctrl+A/C/V/X/Z`（保留原生 EDIT 编辑能力），`Alt+F4` 交给默认过程关闭窗口。
+    unsafe fn handle_accel(parent: win32::HWND, key: usize) -> bool {
+        let ctrl = key_down(VK_CONTROL);
+        let shift = key_down(VK_SHIFT);
+        let alt = key_down(VK_MENU);
+        let Some(ws) = workspace_ptr(parent) else {
+            return false;
         };
-        if control_id == CONTROL_IDS[15] && notify == win32::LBN_SELCHANGE {
-            let list = CONTROLS.with(|controls| controls.borrow()[15]) as win32::HWND;
-            if !list.is_null() {
-                let idx = win32::SendMessageW(list, win32::LB_GETCURSEL, 0, 0);
-                if idx >= 0 {
-                    ws.select_space(idx as usize);
+        let mut sync_url = false;
+        let mut focus_om: Option<bool> = None; // Some(select_all)
+        let mut focus_find = false;
+
+        if ctrl {
+            match key {
+                0x54 => {
+                    // T：新标签页并聚焦 Omnibox 全选（Chrome NTP 行为）。
+                    let _ = ws.new_tab(None);
+                    sync_url = true;
+                    focus_om = Some(true);
+                }
+                0x57 => {
+                    // W：关闭当前标签。
+                    let i = ws.active_tab_index();
+                    ws.close_tab(i);
+                    sync_url = true;
+                }
+                0x4C => {
+                    // L：聚焦 Omnibox、全选并弹出建议。
+                    focus_om = Some(true);
+                }
+                0x44 => {
+                    // D：收藏当前页 + Toast。
+                    let added = ws.toggle_bookmark_current();
+                    set_toast(
+                        parent,
+                        if added {
+                            "Bookmark added"
+                        } else {
+                            "Bookmark removed"
+                        },
+                    );
+                    request_redraw(parent);
+                    return true;
+                }
+                0x46 => {
+                    // F：打开查找栏并聚焦（保留已有查找词）。
+                    ws.set_find_open(true);
+                    focus_find = true;
+                }
+                0x52 => {
+                    let _ = ws.reload();
+                    sync_url = true;
+                }
+                0x48 => {
+                    let _ = ws.open_in_new_tab("about:history", false);
+                    sync_url = true;
+                }
+                0x42 => {
+                    // B / Ctrl+Shift+B：切换书签栏。
+                    UI_STATE.with(|u| {
+                        let mut ui = u.borrow_mut();
+                        ui.bookmarks_bar_visible = !ui.bookmarks_bar_visible;
+                    });
+                    request_redraw(parent);
+                    return true;
+                }
+                0x4F if shift => {
+                    // Ctrl+Shift+O：新标签页打开书签管理页，保留当前页标签。
+                    let _ = ws.open_in_new_tab("about:bookmarks", false);
+                    sync_url = true;
+                }
+                0x09 => {
+                    if shift {
+                        ws.prev_tab();
+                    } else {
+                        ws.next_tab();
+                    }
+                    sync_url = true;
+                }
+                VK_OEM_PLUS | VK_ADD => {
+                    ws.zoom_in();
+                }
+                VK_OEM_MINUS | VK_SUBTRACT => {
+                    ws.zoom_out();
+                }
+                0x30 | VK_NUMPAD0 => {
+                    ws.reset_zoom();
+                }
+                0x31..=0x39 => {
+                    ws.select_tab(key - 0x31);
+                    sync_url = true;
+                }
+                _ => return false,
+            }
+        } else if alt {
+            match key {
+                0x25 => {
+                    let _ = ws.go_back();
+                    sync_url = true;
+                }
+                0x27 => {
+                    let _ = ws.go_forward();
+                    sync_url = true;
+                }
+                0x31..=0x34 => {
+                    ws.select_space(key - 0x31);
+                    sync_url = true;
+                }
+                _ => return false, // 含 Alt+F4 交给 DefWindowProcW 正常关闭。
+            }
+        } else {
+            match key {
+                0x74 => {
+                    // F5：刷新当前页。
+                    let _ = ws.reload();
+                    sync_url = true;
+                }
+                VK_F3 => {
+                    // F3 / Shift+F3：仅在查找栏或已有匹配时前进/后退匹配。
+                    if ws.find_open() || ws.find_matches_count() > 0 {
+                        if shift {
+                            ws.find_prev();
+                        } else {
+                            ws.find_next();
+                        }
+                    }
+                }
+                VK_F11 => {
+                    toggle_fullscreen(parent);
+                    return true;
+                }
+                VK_F12 => {
+                    UI_STATE.with(|u| {
+                        let mut ui = u.borrow_mut();
+                        ui.drawer_open = !ui.drawer_open;
+                    });
+                    request_redraw(parent);
+                    return true;
+                }
+                VK_ESCAPE => {
+                    // 每按一次 Esc 只关闭最上层一层浮层。
+                    enum EscLayer {
+                        ContextMenu,
+                        MainMenu,
+                        Suggestions,
+                        Find,
+                        Fullscreen,
+                        None,
+                    }
+                    let layer = UI_STATE.with(|u| {
+                        let ui = u.borrow();
+                        if ui.context_menu.is_some() {
+                            EscLayer::ContextMenu
+                        } else if ui.main_menu.is_some() {
+                            EscLayer::MainMenu
+                        } else if !ui.suggestions.is_empty() || ui.omnibox_active {
+                            EscLayer::Suggestions
+                        } else if ws.find_open() {
+                            EscLayer::Find
+                        } else if ui.fullscreen {
+                            EscLayer::Fullscreen
+                        } else {
+                            EscLayer::None
+                        }
+                    });
+                    match layer {
+                        EscLayer::ContextMenu => {
+                            UI_STATE.with(|u| u.borrow_mut().context_menu = None);
+                            request_redraw(parent);
+                            return true;
+                        }
+                        EscLayer::MainMenu => {
+                            UI_STATE.with(|u| u.borrow_mut().main_menu = None);
+                            request_redraw(parent);
+                            return true;
+                        }
+                        EscLayer::Suggestions => {
+                            UI_STATE.with(|u| {
+                                let mut ui = u.borrow_mut();
+                                ui.suggestions.clear();
+                                ui.selected_suggestion = None;
+                                ui.omnibox_active = false;
+                            });
+                            sync_omnibox_url(ws);
+                            request_redraw(parent);
+                            return true;
+                        }
+                        EscLayer::Find => {
+                            ws.set_find_open(false);
+                            let fe = edit_hwnd(1);
+                            if !fe.is_null() {
+                                win32::ShowWindow(fe, SW_HIDE);
+                            }
+                            win32::SetFocus(parent);
+                            request_redraw(parent);
+                            return true;
+                        }
+                        EscLayer::Fullscreen => {
+                            set_fullscreen(parent, false);
+                            return true;
+                        }
+                        EscLayer::None => return false,
+                    }
+                }
+                0x25 => {
+                    let (yaw, pitch) = camera();
+                    set_camera(yaw - 0.08, pitch);
+                    request_redraw(parent);
+                    return true;
+                }
+                0x27 => {
+                    let (yaw, pitch) = camera();
+                    set_camera(yaw + 0.08, pitch);
+                    request_redraw(parent);
+                    return true;
+                }
+                0x26 => {
+                    ws.scroll(-40.0);
+                    request_redraw(parent);
+                    return true;
+                }
+                0x28 => {
+                    ws.scroll(40.0);
+                    request_redraw(parent);
+                    return true;
+                }
+                _ => return false,
+            }
+        }
+
+        if sync_url {
+            UI_STATE.with(|u| {
+                let mut ui = u.borrow_mut();
+                ui.suggestions.clear();
+                ui.selected_suggestion = None;
+                ui.omnibox_active = false;
+            });
+        }
+        post_action_refresh(parent, sync_url);
+        if let Some(sel_all) = focus_om {
+            if sel_all {
+                let current = window_text(edit_hwnd(0));
+                let sugs = ws.omnibox_suggestions(&current);
+                UI_STATE.with(|u| {
+                    let mut ui = u.borrow_mut();
+                    ui.suggestions = sugs;
+                    ui.selected_suggestion = None;
+                });
+            }
+            focus_omnibox(sel_all);
+            request_redraw(parent);
+        }
+        if focus_find {
+            focus_find_select_all(ws);
+            request_redraw(parent);
+        }
+        true
+    }
+
+    unsafe fn post_action_refresh(hwnd: win32::HWND, sync_url: bool) {
+        if sync_url {
+            let om = edit_hwnd(0);
+            // 聚焦态 Omnibox 不覆盖用户输入与选区（由未聚焦帧同步统一处理 URL 文本）。
+            if om.is_null() || win32::GetFocus() != om {
+                if let Some(ws) = workspace_ptr(hwnd) {
+                    sync_omnibox_url(ws);
                 }
             }
-            refresh_controls(hwnd, true);
-            return;
         }
-        if notify != win32::BN_CLICKED {
-            return;
-        }
-        let Some(index) = CONTROL_IDS.iter().position(|id| *id == control_id) else {
-            return;
-        };
-        match index {
-            1 => {
-                let _ = ws.go_back();
-            }
-            2 => {
-                let _ = ws.go_forward();
-            }
-            3 => {
-                let _ = ws.reload();
-            }
-            4 => {
-                let _ = ws.go_home();
-            }
-            6 => {
-                let edit = CONTROLS.with(|controls| controls.borrow()[5]) as win32::HWND;
-                let text = window_text(edit);
-                let _ = ws.open_target(&text);
-            }
-            7 => {
-                let prev = (ws.active_index() + ws.space_count() - 1) % ws.space_count();
-                ws.select_space(prev);
-            }
-            8 => {
-                let next = (ws.active_index() + 1) % ws.space_count();
-                ws.select_space(next);
-            }
-            9 => {
-                let scope = ws.scope().to_string();
-                let _ = ws.take_snapshot(&scope);
-            }
-            10 => {
-                let next = if ws.scope() == "full" {
-                    "viewport"
-                } else {
-                    "full"
-                };
-                let _ = ws.set_scope(next);
-            }
-            11 => {
-                let _ = ws.hand_off("user handoff from 3D toolbar");
-            }
-            12 => {
-                let _ = ws.user_takeover();
-            }
-            13 => {
-                let _ = ws.user_release();
-            }
-            14 => {
-                let url = super::local_demo_url();
-                let _ = ws.open_target(&url);
-            }
-            _ => return,
-        }
-        refresh_controls(hwnd, true);
+        request_redraw(hwnd);
     }
 
-    unsafe fn present_3d(hdc: win32::HDC, rect: (i32, i32, i32, i32), ws: &BrowserWorkspace) {
-        let (x, y, w, h) = rect;
-        if w <= 0 || h <= 0 {
+    unsafe fn handle_omnibox_change(hwnd: win32::HWND) {
+        if SYNCING_OMNIBOX.with(|s| s.get()) {
             return;
         }
-        let page_bgra = render_page_texture_gdi(ws.active_session(), PAGE_TEX_W, PAGE_TEX_H)
+        let om = edit_hwnd(0);
+        let text = window_text(om);
+        let sugs = match workspace_ptr(hwnd) {
+            Some(ws) => ws.omnibox_suggestions(&text),
+            None => Vec::new(),
+        };
+        UI_STATE.with(|u| {
+            let mut ui = u.borrow_mut();
+            ui.suggestions = sugs;
+            ui.selected_suggestion = None;
+            ui.omnibox_active = true;
+        });
+        request_redraw(hwnd);
+    }
+
+    /// 提交 Omnibox 文本或所选建议：统一调用 `ws.open_omnibox` —— 建议项 `s.detail`
+    /// 可能是 URL，也可能是搜索词；`open_omnibox` 内部按 `classify_omnibox_input` 分类
+    /// （含 `.` 或 scheme 的走导航，无 `.` 的单词查询走本地搜索 `about:search`），
+    /// 因此 URL 与搜索词建议都可安全传 `s.detail`。
+    unsafe fn submit_omnibox(
+        hwnd: win32::HWND,
+        ws: &mut BrowserWorkspace,
+        input: &str,
+        suggestion_idx: Option<usize>,
+    ) {
+        let chosen = suggestion_idx
+            .and_then(|i| UI_STATE.with(|u| u.borrow().suggestions.get(i).cloned()))
+            .map(|s| s.detail);
+        let target = chosen.unwrap_or_else(|| input.to_string());
+        match ws.open_omnibox(&target) {
+            Ok(()) => {
+                UI_STATE.with(|u| {
+                    let mut ui = u.borrow_mut();
+                    ui.suggestions.clear();
+                    ui.selected_suggestion = None;
+                    ui.omnibox_active = false;
+                    ui.context_menu = None;
+                    ui.main_menu = None;
+                });
+                win32::SetFocus(hwnd);
+                sync_omnibox_url(ws);
+                request_redraw(hwnd);
+            }
+            Err(err) => {
+                let short: String = err.chars().take(40).collect();
+                set_toast(hwnd, &format!("Open failed: {short}"));
+                request_redraw(hwnd);
+            }
+        }
+    }
+
+    unsafe fn call_prev_edit(
+        prev: isize,
+        hwnd: win32::HWND,
+        msg: u32,
+        wparam: usize,
+        lparam: isize,
+    ) -> isize {
+        if prev != 0 {
+            let proc_fn: win32::WNDPROC = transmute(prev);
+            win32::CallWindowProcW(proc_fn, hwnd, msg, wparam, lparam)
+        } else {
+            win32::DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
+    }
+
+    unsafe extern "system" fn edit_proc(
+        hwnd: win32::HWND,
+        msg: win32::UINT,
+        wparam: win32::WPARAM,
+        lparam: win32::LPARAM,
+    ) -> win32::LRESULT {
+        let om_raw = EDITS.with(|e| e.borrow()[0]);
+        let is_omnibox = hwnd as isize == om_raw && om_raw != 0;
+        let prev = if is_omnibox {
+            OMNIBOX_PREV_PROC.load(Ordering::SeqCst)
+        } else {
+            FIND_PREV_PROC.load(Ordering::SeqCst)
+        };
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            if is_omnibox {
+                omnibox_edit_msg(hwnd, msg, wparam, lparam, prev)
+            } else {
+                find_edit_msg(hwnd, msg, wparam, lparam, prev)
+            }
+        }));
+        match result {
+            Ok(Some(code)) => code,
+            _ => call_prev_edit(prev, hwnd, msg, wparam, lparam),
+        }
+    }
+
+    unsafe fn omnibox_edit_msg(
+        hwnd: win32::HWND,
+        msg: u32,
+        wparam: usize,
+        lparam: isize,
+        prev: isize,
+    ) -> Option<isize> {
+        match msg {
+            win32::WM_KEYDOWN => {
+                let parent = win32::GetParent(hwnd);
+                if wparam == win32::VK_RETURN {
+                    if !parent.is_null() {
+                        if let Some(ws) = workspace_ptr(parent) {
+                            let text = window_text(hwnd);
+                            let selected = UI_STATE.with(|u| u.borrow().selected_suggestion);
+                            submit_omnibox(parent, ws, &text, selected);
+                        }
+                    }
+                    return Some(0);
+                }
+                if wparam == 0x26 || wparam == 0x28 {
+                    let moved = UI_STATE.with(|u| {
+                        let mut ui = u.borrow_mut();
+                        let n = ui.suggestions.len();
+                        if n == 0 {
+                            return false;
+                        }
+                        ui.selected_suggestion = Some(match ui.selected_suggestion {
+                            None if wparam == 0x28 => 0,
+                            None => n - 1,
+                            Some(i) if wparam == 0x28 => (i + 1) % n,
+                            Some(i) => (i + n - 1) % n,
+                        });
+                        ui.omnibox_active = true;
+                        true
+                    });
+                    if moved {
+                        if !parent.is_null() {
+                            request_redraw(parent);
+                        }
+                        return Some(0);
+                    }
+                }
+                if wparam == VK_ESCAPE {
+                    UI_STATE.with(|u| {
+                        let mut ui = u.borrow_mut();
+                        ui.suggestions.clear();
+                        ui.selected_suggestion = None;
+                        ui.omnibox_active = false;
+                    });
+                    if !parent.is_null() {
+                        if let Some(ws) = workspace_ptr(parent) {
+                            sync_omnibox_url(ws);
+                        }
+                        win32::SetFocus(parent);
+                        request_redraw(parent);
+                    }
+                    return Some(0);
+                }
+                if wparam == 0x4C && key_down(VK_CONTROL) {
+                    // Omnibox 内 Ctrl+L：全选当前文本并确保建议下拉打开。
+                    win32::SendMessageW(hwnd, win32::EM_SETSEL, 0, -1);
+                    if !parent.is_null() {
+                        if let Some(ws) = workspace_ptr(parent) {
+                            let text = window_text(hwnd);
+                            let sugs = ws.omnibox_suggestions(&text);
+                            UI_STATE.with(|u| {
+                                let mut ui = u.borrow_mut();
+                                ui.suggestions = sugs;
+                                ui.selected_suggestion = None;
+                                ui.omnibox_active = true;
+                            });
+                        }
+                        request_redraw(parent);
+                    }
+                    return Some(0);
+                }
+                if !parent.is_null() && handle_accel(parent, wparam) {
+                    return Some(0);
+                }
+                None
+            }
+            WM_SYSKEYDOWN => {
+                let parent = win32::GetParent(hwnd);
+                if !parent.is_null() && handle_accel(parent, wparam) {
+                    Some(0)
+                } else {
+                    None
+                }
+            }
+            WM_SETFOCUS => {
+                let ret = call_prev_edit(prev, hwnd, msg, wparam, lparam);
+                UI_STATE.with(|u| u.borrow_mut().omnibox_active = true);
+                let parent = win32::GetParent(hwnd);
+                if !parent.is_null() {
+                    request_redraw(parent);
+                }
+                Some(ret)
+            }
+            WM_KILLFOCUS => {
+                // 点击建议行发生在 KILLFOCUS 之后：此处绝不能清空建议或 omnibox_active。
+                let ret = call_prev_edit(prev, hwnd, msg, wparam, lparam);
+                let parent = win32::GetParent(hwnd);
+                if !parent.is_null() {
+                    request_redraw(parent);
+                }
+                Some(ret)
+            }
+            _ => None,
+        }
+    }
+
+    unsafe fn find_edit_msg(
+        hwnd: win32::HWND,
+        msg: u32,
+        wparam: usize,
+        lparam: isize,
+        prev: isize,
+    ) -> Option<isize> {
+        let parent = win32::GetParent(hwnd);
+        match msg {
+            win32::WM_KEYDOWN => {
+                if wparam == win32::VK_RETURN {
+                    if let Some(ws) = workspace_ptr(parent) {
+                        if key_down(VK_SHIFT) {
+                            ws.find_prev();
+                        } else {
+                            ws.find_next();
+                        }
+                    }
+                    if !parent.is_null() {
+                        request_redraw(parent);
+                    }
+                    return Some(0); // 保持焦点在查找框。
+                }
+                if wparam == VK_ESCAPE {
+                    if let Some(ws) = workspace_ptr(parent) {
+                        ws.set_find_open(false);
+                    }
+                    win32::ShowWindow(hwnd, SW_HIDE);
+                    if !parent.is_null() {
+                        win32::SetFocus(parent);
+                        request_redraw(parent);
+                    }
+                    return Some(0);
+                }
+                if !parent.is_null() && handle_accel(parent, wparam) {
+                    return Some(0);
+                }
+                // 退格/删除键：先交给原生 EDIT 修改文本，再读取最新文本做实时查找。
+                if wparam == VK_BACK
+                    || wparam == VK_DELETE
+                    || (key_down(VK_CONTROL) && matches!(wparam, 0x56 | 0x58 | 0x5A))
+                {
+                    let ret = call_prev_edit(prev, hwnd, msg, wparam, lparam);
+                    live_update_find(hwnd, parent);
+                    return Some(ret);
+                }
+                None
+            }
+            WM_CHAR | WM_PASTE => {
+                // 字符输入与粘贴（含 IME 中文上屏的 WM_CHAR）在默认处理后即时生效；
+                // 绝不在此处 SetWindowTextW 查找框，以免破坏光标位置。
+                let ret = call_prev_edit(prev, hwnd, msg, wparam, lparam);
+                live_update_find(hwnd, parent);
+                Some(ret)
+            }
+            WM_SYSKEYDOWN => {
+                if !parent.is_null() && handle_accel(parent, wparam) {
+                    Some(0)
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        }
+    }
+
+    unsafe fn live_update_find(edit: win32::HWND, parent: win32::HWND) {
+        if parent.is_null() {
+            return;
+        }
+        let text = window_text(edit);
+        if let Some(ws) = workspace_ptr(parent) {
+            ws.set_find_query(&text);
+        }
+        request_redraw(parent);
+    }
+
+    fn chrome_hit(x: i32, y: i32) -> Option<ChromeAction> {
+        LAST_CHROME_OVERLAY.with(|o| o.borrow().as_ref().and_then(|ov| hit_test_chrome(ov, x, y)))
+    }
+
+    unsafe fn link_url_at_client(hwnd: win32::HWND, x: i32, y: i32) -> Option<String> {
+        let vp = LAST_CHROME_OVERLAY.with(|o| o.borrow().as_ref().map(|ov| ov.viewport));
+        let scene_ov = LAST_SCENE_OVERLAY.with(|s| s.borrow().clone());
+        let (Some(vp), Some(scene_ov)) = (vp, scene_ov) else {
+            return None;
+        };
+        if !vp.contains(x, y) {
+            return None;
+        }
+        let (u, v) = scene3d::map_quad_point(
+            ((x - vp.x) as f32, (y - vp.y) as f32),
+            scene_ov.page_quad_screen,
+        )?;
+        workspace_ptr(hwnd)?.link_at_texture(u * PAGE_TEX_W as f32, v * PAGE_TEX_H as f32)
+    }
+
+    unsafe fn on_mouse_move(hwnd: win32::HWND, lparam: win32::LPARAM) {
+        let (x, y) = lparam_xy(lparam);
+        let need_track = UI_STATE.with(|u| !u.borrow().mouse_tracking);
+        if need_track {
+            let mut tme = win32::TRACKMOUSEEVENT {
+                cbSize: size_of::<win32::TRACKMOUSEEVENT>() as u32,
+                dwFlags: 1, // TME_LEAVE
+                hwndTrack: hwnd,
+                dwHoverTime: 0,
+            };
+            win32::TrackMouseEvent(&mut tme);
+            UI_STATE.with(|u| u.borrow_mut().mouse_tracking = true);
+        }
+        let action = chrome_hit(x, y);
+        let hover_url = if action.is_some() {
+            None
+        } else {
+            let vp = LAST_CHROME_OVERLAY.with(|o| o.borrow().as_ref().map(|ov| ov.viewport));
+            let scene_ov = LAST_SCENE_OVERLAY.with(|s| s.borrow().clone());
+            match (vp, scene_ov, workspace_ptr(hwnd)) {
+                (Some(vp), Some(so), Some(ws)) if vp.contains(x, y) => scene3d::map_quad_point(
+                    ((x - vp.x) as f32, (y - vp.y) as f32),
+                    so.page_quad_screen,
+                )
+                .and_then(|(u, v)| {
+                    ws.link_at_texture(u * PAGE_TEX_W as f32, v * PAGE_TEX_H as f32)
+                }),
+                _ => None,
+            }
+        };
+        let changed = UI_STATE.with(|u| {
+            let mut ui = u.borrow_mut();
+            let changed = ui.hover_action != action || ui.hover_url != hover_url;
+            ui.hover_action = action;
+            ui.hover_url = hover_url;
+            changed
+        });
+        if changed {
+            request_lazy_redraw(hwnd);
+        }
+    }
+
+    unsafe fn on_lbutton_up(hwnd: win32::HWND, lparam: win32::LPARAM) {
+        let (x, y) = lparam_xy(lparam);
+        let action = chrome_hit(x, y);
+        UI_STATE.with(|u| u.borrow_mut().pressed = None);
+
+        // 1. 菜单打开时优先处理菜单关闭逻辑。
+        let menu_open = UI_STATE.with(|u| {
+            let ui = u.borrow();
+            ui.context_menu.is_some() || ui.main_menu.is_some()
+        });
+        if menu_open {
+            let is_menu_action = matches!(
+                action,
+                Some(ChromeAction::ContextCommand(_)) | Some(ChromeAction::RunMainMenu(_))
+            );
+            UI_STATE.with(|u| {
+                let mut ui = u.borrow_mut();
+                ui.context_menu = None;
+                ui.main_menu = None;
+            });
+            if !is_menu_action {
+                // 纯关闭菜单点击，不触发下方按钮或页面。
+                request_redraw(hwnd);
+                return;
+            }
+        }
+
+        // 2. 建议下拉打开时：选中项直接执行；点其他位置关闭下拉并继续分发。
+        let sugg_open = UI_STATE.with(|u| {
+            let ui = u.borrow();
+            ui.omnibox_active && !ui.suggestions.is_empty()
+        });
+        if sugg_open {
+            if let Some(ChromeAction::SelectSuggestion(i)) = action {
+                // 必须在清空前克隆建议详情。
+                let detail =
+                    UI_STATE.with(|u| u.borrow().suggestions.get(i).map(|s| s.detail.clone()));
+                UI_STATE.with(|u| {
+                    let mut ui = u.borrow_mut();
+                    ui.suggestions.clear();
+                    ui.selected_suggestion = None;
+                    ui.omnibox_active = false;
+                });
+                if let (Some(d), Some(ws)) = (detail, workspace_ptr(hwnd)) {
+                    if ws.open_omnibox(&d).is_ok() {
+                        sync_omnibox_url(ws);
+                    }
+                }
+                win32::SetFocus(hwnd);
+                request_redraw(hwnd);
+                return;
+            } else {
+                UI_STATE.with(|u| {
+                    let mut ui = u.borrow_mut();
+                    ui.suggestions.clear();
+                    ui.selected_suggestion = None;
+                    ui.omnibox_active = false;
+                });
+            }
+        }
+
+        match action {
+            Some(a) => {
+                if let Some(ws) = workspace_ptr(hwnd) {
+                    if !execute_chrome_action(hwnd, ws, &a) {
+                        return;
+                    }
+                }
+                post_action_refresh(hwnd, true);
+            }
+            None => viewport_primary_click(hwnd, x, y, key_down(VK_CONTROL)),
+        }
+    }
+
+    unsafe fn viewport_primary_click(hwnd: win32::HWND, x: i32, y: i32, ctrl: bool) {
+        let vp = LAST_CHROME_OVERLAY.with(|o| o.borrow().as_ref().map(|ov| ov.viewport));
+        let scene_ov = LAST_SCENE_OVERLAY.with(|s| s.borrow().clone());
+        if let (Some(vp), Some(so)) = (vp, scene_ov) {
+            if vp.contains(x, y) {
+                let (fx, fy) = ((x - vp.x) as f32, (y - vp.y) as f32);
+                if let Some(target) = scene3d::scene_click_target(&so, fx, fy) {
+                    let mut handled_ctrl = false;
+                    if ctrl {
+                        if let SceneClickTarget::PageUv(u, v) = target {
+                            let link = workspace_ptr(hwnd).and_then(|ws| {
+                                ws.link_at_texture(u * PAGE_TEX_W as f32, v * PAGE_TEX_H as f32)
+                            });
+                            if let Some(url) = link {
+                                if let Some(ws) = workspace_ptr(hwnd) {
+                                    let _ = ws.open_in_new_tab(&url, true); // 后台标签打开
+                                }
+                                handled_ctrl = true;
+                            }
+                        }
+                    }
+                    if !handled_ctrl {
+                        if let Some(ws) = workspace_ptr(hwnd) {
+                            dispatch_scene_click(ws, &so, target);
+                        }
+                    }
+                }
+            }
+        }
+        UI_STATE.with(|u| u.borrow_mut().omnibox_active = false);
+        if let Some(ws) = workspace_ptr(hwnd) {
+            sync_omnibox_url(ws);
+        }
+        win32::SetFocus(hwnd);
+        request_redraw(hwnd);
+    }
+
+    unsafe fn on_mbutton_down(hwnd: win32::HWND, lparam: win32::LPARAM) {
+        let (x, y) = lparam_xy(lparam);
+        match chrome_hit(x, y) {
+            Some(ChromeAction::SelectTab(i)) | Some(ChromeAction::CloseTab(i)) => {
+                if let Some(ws) = workspace_ptr(hwnd) {
+                    ws.close_tab(i);
+                    sync_omnibox_url(ws);
+                }
+                request_redraw(hwnd);
+            }
+            _ => {
+                let mut opened = false;
+                if let Some(url) = link_url_at_client(hwnd, x, y) {
+                    if let Some(ws) = workspace_ptr(hwnd) {
+                        opened = ws.open_in_new_tab(&url, true).is_ok();
+                    }
+                }
+                if opened {
+                    request_redraw(hwnd);
+                }
+            }
+        }
+    }
+
+    unsafe fn on_rbutton_down(hwnd: win32::HWND, lparam: win32::LPARAM) {
+        let (x, y) = lparam_xy(lparam);
+        let mut target = ContextTarget::default();
+        if let Some(ws) = workspace_ptr(hwnd) {
+            target.next_space_index = if ws.space_count() > 0 {
+                (ws.active_index() + 1) % ws.space_count()
+            } else {
+                0
+            };
+            match chrome_hit(x, y) {
+                Some(ChromeAction::OpenBookmark(id)) | Some(ChromeAction::RemoveBookmark(id)) => {
+                    target.bookmark_index = Some(id);
+                }
+                _ => {
+                    target.link_url = link_url_at_client(hwnd, x, y);
+                    if let Some(url) = &target.link_url {
+                        target.link_label = Some(url.clone());
+                    }
+                }
+            }
+            let items = build_context_menu_items(ws, &target);
+            UI_STATE.with(|u| {
+                let mut ui = u.borrow_mut();
+                ui.context_target = target;
+                ui.context_menu = Some(ContextMenuView { x, y, items });
+                ui.main_menu = None;
+                ui.suggestions.clear();
+                ui.omnibox_active = false;
+                ui.omnibox_active = false;
+            });
+        }
+        request_redraw(hwnd);
+    }
+
+    /// 返回 `false` 表示窗口已被销毁（调用方不得再刷新或触碰 `hwnd`）。
+    unsafe fn execute_chrome_action(
+        hwnd: win32::HWND,
+        ws: &mut BrowserWorkspace,
+        action: &ChromeAction,
+    ) -> bool {
+        match action {
+            ChromeAction::MinimizeWindow => {
+                win32::ShowWindow(hwnd, SW_MINIMIZE);
+            }
+            ChromeAction::ToggleMaximizeWindow => {
+                if win32::IsZoomed(hwnd) != 0 {
+                    win32::ShowWindow(hwnd, SW_RESTORE);
+                } else {
+                    win32::ShowWindow(hwnd, SW_MAXIMIZE);
+                }
+            }
+            ChromeAction::CloseWindow => {
+                win32::DestroyWindow(hwnd);
+                return false;
+            }
+            ChromeAction::SelectTab(i) => {
+                ws.select_tab(*i);
+            }
+            ChromeAction::CloseTab(i) => {
+                ws.close_tab(*i);
+            }
+            ChromeAction::NewTab => {
+                let _ = ws.new_tab(None);
+                clear_overlays_for_nav(hwnd);
+            }
+            ChromeAction::Back => {
+                let _ = ws.go_back();
+                clear_overlays_for_nav(hwnd);
+            }
+            ChromeAction::Forward => {
+                let _ = ws.go_forward();
+                clear_overlays_for_nav(hwnd);
+            }
+            ChromeAction::Reload => {
+                let _ = ws.reload();
+                clear_overlays_for_nav(hwnd);
+            }
+            ChromeAction::Home => {
+                let _ = ws.go_home();
+                clear_overlays_for_nav(hwnd);
+            }
+            ChromeAction::FocusOmnibox => {
+                let text = window_text(edit_hwnd(0));
+                let sugs = ws.omnibox_suggestions(&text);
+                UI_STATE.with(|u| {
+                    let mut ui = u.borrow_mut();
+                    ui.suggestions = sugs;
+                    ui.selected_suggestion = None;
+                    ui.omnibox_active = true;
+                    ui.main_menu = None;
+                    ui.context_menu = None;
+                });
+                focus_omnibox(true);
+            }
+            ChromeAction::GoOmnibox => {
+                let text = window_text(edit_hwnd(0));
+                let selected = UI_STATE.with(|u| u.borrow().selected_suggestion);
+                submit_omnibox(hwnd, ws, &text, selected);
+            }
+            ChromeAction::ToggleBookmark => {
+                let added = ws.toggle_bookmark_current();
+                set_toast(
+                    hwnd,
+                    if added {
+                        "Bookmark added"
+                    } else {
+                        "Bookmark removed"
+                    },
+                );
+            }
+            ChromeAction::OpenBookmark(id) => {
+                let _ = ws.open_bookmark(*id);
+                clear_overlays_for_nav(hwnd);
+            }
+            ChromeAction::RemoveBookmark(id) => {
+                ws.remove_bookmark(*id);
+            }
+            ChromeAction::ZoomIndicator | ChromeAction::OpenMainMenu => {
+                let (was_open, vis) = UI_STATE.with(|u| {
+                    let ui = u.borrow();
+                    (ui.main_menu.is_some(), ui.bookmarks_bar_visible)
+                });
+                let new_menu = if was_open {
+                    None
+                } else {
+                    Some(build_main_menu_items(ws, vis))
+                };
+                UI_STATE.with(|u| {
+                    let mut ui = u.borrow_mut();
+                    ui.main_menu = new_menu;
+                    ui.context_menu = None;
+                    ui.suggestions.clear();
+                    ui.selected_suggestion = None;
+                });
+            }
+            ChromeAction::ToggleFindBar => {
+                let open = !ws.find_open();
+                ws.set_find_open(open);
+                if open {
+                    focus_find_select_all(ws);
+                } else {
+                    win32::SetFocus(hwnd);
+                }
+            }
+            ChromeAction::FindNext => {
+                ws.find_next();
+            }
+            ChromeAction::FindPrev => {
+                ws.find_prev();
+            }
+            ChromeAction::CloseFindBar => {
+                ws.set_find_open(false);
+                win32::SetFocus(hwnd);
+            }
+            ChromeAction::ToggleBookmarksBar => {
+                UI_STATE.with(|u| {
+                    let mut ui = u.borrow_mut();
+                    ui.bookmarks_bar_visible = !ui.bookmarks_bar_visible;
+                });
+            }
+            ChromeAction::SelectSuggestion(i) => {
+                let target = UI_STATE.with(|u| u.borrow().suggestions.get(*i).cloned());
+                UI_STATE.with(|u| {
+                    let mut ui = u.borrow_mut();
+                    ui.suggestions.clear();
+                    ui.selected_suggestion = None;
+                    ui.omnibox_active = false;
+                });
+                if let Some(s) = target {
+                    // 与 Omnibox Enter 一致：detail 为 URL 或搜索词，open_omnibox 负责分类。
+                    if ws.open_omnibox(&s.detail).is_ok() {
+                        win32::SetFocus(hwnd);
+                    }
+                }
+            }
+            ChromeAction::RunMainMenu(i) => {
+                let was_find_open = ws.find_open();
+                let (is_find_item, is_new_tab) = menu_index_flags(*i);
+                // 先关闭菜单并释放 RefCell 借用，再执行菜单命令。
+                let mut vis = UI_STATE.with(|u| {
+                    let mut ui = u.borrow_mut();
+                    let v = ui.bookmarks_bar_visible;
+                    ui.main_menu = None;
+                    ui.context_menu = None;
+                    v
+                });
+                let toggled = run_main_menu_index(ws, *i, &mut vis);
+                UI_STATE.with(|u| {
+                    let mut ui = u.borrow_mut();
+                    ui.bookmarks_bar_visible = vis;
+                    if toggled {
+                        ui.suggestions.clear();
+                    }
+                });
+                if is_find_item || (!was_find_open && ws.find_open()) {
+                    focus_find_select_all(ws);
+                } else if is_new_tab {
+                    focus_omnibox(true);
+                }
+            }
+            ChromeAction::ContextCommand(cmd) => {
+                let ctx = UI_STATE.with(|u| u.borrow().context_target.clone());
+                UI_STATE.with(|u| {
+                    u.borrow_mut().context_menu = None;
+                });
+                let mut copied: Option<String> = None;
+                dispatch_context_command(ws, *cmd, &ctx, &mut copied);
+                if let Some(url) = copied {
+                    if write_clipboard_text(hwnd, &url) {
+                        set_toast(hwnd, "Link URL copied");
+                    } else {
+                        set_toast(hwnd, "Clipboard copy failed");
+                    }
+                }
+                if *cmd == ContextCommand::FindInPage {
+                    focus_find_select_all(ws);
+                }
+            }
+            ChromeAction::SelectSpace(i) => {
+                ws.select_space(*i);
+                clear_overlays_for_nav(hwnd);
+            }
+            ChromeAction::ToggleDrawer => {
+                UI_STATE.with(|u| {
+                    let mut ui = u.borrow_mut();
+                    ui.drawer_open = !ui.drawer_open;
+                });
+            }
+            ChromeAction::PinBadge(i) => {
+                let _ = ws.activate_pin_at(*i);
+            }
+            ChromeAction::ResetCamera => {
+                set_camera(0.10, 0.08);
+            }
+        }
+        // NewTab 在 action 后聚焦 Omnibox 并全选 URL 文本（需 URL 同步后再选）。
+        if matches!(action, ChromeAction::NewTab) {
+            sync_omnibox_url(ws);
+            focus_omnibox(true);
+        }
+        true
+    }
+
+    unsafe fn clear_overlays_for_nav(hwnd: win32::HWND) {
+        UI_STATE.with(|u| {
+            let mut ui = u.borrow_mut();
+            ui.context_menu = None;
+            ui.main_menu = None;
+            ui.suggestions.clear();
+            ui.selected_suggestion = None;
+            ui.omnibox_active = false;
+        });
+        win32::SetFocus(hwnd);
+    }
+
+    fn menu_index_flags(index: usize) -> (bool, bool) {
+        match MAIN_MENU_ORDER.get(index).copied().flatten() {
+            Some(MenuCommand::FindInPage) => (true, false),
+            Some(MenuCommand::NewTab) => (false, true),
+            _ => (false, false),
+        }
+    }
+
+    fn blend_find_highlights(page: &mut [u8], rects: &[(f32, f32, f32, f32, bool)]) {
+        if page.len() < PAGE_TEX_W * PAGE_TEX_H * 4 {
+            return;
+        }
+        let tw = PAGE_TEX_W as i32;
+        let th = PAGE_TEX_H as i32;
+        for &(rx, ry, rw, rh, current) in rects {
+            if !rx.is_finite() || !ry.is_finite() || !rw.is_finite() || !rh.is_finite() {
+                continue;
+            }
+            let x0 = (rx.floor().max(0.0).min(tw as f32)) as i32;
+            let y0 = (ry.floor().max(0.0).min(th as f32)) as i32;
+            let x1 = ((rx + rw).ceil().max(0.0).min(tw as f32)) as i32;
+            let y1 = ((ry + rh).ceil().max(0.0).min(th as f32)) as i32;
+            if x1 - x0 < 2 || y1 - y0 < 2 {
+                continue;
+            }
+            let thick = if current { 3 } else { 2 };
+            let bcol = if current {
+                (230u32, 80u32, 10u32)
+            } else {
+                (210u32, 140u32, 0u32)
+            };
+            // 非当前混合 25% 琥珀，当前混合 40% 亮黄。
+            let (fill_col, fnum, fden) = if current {
+                ((255u32, 230u32, 40u32), 4u32, 10u32)
+            } else {
+                ((255u32, 196u32, 40u32), 1u32, 4u32)
+            };
+            for py in y0..y1 {
+                for px in x0..x1 {
+                    let border = px - x0 < thick
+                        || x1 - 1 - px < thick
+                        || py - y0 < thick
+                        || y1 - 1 - py < thick;
+                    let off = ((py as usize) * PAGE_TEX_W + px as usize) * 4;
+                    if border {
+                        page[off] = bcol.2 as u8;
+                        page[off + 1] = bcol.1 as u8;
+                        page[off + 2] = bcol.0 as u8;
+                    } else {
+                        for (k, fc) in [fill_col.2, fill_col.1, fill_col.0].iter().enumerate() {
+                            let old = u32::from(page[off + k]);
+                            page[off + k] = (old * (fden - fnum) / fden + fc * fnum / fden) as u8;
+                        }
+                    }
+                    page[off + 3] = 255;
+                }
+            }
+        }
+    }
+
+    unsafe fn render_frame(hwnd: win32::HWND, hdc: win32::HDC) {
+        let mut rc: win32::RECT = zeroed();
+        win32::GetClientRect(hwnd, &mut rc);
+        let (w, h) = (rc.right - rc.left, rc.bottom - rc.top);
+        if w <= 0 || h <= 0 || w > 8192 || h > 8192 {
+            return;
+        }
+        let Some(ws) = workspace_ptr(hwnd) else {
+            return;
+        };
+        let ui = UI_STATE.with(|u| u.borrow().clone());
+
+        let mut page_bgra = render_page_texture_gdi(ws.active_session(), PAGE_TEX_W, PAGE_TEX_H)
             .unwrap_or_else(|| ws.render_active_page_bgra(PAGE_TEX_W, PAGE_TEX_H));
+        let highlights = ws.find_texture_rects();
+        blend_find_highlights(&mut page_bgra, &highlights);
+
+        let current_url = ws.active_session().current_url().to_string();
+        let tab_info = ws.tabs_info(ws.active_index());
+        let mut tabs: Vec<TabChip> = tab_info
+            .iter()
+            .enumerate()
+            .map(|(idx, info)| TabChip {
+                title: if info.title.trim().is_empty() {
+                    "New Tab".to_string()
+                } else {
+                    info.title.clone()
+                },
+                active: idx == ws.active_tab_index(),
+            })
+            .collect();
+        if tabs.is_empty() {
+            tabs.push(TabChip {
+                title: "New Tab".to_string(),
+                active: true,
+            });
+        }
+        let spaces: Vec<SpaceChip> = ws
+            .sessions()
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let id = super::super::contract::SPACE_IDS
+                    .get(i)
+                    .copied()
+                    .unwrap_or("space-?");
+                SpaceChip {
+                    label: format!("S{} {}", i + 1, id.trim_start_matches("space-")),
+                    control: s.control_label().to_string(),
+                    active: i == ws.active_index(),
+                    tabs: ws.tab_count(i),
+                }
+            })
+            .collect();
+        let bookmarks: Vec<BookmarkChip> = ws
+            .bookmarks()
+            .iter()
+            .enumerate()
+            .map(|(idx, b)| BookmarkChip {
+                id: idx,
+                title: b.title.clone(),
+                url: b.url.clone(),
+            })
+            .collect();
+        let suggestions = if ui.omnibox_active {
+            ui.suggestions
+                .iter()
+                .map(|s| SuggestionItem {
+                    title: s.title.clone(),
+                    detail: s.detail.clone(),
+                    kind: s.kind.clone(),
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let om = edit_hwnd(0);
+        let hint_source = if ui.omnibox_active && !om.is_null() {
+            window_text(om)
+        } else {
+            current_url.clone()
+        };
+        let scheme_hint = scheme_hint_for(&hint_source);
+        let status_line = match ws.last_error() {
+            Some(err) if !err.is_empty() => format!(
+                "HTTP {} | links {} | interactive {} | err: {}",
+                ws.active_session().status(),
+                ws.active_session().link_count(),
+                ws.active_session().interactive_count(),
+                err
+            ),
+            _ => format!(
+                "HTTP {} | links {} | interactive {} | gen {}",
+                ws.active_session().status(),
+                ws.active_session().link_count(),
+                ws.active_session().interactive_count(),
+                ws.active_session().generation()
+            ),
+        };
+        let page_title = ws.active_session().title().to_string();
+        let main_menu = if ui.main_menu.is_some() {
+            Some(build_main_menu_items(ws, ui.bookmarks_bar_visible))
+        } else {
+            None
+        };
+        let context_menu = ui.context_menu.as_ref().map(|cm| ContextMenuView {
+            x: cm.x,
+            y: cm.y,
+            items: build_context_menu_items(ws, &ui.context_target),
+        });
+
+        let view = ChromeViewState {
+            window_title: format!("XINGTIAN — {}", page_title),
+            page_title,
+            tabs,
+            active_tab: ws.active_tab_index(),
+            spaces,
+            url_text: current_url,
+            omnibox_focused: ui.omnibox_active,
+            scheme_hint,
+            can_back: ws.active_session().can_go_back(),
+            can_forward: ws.active_session().can_go_forward(),
+            bookmarked: ws.is_bookmarked_current(),
+            zoom_percent: ws.zoom_percent(),
+            bookmarks_bar_visible: ui.bookmarks_bar_visible,
+            bookmarks,
+            find_open: ws.find_open(),
+            find_total: ws.find_matches_count(),
+            find_current: ws.find_current_ordinal(),
+            suggestions,
+            selected_suggestion: if ui.omnibox_active {
+                ui.selected_suggestion
+            } else {
+                None
+            },
+            main_menu,
+            context_menu,
+            hover_hint: ui.hover_url.clone(),
+            toast: ui.toast.clone(),
+            drawer_open: ui.drawer_open,
+            drawer_log_lines: ws.log_lines().into_iter().take(MAX_LOG_LINES).collect(),
+            pins: ws
+                .pins()
+                .iter()
+                .map(|p| (p.reference.clone(), p.label.clone()))
+                .collect(),
+            status_line,
+            owner_label: format!(
+                "{} epoch {}",
+                ws.active_session().control_label(),
+                ws.epoch()
+            ),
+            banner: BROWSER_BANNER.to_string(),
+            find_highlights_vp: Vec::new(),
+            hovered_action: ui.hover_action.clone(),
+            pressed_action: ui.pressed.clone(),
+        };
+        // 两遍渲染：先测出精确 viewport 尺寸，再按该尺寸渲染 3D 场景，最后合成整窗帧。
+        let wu = w as usize;
+        let hu = h as usize;
+        let (_, overlay0, _) = toon_chrome::render_toon_chrome(wu, hu, &[], &view);
+        let vw = overlay0.viewport.w.max(1);
+        let vh = overlay0.viewport.h.max(1);
         let (yaw, pitch) = camera();
-        let (pixels, overlay) = scene3d::render_browser_scene(
-            ws, &page_bgra, PAGE_TEX_W, PAGE_TEX_H, yaw, pitch, w as usize, h as usize,
+        let (scene_bgra, scene_overlay) = scene3d::render_browser_scene(
+            ws,
+            &page_bgra,
+            PAGE_TEX_W,
+            PAGE_TEX_H,
+            yaw,
+            pitch,
+            vw as usize,
+            vh as usize,
         );
-        LAST_OVERLAY.with(|o| *o.borrow_mut() = Some(overlay));
+        LAST_SCENE_OVERLAY.with(|s| *s.borrow_mut() = Some(scene_overlay));
+        let (frame_bgra, chrome_overlay, texts) =
+            toon_chrome::render_toon_chrome(wu, hu, &scene_bgra, &view);
+        LAST_CHROME_OVERLAY.with(|o| *o.borrow_mut() = Some(chrome_overlay.clone()));
+
+        position_and_sync_edits(hwnd, ws, &view, &chrome_overlay);
 
         let mut bmi: win32::BITMAPINFO = zeroed();
-        bmi.bmiHeader.biSize = size_of::<win32::BITMAPINFOHEADER>() as win32::DWORD;
+        bmi.bmiHeader.biSize = size_of::<win32::BITMAPINFOHEADER>() as u32;
         bmi.bmiHeader.biWidth = w;
         bmi.bmiHeader.biHeight = -h;
         bmi.bmiHeader.biPlanes = 1;
         bmi.bmiHeader.biBitCount = 32;
         bmi.bmiHeader.biCompression = win32::BI_RGB;
-        if pixels.len() >= (w as usize) * (h as usize) * 4 {
-            let _ = win32::StretchDIBits(
-                hdc,
-                x,
-                y,
-                w,
-                h,
-                0,
-                0,
-                w,
-                h,
-                pixels.as_ptr() as *const c_void,
-                &bmi,
-                win32::DIB_RGB_COLORS,
-                win32::SRCCOPY,
-            );
+
+        let mem_dc = win32::CreateCompatibleDC(hdc);
+        if mem_dc.is_null() {
+            return;
+        }
+        let mut bits: *mut c_void = null_mut();
+        let bitmap = win32::CreateDIBSection(
+            mem_dc,
+            &bmi,
+            win32::DIB_RGB_COLORS,
+            &mut bits,
+            null_mut(),
+            0,
+        );
+        if bitmap.is_null() || bits.is_null() {
+            if !bitmap.is_null() {
+                win32::DeleteObject(bitmap as win32::HGDIOBJ);
+            }
+            win32::DeleteDC(mem_dc);
+            return;
+        }
+        let old_bitmap = win32::SelectObject(mem_dc, bitmap as win32::HGDIOBJ);
+        let expected = (w as usize) * (h as usize) * 4;
+        if frame_bgra.len() >= expected {
+            copy_nonoverlapping(frame_bgra.as_ptr(), bits as *mut u8, expected);
+        }
+
+        let face = win32::to_wide("Microsoft YaHei");
+        let mut fonts: BTreeMap<(i32, bool, bool, bool), win32::HFONT> = BTreeMap::new();
+        let mut original_font: win32::HFONT = null_mut();
+        for t in &texts {
+            if t.clip.w <= 0 || t.clip.h <= 0 {
+                continue;
+            }
+            let key = (t.size, t.bold, t.italic, t.underline);
+            if let Entry::Vacant(vacant) = fonts.entry(key) {
+                let font = win32::CreateFontW(
+                    -t.size,
+                    0,
+                    0,
+                    0,
+                    if t.bold {
+                        win32::FW_BOLD
+                    } else {
+                        win32::FW_NORMAL
+                    },
+                    if t.italic { 1 } else { 0 },
+                    if t.underline { 1 } else { 0 },
+                    0,
+                    win32::DEFAULT_CHARSET,
+                    win32::OUT_DEFAULT_PRECIS,
+                    win32::CLIP_DEFAULT_PRECIS,
+                    win32::DEFAULT_QUALITY,
+                    win32::DEFAULT_PITCH,
+                    face.as_ptr(),
+                );
+                if !font.is_null() {
+                    vacant.insert(font);
+                }
+            }
+            if let Some(font) = fonts.get(&key) {
+                let prev = win32::SelectObject(mem_dc, *font as win32::HGDIOBJ);
+                if original_font.is_null() && !prev.is_null() {
+                    original_font = prev as win32::HFONT;
+                }
+                win32::SetTextColor(mem_dc, colorref(t.color));
+                win32::SetBkMode(mem_dc, win32::TRANSPARENT);
+                let clip = win32::RECT {
+                    left: t.clip.x,
+                    top: t.clip.y,
+                    right: t.clip.right(),
+                    bottom: t.clip.bottom(),
+                };
+                let wide = win32::to_wide(&t.text);
+                win32::ExtTextOutW(
+                    mem_dc,
+                    t.x,
+                    t.y,
+                    ETO_CLIPPED,
+                    &clip,
+                    wide.as_ptr(),
+                    wide.len().saturating_sub(1) as u32,
+                    null(),
+                );
+            }
+        }
+        win32::BitBlt(hdc, 0, 0, w, h, mem_dc, 0, 0, win32::SRCCOPY);
+
+        if !original_font.is_null() {
+            win32::SelectObject(mem_dc, original_font as win32::HGDIOBJ);
+        }
+        for font in fonts.into_values() {
+            win32::DeleteObject(font as win32::HGDIOBJ);
+        }
+        if !old_bitmap.is_null() {
+            win32::SelectObject(mem_dc, old_bitmap);
+        }
+        win32::DeleteObject(bitmap as win32::HGDIOBJ);
+        win32::DeleteDC(mem_dc);
+    }
+
+    unsafe fn position_and_sync_edits(
+        hwnd: win32::HWND,
+        ws: &BrowserWorkspace,
+        view: &ChromeViewState,
+        overlay: &ChromeOverlay,
+    ) {
+        let om = edit_hwnd(0);
+        if !om.is_null() && overlay.omnibox_inner.w > 0 && overlay.omnibox_inner.h > 0 {
+            let r = overlay.omnibox_inner;
+            win32::MoveWindow(om, r.x, r.y, r.w, r.h, 1);
+        }
+        let fe = edit_hwnd(1);
+        if !fe.is_null() {
+            let r = overlay.find_edit_inner;
+            if view.find_open && r.w > 0 && r.h > 0 {
+                win32::MoveWindow(fe, r.x, r.y, r.w, r.h, 1);
+                win32::ShowWindow(fe, SW_SHOW);
+            } else {
+                win32::ShowWindow(fe, SW_HIDE);
+            }
+        }
+        // Omnibox 未聚焦时同步当前 URL；用户正在输入（聚焦态）绝不覆盖其文本。
+        if !om.is_null() && win32::GetFocus() != om {
+            sync_omnibox_url(ws);
+        }
+        let win_title = format!("{BROWSER_WINDOW_TITLE} — {}", view.page_title);
+        let changed = LAST_WINDOW_TITLE.with(|t| {
+            let mut cur = t.borrow_mut();
+            if *cur != win_title {
+                *cur = win_title.clone();
+                true
+            } else {
+                false
+            }
+        });
+        if changed {
+            let wide = win32::to_wide(&win_title);
+            win32::SetWindowTextW(hwnd, wide.as_ptr());
         }
     }
 
-    fn colorref(rgb: (u8, u8, u8)) -> u32 {
-        (rgb.0 as u32) | ((rgb.1 as u32) << 8) | ((rgb.2 as u32) << 16)
-    }
-
-    fn gdi_fill_color(dc: win32::HDC, r: win32::RECT, color: (u8, u8, u8)) {
-        let brush = unsafe { win32::CreateSolidBrush(colorref(color)) };
+    unsafe fn gdi_fill_color(dc: win32::HDC, r: win32::RECT, color: (u8, u8, u8)) {
+        let brush = win32::CreateSolidBrush(colorref(color));
         if !brush.is_null() {
-            unsafe {
-                win32::FillRect(dc, &r, brush);
-                win32::DeleteObject(brush as win32::HGDIOBJ);
-            }
+            win32::FillRect(dc, &r, brush);
+            win32::DeleteObject(brush as win32::HGDIOBJ);
         }
     }
 
@@ -1027,114 +2745,286 @@ mod platform {
         win32::DeleteDC(mem_dc);
         Some(pixels)
     }
-
-    unsafe fn paint(hwnd: win32::HWND) {
-        let mut ps: win32::PAINTSTRUCT = zeroed();
-        let hdc = win32::BeginPaint(hwnd, &mut ps);
-        if hdc.is_null() {
-            return;
-        }
-        let mut rc: win32::RECT = zeroed();
-        win32::GetClientRect(hwnd, &mut rc);
-        let layout = browser_ui_layout(rc.right - rc.left, rc.bottom - rc.top);
-
-        let white = win32::GetStockObject(win32::WHITE_BRUSH) as win32::HBRUSH;
-        if !white.is_null() {
-            win32::FillRect(hdc, &rc, white);
-        }
-        if let Some(ws) = workspace_ptr(hwnd) {
-            present_3d(hdc, layout.viewport, ws);
-        }
-
-        let black = win32::GetStockObject(win32::BLACK_BRUSH) as win32::HBRUSH;
-        if !black.is_null() {
-            let (x, y, w, h) = layout.viewport;
-            let t = 3;
-            let borders = [
-                win32::RECT {
-                    left: x,
-                    top: y,
-                    right: x + w,
-                    bottom: y + t,
-                },
-                win32::RECT {
-                    left: x,
-                    top: y + h - t,
-                    right: x + w,
-                    bottom: y + h,
-                },
-                win32::RECT {
-                    left: x,
-                    top: y,
-                    right: x + t,
-                    bottom: y + h,
-                },
-                win32::RECT {
-                    left: x + w - t,
-                    top: y,
-                    right: x + w,
-                    bottom: y + h,
-                },
-            ];
-            for border in &borders {
-                win32::FillRect(hdc, border, black);
-            }
-        }
-        win32::EndPaint(hwnd, &ps);
-    }
 }
 
 #[cfg(test)]
 mod unit_browser_window_layout {
+    use super::super::contract;
     use super::*;
 
-    fn overlaps(a: (i32, i32, i32, i32), b: (i32, i32, i32, i32)) -> bool {
-        a.0 < b.0 + b.2 && b.0 < a.0 + a.2 && a.1 < b.1 + b.3 && b.1 < a.1 + a.3
-    }
-
-    #[test]
-    fn unit_browser_ui_layout_non_overlapping_and_clamped() {
-        for (w, h) in [
-            (1024, 720),
-            (1280, 800),
-            (1600, 900),
-            (320, 200),
-            (0, 0),
-            (960, 560),
-        ] {
-            let layout = browser_ui_layout(w, h);
-            let cw = w.max(960);
-            let ch = h.max(560);
-            let mut rects = Vec::new();
-            for i in 0..CONTROL_COUNT {
-                let r = layout.get(i);
-                assert!(r.0 >= 10 && r.1 >= 10, "margin violated at {w}x{h}: {r:?}");
-                assert!(r.2 > 0 && r.3 > 0, "non-positive rect at {w}x{h}: {r:?}");
-                assert!(r.0 + r.2 <= cw - 10, "right overflow at {w}x{h}: {r:?}");
-                assert!(r.1 + r.3 <= ch - 10, "bottom overflow at {w}x{h}: {r:?}");
-                for prev in &rects {
-                    assert!(!overlaps(*prev, r), "overlap at {w}x{h}: {prev:?} vs {r:?}");
-                }
-                rects.push(r);
-            }
-            assert!(layout.viewport.2 > layout.space_list.2 * 2);
-            assert_eq!(layout.get(99), (0, 0, 0, 0));
-            assert_eq!(browser_ui_layout(w, h), layout);
+    fn test_overlay() -> SceneOverlay {
+        SceneOverlay {
+            page_quad_screen: [(0.0, 0.0), (100.0, 0.0), (100.0, 100.0), (0.0, 100.0)],
+            pin_badges: Vec::new(),
+            space_cards: Vec::new(),
+            dock_buttons: Vec::new(),
         }
     }
 
+    fn find_shortcut_index(items: &[MenuItem], shortcut: &str) -> usize {
+        items
+            .iter()
+            .position(|it| it.shortcut == shortcut)
+            .expect("shortcut present in main menu")
+    }
+
     #[test]
-    fn unit_browser_banner_title_and_ids_distinct_from_fixture() {
+    fn unit_browser_banner_title_and_constants_honest() {
         assert_ne!(
             BROWSER_WINDOW_TITLE,
             "Ego-style Cartoon 3D (fixture) | NOT headless kernel"
         );
         assert!(BROWSER_BANNER.contains("NO JS"));
         assert!(BROWSER_BANNER.contains("NO TLS/HTTPS"));
-        assert_ne!(BROWSER_BANNER, crate::contract::MODE_BANNER);
-        let mut ids = CONTROL_IDS.to_vec();
-        ids.sort_unstable();
-        ids.dedup();
-        assert_eq!(ids.len(), CONTROL_COUNT);
+        assert_ne!(BROWSER_BANNER, contract::MODE_BANNER);
+        assert!(local_demo_url().starts_with("file:"));
+    }
+
+    #[test]
+    fn unit_main_menu_shared_table_alignment_and_bounds() {
+        let ws = BrowserWorkspace::new(None, None).expect("ws");
+        let items = build_main_menu_items(&ws, true);
+        assert!(
+            items.len() <= 19,
+            "menu rows must fit window: {}",
+            items.len()
+        );
+        let seps = items.iter().filter(|i| i.label == "-").count();
+        assert!(seps >= 3);
+        let card_h = 33 + (items.len() - seps) * 28 + seps * 10;
+        assert!(card_h <= 860, "menu card too tall: {card_h}");
+
+        let mut ws_mut = BrowserWorkspace::new(None, None).expect("ws mut");
+        let mut vis = true;
+        for (idx, item) in items.iter().enumerate() {
+            let label_before = ws_mut.active_session().current_url().to_string();
+            if item.label == "-" || !item.enabled {
+                assert!(!item.enabled || item.label == "-");
+                assert!(
+                    !run_main_menu_index(&mut ws_mut, idx, &mut vis),
+                    "separator/disabled row {idx} must not run"
+                );
+                if item.label == "-" {
+                    assert_eq!(ws_mut.active_session().current_url(), label_before);
+                }
+            }
+        }
+        assert!(!run_main_menu_index(&mut ws_mut, items.len(), &mut vis));
+        assert!(!run_main_menu_index(&mut ws_mut, usize::MAX, &mut vis));
+        assert!(!run_main_menu_index(&mut ws_mut, usize::MAX - 1, &mut vis));
+    }
+
+    #[test]
+    fn unit_main_menu_bookmarks_bar_toggle_and_label_sync() {
+        let mut ws = BrowserWorkspace::new(None, None).expect("ws");
+        let items = build_main_menu_items(&ws, true);
+        let idx = find_shortcut_index(&items, "Ctrl+Shift+B");
+        assert_eq!(items[idx].label, "Hide Bookmarks Bar");
+        let mut vis = true;
+        assert!(run_main_menu_index(&mut ws, idx, &mut vis));
+        assert!(!vis);
+        let hidden_items = build_main_menu_items(&ws, vis);
+        assert_eq!(hidden_items.len(), items.len());
+        assert_eq!(hidden_items[idx].label, "Show Bookmarks Bar");
+        assert!(run_main_menu_index(&mut ws, idx, &mut vis));
+        assert!(vis);
+    }
+
+    #[test]
+    fn unit_main_menu_zoom_reset_disabled_and_enabled_behavior() {
+        let mut ws = BrowserWorkspace::new(None, None).expect("ws");
+        ws.reset_zoom();
+        assert_eq!(ws.zoom_percent(), 100);
+        let items = build_main_menu_items(&ws, true);
+        let reset_idx = find_shortcut_index(&items, "Ctrl+0");
+        assert!(!items[reset_idx].enabled);
+        let mut vis = true;
+        assert!(!run_main_menu_index(&mut ws, reset_idx, &mut vis));
+        assert_eq!(ws.zoom_percent(), 100);
+
+        ws.zoom_in();
+        assert_ne!(ws.zoom_percent(), 100);
+        let items_zoomed = build_main_menu_items(&ws, true);
+        assert!(items_zoomed[reset_idx].enabled);
+        assert!(run_main_menu_index(&mut ws, reset_idx, &mut vis));
+        assert_eq!(ws.zoom_percent(), 100);
+    }
+
+    #[test]
+    fn unit_main_menu_find_handoff_and_demo_do_not_panic() {
+        let mut ws = BrowserWorkspace::new(None, None).expect("ws");
+        let items = build_main_menu_items(&ws, true);
+        let find_idx = find_shortcut_index(&items, "Ctrl+F");
+        let mut vis = true;
+        assert!(run_main_menu_index(&mut ws, find_idx, &mut vis));
+        assert!(run_main_menu_index(
+            &mut ws,
+            find_shortcut_index(&items, "Ctrl+H"),
+            &mut vis
+        ));
+
+        let handoff_idx = items
+            .iter()
+            .position(|it| it.label == "Hand off to User")
+            .expect("handoff row");
+        let release_idx = items
+            .iter()
+            .position(|it| it.label == "Release to Agent")
+            .expect("release row");
+        assert!(items[handoff_idx].enabled);
+        assert!(!items[release_idx].enabled);
+        assert!(run_main_menu_index(&mut ws, handoff_idx, &mut vis));
+        assert!(ws.owner_is_user());
+        let after_handoff = build_main_menu_items(&ws, true);
+        assert!(!after_handoff[handoff_idx].enabled);
+        assert!(after_handoff[release_idx].enabled);
+        assert!(!run_main_menu_index(&mut ws, handoff_idx, &mut vis));
+        assert!(run_main_menu_index(&mut ws, release_idx, &mut vis));
+        assert!(!ws.owner_is_user());
+    }
+
+    #[test]
+    fn unit_context_menu_variants_and_disabled_navigation() {
+        let ws = BrowserWorkspace::new(None, None).expect("ws");
+        let default_items = build_context_menu_items(&ws, &ContextTarget::default());
+        assert!(default_items.iter().any(|(_, it)| it.label == "-"));
+        assert!(default_items
+            .iter()
+            .any(|(c, _)| *c == ContextCommand::BookmarkPage));
+        for (cmd, item) in &default_items {
+            if *cmd == ContextCommand::GoBack {
+                assert_eq!(item.enabled, ws.active_session().can_go_back());
+            }
+            if *cmd == ContextCommand::GoForward {
+                assert_eq!(item.enabled, ws.active_session().can_go_forward());
+            }
+            if item.label == "-" {
+                assert!(!item.enabled);
+            }
+        }
+
+        let link_ctx = ContextTarget {
+            link_url: Some("http://127.0.0.1:9/link".to_string()),
+            link_label: Some("Link".to_string()),
+            bookmark_index: None,
+            next_space_index: 1,
+        };
+        let link_items = build_context_menu_items(&ws, &link_ctx);
+        assert_eq!(link_items[0].0, ContextCommand::OpenLinkInNewTab);
+        assert!(link_items
+            .iter()
+            .any(|(c, _)| *c == ContextCommand::CopyLinkUrl));
+
+        let bm_ctx = ContextTarget {
+            bookmark_index: Some(0),
+            ..link_ctx.clone()
+        };
+        let bm_items = build_context_menu_items(&ws, &bm_ctx);
+        assert_eq!(bm_items.len(), 1);
+        assert_eq!(bm_items[0].0, ContextCommand::RemoveBookmark);
+    }
+
+    #[test]
+    fn unit_context_dispatch_guards_and_clipboard_output() {
+        let mut ws = BrowserWorkspace::new(None, None).expect("ws");
+        let mut copied: Option<String> = None;
+        let empty_ctx = ContextTarget::default();
+        assert!(!dispatch_context_command(
+            &mut ws,
+            ContextCommand::CopyLinkUrl,
+            &empty_ctx,
+            &mut copied
+        ));
+        assert!(copied.is_none());
+        assert!(!dispatch_context_command(
+            &mut ws,
+            ContextCommand::OpenLinkInNewTab,
+            &empty_ctx,
+            &mut copied
+        ));
+        assert!(!dispatch_context_command(
+            &mut ws,
+            ContextCommand::OpenLinkInNewSpace,
+            &empty_ctx,
+            &mut copied
+        ));
+        assert!(!dispatch_context_command(
+            &mut ws,
+            ContextCommand::BookmarkLink,
+            &empty_ctx,
+            &mut copied
+        ));
+        assert!(!dispatch_context_command(
+            &mut ws,
+            ContextCommand::RemoveBookmark,
+            &empty_ctx,
+            &mut copied
+        ));
+
+        let link_ctx = ContextTarget {
+            link_url: Some("http://127.0.0.1:9/a?x=1".to_string()),
+            link_label: None,
+            bookmark_index: None,
+            next_space_index: 1,
+        };
+        let url_before = ws.active_session().current_url().to_string();
+        assert!(dispatch_context_command(
+            &mut ws,
+            ContextCommand::CopyLinkUrl,
+            &link_ctx,
+            &mut copied
+        ));
+        assert_eq!(copied.as_deref(), Some("http://127.0.0.1:9/a?x=1"));
+        assert_eq!(ws.active_session().current_url(), url_before);
+
+        assert!(dispatch_context_command(
+            &mut ws,
+            ContextCommand::BookmarkPage,
+            &empty_ctx,
+            &mut copied
+        ));
+        assert!(dispatch_context_command(
+            &mut ws,
+            ContextCommand::ResetZoom,
+            &empty_ctx,
+            &mut copied
+        ));
+        assert_eq!(ws.zoom_percent(), 100);
+        assert!(dispatch_context_command(
+            &mut ws,
+            ContextCommand::FindInPage,
+            &empty_ctx,
+            &mut copied
+        ));
+    }
+
+    #[test]
+    fn unit_dispatch_scene_click_dock_and_space_preserved() {
+        let mut ws = BrowserWorkspace::new(None, None).expect("ws");
+        let demo = local_demo_url();
+        ws.open_target(&demo).expect("open local demo fixture");
+        let after_demo = ws.active_session().current_url().to_string();
+        let ov = test_overlay();
+        dispatch_scene_click(&mut ws, &ov, SceneClickTarget::Dock(DockAction::Back));
+        assert_ne!(
+            ws.active_session().current_url(),
+            after_demo,
+            "Dock Back must go back rather than no-op when history exists"
+        );
+        dispatch_scene_click(&mut ws, &ov, SceneClickTarget::Dock(DockAction::Forward));
+        assert_eq!(ws.active_session().current_url(), after_demo);
+        dispatch_scene_click(&mut ws, &ov, SceneClickTarget::Dock(DockAction::Reload));
+        dispatch_scene_click(&mut ws, &ov, SceneClickTarget::Dock(DockAction::Home));
+        assert!(ws.active_session().current_url().starts_with("about:"));
+        dispatch_scene_click(&mut ws, &ov, SceneClickTarget::Space(1));
+        assert_eq!(ws.active_index(), 1);
+        dispatch_scene_click(&mut ws, &ov, SceneClickTarget::Pin(0));
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn unit_non_windows_run_unsupported() {
+        let mut ws = BrowserWorkspace::new(None, None).expect("ws");
+        assert_eq!(run(&mut ws), Err(contract::PLATFORM_UNSUPPORTED));
     }
 }

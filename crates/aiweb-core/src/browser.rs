@@ -18,10 +18,28 @@ use crate::css::Stylesheet;
 use crate::handoff::{ControlOwner, HandoffSession};
 use crate::html::{collapse_whitespace, HtmlDocument, NodeId};
 use crate::http_client::{HttpFetcher, PageFetcher};
-use crate::layout::{hit_test, layout_document, InteractiveKind, LayoutResult, Rect};
+use crate::layout::{
+    hit_test, layout_document, InteractiveKind, LayoutResult, PaintItem, Rect, TextRun,
+};
 use crate::page::{PageHandle, PageRegistry};
 use crate::url::Url;
 use crate::EngineError;
+
+/// Chrome-like discrete zoom presets for the bounded native HTML/CSS subset layout.
+/// These are pure-std layout primitives, NOT Chromium compatibility or security acceptance.
+pub const ZOOM_STEPS: &[f32] = &[
+    0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0,
+];
+
+/// Upper bound on the number of matches returned by [`BrowserSession::find_in_page`].
+pub const MAX_FIND_MATCHES: usize = 500;
+
+/// A single in-page text match in page-space layout coordinates (already zoom-scaled).
+#[derive(Clone, Debug, PartialEq)]
+pub struct FindMatch {
+    pub rect: Rect,
+    pub text: String,
+}
 
 #[derive(Clone, Debug)]
 pub struct SnapshotRefEntry {
@@ -56,6 +74,7 @@ pub struct BrowserSession {
     layout: LayoutResult,
     viewport_width: f32,
     viewport_height: f32,
+    zoom: f32,
     scroll_y: f32,
     generation: u64,
     refs: Vec<SnapshotRefEntry>,
@@ -70,6 +89,91 @@ fn clamp_vw(w: f32) -> f32 {
     } else {
         1024.0
     }
+}
+
+fn sanitize_zoom(zoom: f32) -> f32 {
+    if zoom.is_finite() {
+        zoom.clamp(0.25, 5.0)
+    } else {
+        1.0
+    }
+}
+
+fn scale_rect(r: Rect, factor: f32) -> Rect {
+    Rect {
+        x: r.x * factor,
+        y: r.y * factor,
+        w: r.w * factor,
+        h: r.h * factor,
+    }
+}
+
+/// Scale a computed layout into viewport pixel space for the given zoom factor.
+/// Bounded HTML/CSS subset primitive only — not Chromium pixel parity.
+fn scale_layout(mut layout: LayoutResult, factor: f32) -> LayoutResult {
+    layout.viewport_width *= factor;
+    layout.content_height *= factor;
+    for item in &mut layout.paint_items {
+        match item {
+            PaintItem::Box {
+                rect, border_width, ..
+            } => {
+                *rect = scale_rect(*rect, factor);
+                *border_width *= factor;
+            }
+            PaintItem::Text(run) => {
+                run.rect = scale_rect(run.rect, factor);
+                run.font_size *= factor;
+            }
+        }
+    }
+    for region in &mut layout.interactives {
+        region.rect = scale_rect(region.rect, factor);
+    }
+    for (_, rect) in &mut layout.node_rects {
+        *rect = scale_rect(*rect, factor);
+    }
+    layout
+}
+
+fn compute_scaled_layout(
+    doc: &HtmlDocument,
+    styles: &Stylesheet,
+    viewport_width: f32,
+    zoom: f32,
+) -> LayoutResult {
+    let z = sanitize_zoom(zoom);
+    scale_layout(layout_document(doc, styles, viewport_width / z), z)
+}
+
+fn run_matches(run: &TextRun, q_lower: &str, q_char_len: usize) -> Vec<(usize, usize, String)> {
+    let chars: Vec<char> = run.text.chars().collect();
+    let mut out = Vec::new();
+    if q_char_len == 0 || chars.is_empty() {
+        return out;
+    }
+    let mut i = 0;
+    while i < chars.len() {
+        let mut cand = String::new();
+        let mut cand_chars = 0usize;
+        let mut end = i;
+        while end < chars.len() && cand_chars < q_char_len {
+            let lc: Vec<char> = chars[end].to_lowercase().collect();
+            cand_chars += lc.len();
+            for c in lc {
+                cand.push(c);
+            }
+            end += 1;
+        }
+        if cand_chars == q_char_len && cand == q_lower {
+            let matched: String = chars[i..end].iter().collect();
+            out.push((i, end, matched));
+            i = end; // non-overlapping occurrences
+        } else {
+            i += 1;
+        }
+    }
+    out
 }
 
 fn push_history(stack: &mut Vec<String>, entry: String) {
@@ -117,7 +221,7 @@ impl BrowserSession {
         let vw = clamp_vw(viewport_width);
         let doc = HtmlDocument::parse("");
         let styles = Stylesheet::default();
-        let layout = layout_document(&doc, &styles, vw);
+        let layout = compute_scaled_layout(&doc, &styles, vw, 1.0);
         Ok(Self {
             tenant: space_id.to_string(),
             registry,
@@ -133,6 +237,7 @@ impl BrowserSession {
             layout,
             viewport_width: vw,
             viewport_height: 900.0,
+            zoom: 1.0,
             scroll_y: 0.0,
             generation: 0,
             refs: Vec::new(),
@@ -193,7 +298,7 @@ impl BrowserSession {
 
         let doc = HtmlDocument::parse(&html_text);
         let styles = Stylesheet::from_html_styles(&doc);
-        let layout = layout_document(&doc, &styles, self.viewport_width);
+        let layout = compute_scaled_layout(&doc, &styles, self.viewport_width, self.zoom);
 
         let new_handle = self
             .registry
@@ -271,8 +376,223 @@ impl BrowserSession {
         if height.is_finite() {
             self.viewport_height = height.clamp(100.0, 4000.0);
         }
-        self.layout = layout_document(&self.doc, &self.styles, self.viewport_width);
+        self.relayout();
         self.scroll_by(0.0);
+    }
+
+    fn relayout(&mut self) {
+        self.layout =
+            compute_scaled_layout(&self.doc, &self.styles, self.viewport_width, self.zoom);
+    }
+
+    /// Whether a back-history entry exists. Pure check with no side effects.
+    ///
+    /// Bounded native browsing primitive, not Chromium session-history parity.
+    pub fn can_go_back(&self) -> bool {
+        !self.back_stack.is_empty()
+    }
+
+    /// Whether a forward-history entry exists. Pure check with no side effects.
+    pub fn can_go_forward(&self) -> bool {
+        !self.forward_stack.is_empty()
+    }
+
+    /// Current zoom factor (default `1.0`).
+    pub fn zoom(&self) -> f32 {
+        self.zoom
+    }
+
+    /// Set zoom factor (clamped to `0.25..=5.0`, non-finite falls back to `1.0`).
+    ///
+    /// Pure re-layout in scaled layout coordinates: does not push history or bump
+    /// generation. Existing `scroll_y` is clamped into the new scrollable range.
+    /// Bounded HTML/CSS subset primitive — NOT Chromium layout/security acceptance.
+    pub fn set_zoom(&mut self, zoom: f32) -> f32 {
+        self.zoom = sanitize_zoom(zoom);
+        self.relayout();
+        let max_scroll = (self.layout.content_height - self.viewport_height).max(0.0);
+        self.scroll_y = self.scroll_y.clamp(0.0, max_scroll);
+        self.zoom
+    }
+
+    /// Step up to the next preset in [`ZOOM_STEPS`] above `zoom() + 0.005`.
+    pub fn zoom_in(&mut self) -> f32 {
+        let cur = self.zoom();
+        let next = ZOOM_STEPS
+            .iter()
+            .copied()
+            .find(|s| *s > cur + 0.005)
+            .unwrap_or(5.0);
+        self.set_zoom(next)
+    }
+
+    /// Step down to the previous preset in [`ZOOM_STEPS`] below `zoom() - 0.005`.
+    pub fn zoom_out(&mut self) -> f32 {
+        let cur = self.zoom();
+        let prev = ZOOM_STEPS
+            .iter()
+            .rev()
+            .copied()
+            .find(|s| *s < cur - 0.005)
+            .unwrap_or(ZOOM_STEPS[0]);
+        self.set_zoom(prev)
+    }
+
+    /// Reset zoom to `1.0`.
+    pub fn reset_zoom(&mut self) -> f32 {
+        self.set_zoom(1.0)
+    }
+
+    /// Return the resolved absolute URL of a link at viewport coordinates
+    /// `(x, viewport_y)` (same scaled page/viewport coordinate space as
+    /// `activate_at`), or `None` for text, empty space, or non-link controls.
+    /// Pure read-only query: never navigates or mutates session state.
+    pub fn link_at(&self, x: f32, viewport_y: f32) -> Option<String> {
+        let page_y = viewport_y + self.scroll_y;
+        let region = hit_test(&self.layout, x, page_y)?;
+        if region.kind != InteractiveKind::Link {
+            return None;
+        }
+        let raw = region.href.as_deref()?;
+        let resolved = self.url.resolve(raw).ok()?;
+        Some(resolved.to_url_string())
+    }
+
+    /// Case-insensitive substring search over visible text runs in paint order.
+    ///
+    /// Returned rects are page-space (zoom-scaled) horizontal sub-rectangles of the
+    /// matching runs; results are non-overlapping per run and capped at
+    /// [`MAX_FIND_MATCHES`]. Pure read-only bounded primitive; not Chromium find.
+    pub fn find_in_page(&self, query: &str) -> Vec<FindMatch> {
+        let trimmed = query.trim();
+        if trimmed.is_empty() {
+            return Vec::new();
+        }
+        let q_lower: String = trimmed.chars().flat_map(|c| c.to_lowercase()).collect();
+        let q_char_len = q_lower.chars().count();
+        if q_char_len == 0 {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for item in &self.layout.paint_items {
+            if out.len() >= MAX_FIND_MATCHES {
+                break;
+            }
+            let PaintItem::Text(run) = item else {
+                continue;
+            };
+            let total = run.text.chars().count().max(1) as f32;
+            for (start, end, text) in run_matches(run, &q_lower, q_char_len) {
+                if out.len() >= MAX_FIND_MATCHES {
+                    break;
+                }
+                let x = run.rect.x + run.rect.w * (start as f32) / total;
+                let w = (run.rect.w * ((end - start) as f32) / total).max(4.0);
+                out.push(FindMatch {
+                    rect: Rect {
+                        x,
+                        y: run.rect.y,
+                        w,
+                        h: run.rect.h,
+                    },
+                    text,
+                });
+            }
+        }
+        out
+    }
+
+    /// Scroll directly to `target_y` (page-space) clamped to the valid scroll range.
+    /// Non-finite input leaves `scroll_y` unchanged.
+    pub fn scroll_to_y(&mut self, target_y: f32) {
+        if target_y.is_finite() {
+            let max_scroll = (self.layout.content_height - self.viewport_height).max(0.0);
+            self.scroll_y = target_y.clamp(0.0, max_scroll);
+        }
+    }
+
+    fn commit_generated_page(
+        &mut self,
+        url: Url,
+        display_url: &str,
+        html: &str,
+        new_handle: PageHandle,
+        precomputed: Option<(HtmlDocument, Stylesheet, LayoutResult)>,
+    ) {
+        let (doc, styles, layout) = match precomputed {
+            Some(v) => v,
+            None => {
+                let doc = HtmlDocument::parse(html);
+                let styles = Stylesheet::from_html_styles(&doc);
+                let layout = compute_scaled_layout(&doc, &styles, self.viewport_width, self.zoom);
+                (doc, styles, layout)
+            }
+        };
+        let next_gen = self
+            .generation
+            .saturating_add(1)
+            .max(new_handle.page_generation.get());
+        let title = if doc.title.trim().is_empty() {
+            display_url.to_string()
+        } else {
+            doc.title.clone()
+        };
+        self.handle = new_handle;
+        self.url = url;
+        self.url_text = display_url.to_string();
+        self.title = title;
+        self.status = 200;
+        self.doc = doc;
+        self.styles = styles;
+        self.layout = layout;
+        self.generation = next_gen;
+        self.scroll_y = 0.0;
+        self.refs.clear();
+    }
+
+    /// Load caller-supplied HTML in place under an `about:` display URL without
+    /// pushing or clearing history (refreshes the current history entry).
+    ///
+    /// Bounded HTML/CSS subset primitive — NOT Chromium security/compat acceptance.
+    pub fn load_generated_html(&mut self, display_url: &str, html: &str) -> Result<(), String> {
+        let url = Url::parse(display_url)?;
+        if url.scheme != "about" {
+            return Err("generated_page_requires_about_url".into());
+        }
+        let new_handle = self
+            .registry
+            .navigate(&self.tenant, &self.handle)
+            .map_err(|e| engine_error_code(&e).to_string())?;
+        self.commit_generated_page(url, display_url, html, new_handle, None);
+        Ok(())
+    }
+
+    /// Navigate to caller-supplied HTML under an `about:` display URL as a normal
+    /// history entry: pushes prior URL onto back stack and clears forward stack.
+    /// Validation and layout run first so failures leave session state unchanged.
+    pub fn navigate_generated_html(&mut self, display_url: &str, html: &str) -> Result<(), String> {
+        let url = Url::parse(display_url)?;
+        if url.scheme != "about" {
+            return Err("generated_page_requires_about_url".into());
+        }
+        let doc = HtmlDocument::parse(html);
+        let styles = Stylesheet::from_html_styles(&doc);
+        let layout = compute_scaled_layout(&doc, &styles, self.viewport_width, self.zoom);
+        let new_handle = self
+            .registry
+            .navigate(&self.tenant, &self.handle)
+            .map_err(|e| engine_error_code(&e).to_string())?;
+        let old_url_text = self.url_text.clone();
+        push_history(&mut self.back_stack, old_url_text);
+        self.forward_stack.clear();
+        self.commit_generated_page(
+            url,
+            display_url,
+            html,
+            new_handle,
+            Some((doc, styles, layout)),
+        );
+        Ok(())
     }
 
     pub fn set_viewport_width(&mut self, width: f32) {

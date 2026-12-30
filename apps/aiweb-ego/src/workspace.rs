@@ -38,7 +38,6 @@ pub struct BrowserWorkspace {
     bookmarks: Vec<BookmarkEntry>,
     history: Vec<HistoryEntry>,
     next_visit_seq: u64,
-    last_search_query: String,
     find_open: bool,
     find_query: String,
     find_matches: Vec<FindMatch>,
@@ -75,7 +74,6 @@ impl BrowserWorkspace {
             bookmarks: Vec::new(),
             history: Vec::new(),
             next_visit_seq: 1,
-            last_search_query: String::new(),
             find_open: false,
             find_query: String::new(),
             find_matches: Vec::new(),
@@ -164,7 +162,7 @@ impl BrowserWorkspace {
             let html = render_history_page(self);
             return self.open_generated_page("about:history", &html, false);
         }
-        if lower.starts_with("about:remove-bookmark") {
+        if lower.starts_with(REMOVE_BOOKMARK_PREFIX) {
             let idx = match parse_remove_bookmark_index(&lower) {
                 Ok(idx) => idx,
                 Err(err) => return self.fail("open", err),
@@ -177,10 +175,8 @@ impl BrowserWorkspace {
             let html = render_ntp_page(self);
             return self.open_generated_page("about:newtab", &html, true);
         }
-        if lower.starts_with("about:search") {
-            let query =
-                search_query_from_url(trimmed).unwrap_or_else(|| self.last_search_query.clone());
-            self.last_search_query = query.clone();
+        if is_about_search_target(trimmed) {
+            let query = search_query_from_url(trimmed).unwrap_or_default();
             let search_url = search_url_for_query(&query);
             let html = render_search_page(self, &query);
             return self.open_generated_page(&search_url, &html, true);
@@ -380,6 +376,8 @@ impl BrowserWorkspace {
                 let current = self.active_session().current_url().to_string();
                 self.push_log(format!("agent open -> {current}"));
                 self.refresh_pins();
+                self.record_history_visit();
+                self.sync_find_for_tab(true);
                 Ok(())
             }
             Err(err) => self.fail("agent open", err),
@@ -395,6 +393,7 @@ impl BrowserWorkspace {
                 self.last_error = None;
                 self.push_log(format!("agent pin {reference} -> {result}"));
                 self.refresh_pins();
+                self.sync_find_for_tab(true);
                 Ok(result)
             }
             Err(err) => self.fail("agent pin", err),
@@ -637,7 +636,11 @@ impl BrowserWorkspace {
         self.active_tab[space] = new_idx;
         self.sync_find_for_tab(true);
         if let Some(url) = target {
-            self.open_target(url)?;
+            if let Err(err) = self.open_target(url) {
+                self.refresh_pins();
+                self.sync_find_for_tab(true);
+                return Err(err);
+            }
             return Ok(self.active_tab_index());
         }
         self.refresh_pins();
@@ -758,7 +761,8 @@ impl BrowserWorkspace {
     }
 
     pub fn is_bookmarked_url(&self, url: &str) -> bool {
-        self.bookmarks.iter().any(|b| b.url == url)
+        let canonical = canonical_bookmark_url(url.trim());
+        self.bookmarks.iter().any(|b| b.url == canonical)
     }
 
     pub fn is_bookmarked_current(&self) -> bool {
@@ -767,18 +771,23 @@ impl BrowserWorkspace {
 
     pub fn toggle_bookmark_current(&mut self) -> bool {
         let url = self.active_session().current_url().to_string();
-        if let Some(pos) = self.bookmarks.iter().position(|b| b.url == url) {
+        let canonical = canonical_bookmark_url(&url);
+        if let Some(pos) = self.bookmarks.iter().position(|b| b.url == canonical) {
             self.remove_bookmark(pos);
             false
         } else {
             let title = self.active_session().title().to_string();
-            self.add_bookmark(&url, &title)
+            self.add_bookmark(&canonical, &title)
         }
     }
 
     pub fn add_bookmark(&mut self, url: &str, title: &str) -> bool {
         let trimmed = url.trim();
-        if trimmed.is_empty() || self.is_bookmarked_url(trimmed) {
+        if trimmed.is_empty() {
+            return false;
+        }
+        let canonical = canonical_bookmark_url(trimmed);
+        if self.is_bookmarked_url(&canonical) {
             return false;
         }
         if self.bookmarks.len() >= MAX_BOOKMARKS {
@@ -786,15 +795,15 @@ impl BrowserWorkspace {
             return false;
         }
         let clean_title = if title.trim().is_empty() {
-            trimmed.to_string()
+            canonical.clone()
         } else {
             title.trim().chars().take(80).collect()
         };
         self.bookmarks.push(BookmarkEntry {
-            url: trimmed.to_string(),
+            url: canonical.clone(),
             title: clean_title,
         });
-        self.push_log(format!("bookmark added: {trimmed}"));
+        self.push_log(format!("bookmark added: {canonical}"));
         true
     }
 
@@ -833,7 +842,6 @@ impl BrowserWorkspace {
             }
             OmniboxResolution::Navigate(target) => self.open_target(&target),
             OmniboxResolution::LocalSearch(query) => {
-                self.last_search_query = query.clone();
                 let search_url = search_url_for_query(&query);
                 let html = render_search_page(self, &query);
                 self.open_generated_page(&search_url, &html, true)
@@ -1145,14 +1153,9 @@ impl BrowserWorkspace {
             Some(("about:bookmarks".to_string(), render_bookmarks_page(self)))
         } else if current == "about:newtab" {
             Some(("about:newtab".to_string(), render_ntp_page(self)))
-        } else if current.to_ascii_lowercase().starts_with("about:search") {
-            let query =
-                search_query_from_url(&current).unwrap_or_else(|| self.last_search_query.clone());
-            self.last_search_query = query;
-            Some((
-                current.clone(),
-                render_search_page(self, &self.last_search_query),
-            ))
+        } else if is_about_search_target(&current) {
+            let query = search_query_from_url(&current).unwrap_or_default();
+            Some((current.clone(), render_search_page(self, &query)))
         } else {
             None
         };
@@ -1228,13 +1231,27 @@ fn parse_remove_bookmark_index(url: &str) -> Result<usize, String> {
         .map_err(|_| "invalid_bookmark_index".to_string())
 }
 
+fn is_about_search_target(value: &str) -> bool {
+    let lower = value.trim().to_ascii_lowercase();
+    let Some(rest) = lower.strip_prefix("about:") else {
+        return false;
+    };
+    rest == "search" || rest.starts_with("search?") || rest.starts_with("search#")
+}
+
+fn canonical_bookmark_url(url: &str) -> String {
+    Url::parse(url)
+        .map(|u| u.to_url_string())
+        .unwrap_or_else(|_| url.to_string())
+}
+
 fn is_dynamic_chrome_target(href: &str) -> bool {
     let lower = href.trim().to_ascii_lowercase();
     matches!(
         lower.as_str(),
         "about:history" | "about:bookmarks" | "about:newtab" | "about:clear-history"
-    ) || lower.starts_with("about:search")
-        || lower.starts_with("about:remove-bookmark")
+    ) || is_about_search_target(&lower)
+        || lower.starts_with(REMOVE_BOOKMARK_PREFIX)
 }
 
 fn should_record_in_history(url: &str) -> bool {
@@ -1246,8 +1263,8 @@ fn should_record_in_history(url: &str) -> bool {
             | "about:bookmarks"
             | "about:newtab"
             | "about:clear-history"
-    ) && !lower.starts_with("about:remove-bookmark")
-        && !lower.starts_with("about:search")
+    ) && !lower.starts_with(REMOVE_BOOKMARK_PREFIX)
+        && !is_about_search_target(&lower)
 }
 
 fn text_matches(text: &str, query_lower: &str) -> bool {

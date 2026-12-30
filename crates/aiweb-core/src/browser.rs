@@ -151,26 +151,34 @@ fn compute_scaled_layout(
     scale_layout(layout_document(doc, styles, viewport_width / z), z)
 }
 
-fn run_matches(run: &TextRun, q_lower: &str, q_char_len: usize) -> Vec<(usize, usize, String)> {
+fn run_matches(run: &TextRun, q_lower_chars: &[char]) -> Vec<(usize, usize, String)> {
     let chars: Vec<char> = run.text.chars().collect();
     let mut out = Vec::new();
+    let q_char_len = q_lower_chars.len();
     if q_char_len == 0 || chars.is_empty() {
         return out;
     }
+    // Pre-lowercase once and index original-char boundaries: candidates that expand
+    // under lowercase (e.g. 'İ' -> "i\u{307}") only match on a full boundary and never
+    // partially, without allocating Strings/Vecs per candidate position.
+    let mut lower_chars: Vec<char> = Vec::with_capacity(chars.len());
+    let mut offsets: Vec<usize> = Vec::with_capacity(chars.len() + 1);
+    offsets.push(0);
+    for &ch in &chars {
+        for lc in ch.to_lowercase() {
+            lower_chars.push(lc);
+        }
+        offsets.push(lower_chars.len());
+    }
+
     let mut i = 0;
     while i < chars.len() {
-        let mut cand = String::new();
-        let mut cand_chars = 0usize;
-        let mut end = i;
-        while end < chars.len() && cand_chars < q_char_len {
-            let lc: Vec<char> = chars[end].to_lowercase().collect();
-            cand_chars += lc.len();
-            for c in lc {
-                cand.push(c);
-            }
-            end += 1;
-        }
-        if cand_chars == q_char_len && cand == q_lower {
+        let target_low = offsets[i].saturating_add(q_char_len);
+        let tail = &offsets[i + 1..];
+        let end = (i + 1 + tail.partition_point(|&o| o < target_low)).min(chars.len());
+        if offsets[end] - offsets[i] == q_char_len
+            && lower_chars[offsets[i]..offsets[end]] == *q_lower_chars
+        {
             let matched: String = chars[i..end].iter().collect();
             out.push((i, end, matched));
             i = end; // non-overlapping occurrences
@@ -486,8 +494,8 @@ impl BrowserSession {
             return Vec::new();
         }
         let q_lower: String = trimmed.chars().flat_map(|c| c.to_lowercase()).collect();
-        let q_char_len = q_lower.chars().count();
-        if q_char_len == 0 {
+        let q_lower_chars: Vec<char> = q_lower.chars().collect();
+        if q_lower_chars.is_empty() {
             return Vec::new();
         }
         let mut out = Vec::new();
@@ -499,7 +507,7 @@ impl BrowserSession {
                 continue;
             };
             let total = run.text.chars().count().max(1) as f32;
-            for (start, end, text) in run_matches(run, &q_lower, q_char_len) {
+            for (start, end, text) in run_matches(run, &q_lower_chars) {
                 if out.len() >= MAX_FIND_MATCHES {
                     break;
                 }

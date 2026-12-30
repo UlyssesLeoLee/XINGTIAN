@@ -595,7 +595,7 @@ impl HtmlDocument {
             }
             let need_space = raw
                 .chars()
-                .last()
+                .next_back()
                 .is_some_and(|c| c != '\n' && c != ' ' && c != '\t');
             if need_space {
                 raw.push(' ');

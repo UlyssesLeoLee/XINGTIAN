@@ -182,7 +182,19 @@ impl HttpFetcher {
     }
 
     fn fetch_file(&self, url: &Url) -> Result<FetchResponse, String> {
+        if !url.host.is_empty() && !url.host.eq_ignore_ascii_case("localhost") {
+            return Err(format!("file_remote_host_not_allowed: '{}'", url.host));
+        }
         let decoded = Self::percent_decode_path(&url.path)?;
+        // Percent-encoded separators (`%2F`/`%5C`) are decoded *after* URL path
+        // normalization: a leading `//` would otherwise become a Windows UNC path
+        // to a remote host, bypassing authority and LoopbackOnly checks.
+        if decoded.starts_with("//")
+            || decoded.contains('\\')
+            || decoded.chars().any(char::is_control)
+        {
+            return Err("file_path_unc_or_control_not_allowed".to_string());
+        }
         let path_str = decoded.as_str();
         #[cfg(windows)]
         let fs_path = if path_str.len() > 3
@@ -206,8 +218,13 @@ impl HttpFetcher {
                 ));
             }
         }
-        let body =
-            std::fs::read(&fs_path).map_err(|e| format!("file_read_failed ('{fs_path}'): {e}"))?;
+        let file = std::fs::File::open(&fs_path)
+            .map_err(|e| format!("file_read_failed ('{fs_path}'): {e}"))?;
+        let mut body = Vec::new();
+        let read_limit = self.max_body_bytes.saturating_add(1);
+        file.take(read_limit as u64)
+            .read_to_end(&mut body)
+            .map_err(|e| format!("file_read_failed ('{fs_path}'): {e}"))?;
         if body.len() > self.max_body_bytes {
             return Err("body_too_large: file exceeded max_body_bytes while reading".to_string());
         }
@@ -232,6 +249,9 @@ impl HttpFetcher {
     }
 
     fn fetch_http_once(&self, url: &Url) -> Result<FetchResponse, String> {
+        if request_target_has_unsafe_chars(url) {
+            return Err("http_request_unsafe_characters".to_string());
+        }
         self.check_policy(url)?;
         let port = url.effective_port().unwrap_or(80);
         let addr_string = if url.host.contains(':') {
@@ -239,9 +259,13 @@ impl HttpFetcher {
         } else {
             format!("{}:{port}", url.host)
         };
+        let policy = self.policy;
         let addrs: Vec<_> = addr_string
             .to_socket_addrs()
             .map_err(|e| format!("dns_resolution_failed ({addr_string}): {e}"))?
+            .filter(|addr: &std::net::SocketAddr| {
+                policy == EgressPolicy::AllowAll || addr.ip().is_loopback()
+            })
             .collect();
         if addrs.is_empty() {
             return Err(format!("no_socket_addresses_for_host: {addr_string}"));
@@ -398,6 +422,9 @@ impl HttpFetcher {
                 break;
             }
             let text = std::str::from_utf8(text).map_err(|_| "header_line_not_utf8".to_string())?;
+            if text.chars().any(|c| c.is_control() && c != '\t') {
+                return Err("header_line_contains_forbidden_control_characters".to_string());
+            }
             let (name, value) = text
                 .split_once(':')
                 .ok_or_else(|| format!("malformed_header_line: '{text}'"))?;
@@ -525,6 +552,14 @@ fn strip_line_ending(mut bytes: &[u8]) -> &[u8] {
         bytes = &bytes[..bytes.len() - 1];
     }
     bytes
+}
+
+fn request_target_has_unsafe_chars(url: &Url) -> bool {
+    let unsafe_chars = |s: &str| s.chars().any(|c| c.is_control() || c.is_whitespace());
+    unsafe_chars(&url.path)
+        || url.query.as_deref().is_some_and(unsafe_chars)
+        || unsafe_chars(&url.host)
+        || unsafe_chars(&url.authority())
 }
 
 fn header_value<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {

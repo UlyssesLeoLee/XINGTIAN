@@ -81,7 +81,12 @@ pub struct BrowserSession {
     last_snapshot_generation: u64,
     back_stack: Vec<String>,
     forward_stack: Vec<String>,
+    /// Bounded in-memory cache for generated `about:` pages so Back/Forward/Reload
+    /// can restore them. In-memory only, `NOT durable audit evidence`.
+    generated_pages: Vec<(String, String)>,
 }
+
+const MAX_GENERATED_PAGES: usize = 32;
 
 fn clamp_vw(w: f32) -> f32 {
     if w.is_finite() {
@@ -244,6 +249,7 @@ impl BrowserSession {
             last_snapshot_generation: 0,
             back_stack: Vec::new(),
             forward_stack: Vec::new(),
+            generated_pages: Vec::new(),
         })
     }
 
@@ -270,8 +276,19 @@ impl BrowserSession {
     fn load_target(&mut self, target: &Url) -> Result<(), String> {
         let (html_text, final_url_text, status) = if target.scheme == "about" {
             let name = target.path.trim_start_matches('/');
-            let html = builtin_about_html(name).ok_or_else(|| "unknown_about_page".to_string())?;
-            (html, target.to_url_string(), 200u16)
+            let wanted = target.to_url_string();
+            let bare = format!("about:{name}");
+            let html = match builtin_about_html(name) {
+                Some(html) => html,
+                None => self
+                    .generated_pages
+                    .iter()
+                    .rev()
+                    .find(|(cached_url, _)| cached_url == &wanted || cached_url == &bare)
+                    .map(|(_, html)| html.clone())
+                    .ok_or_else(|| "unknown_about_page".to_string())?,
+            };
+            (html, wanted, 200u16)
         } else {
             let resp = self.fetcher.fetch(target)?;
             let body_text = resp.body_text();
@@ -563,7 +580,12 @@ impl BrowserSession {
             .registry
             .navigate(&self.tenant, &self.handle)
             .map_err(|e| engine_error_code(&e).to_string())?;
+        let canonical_url = url.to_url_string();
         self.commit_generated_page(url, display_url, html, new_handle, None);
+        self.remember_generated_page(display_url, html);
+        if canonical_url != display_url {
+            self.remember_generated_page(&canonical_url, html);
+        }
         Ok(())
     }
 
@@ -585,6 +607,7 @@ impl BrowserSession {
         let old_url_text = self.url_text.clone();
         push_history(&mut self.back_stack, old_url_text);
         self.forward_stack.clear();
+        let canonical_url = url.to_url_string();
         self.commit_generated_page(
             url,
             display_url,
@@ -592,7 +615,27 @@ impl BrowserSession {
             new_handle,
             Some((doc, styles, layout)),
         );
+        self.remember_generated_page(display_url, html);
+        if canonical_url != display_url {
+            self.remember_generated_page(&canonical_url, html);
+        }
         Ok(())
+    }
+
+    fn remember_generated_page(&mut self, url_text: &str, html: &str) {
+        if let Some((_, existing_html)) = self
+            .generated_pages
+            .iter_mut()
+            .find(|(cached_url, _)| cached_url == url_text)
+        {
+            *existing_html = html.to_string();
+            return;
+        }
+        self.generated_pages
+            .push((url_text.to_string(), html.to_string()));
+        while self.generated_pages.len() > MAX_GENERATED_PAGES {
+            self.generated_pages.remove(0);
+        }
     }
 
     pub fn set_viewport_width(&mut self, width: f32) {

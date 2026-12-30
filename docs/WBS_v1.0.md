@@ -292,6 +292,22 @@ WP-3.05 → WP-3.08 → WP-3.09 → WP-7.03 → WP-7.06 → (release_gate 放行
 >
 > **「完成」口径与治理红线**：本节所称「完成」仅指交付物存在且可复现执行，不改变任何门槛达成状态或放行判定；`aiweb-ego` 与控制台 WebGL 视图仍仅是 `ego(lite)` **公开语义的夹具参照**，**不是**功能对等、协议一致、浏览器兼容、DOM / JS / 布局 / 渲染引擎、OS 沙箱、安全验收或持久化审计证据，不引用厂商自报营销数字。详见 `evidence/execution_2026-12-29_p12_review_improvements.md`。
 
+## 11.9 阶段状态追加（2026-12-29，P13 原生网页内核子集与卡通真 3D 浏览辅助交付）
+
+> 本段仅追加 P13 原生网页内核子集与卡通真 3D 浏览辅助的交付状态，不改写上文 §11.1–§11.8 任何历史事实（含 P10/P11 时期 `aiweb-ego` 为纯夹具、不依赖 `aiweb-core` 的历史描述）。P13 代码与治理产物经多个独立 worktree / 分支并行实现、rebase 后以 `--no-ff` 顺序并入 `dev`，最终代码合并提交为 **`fb18a05`**（其代码树与视觉打磨提交 `b0311da` 一致）；阶段计划见 `docs/WBS_Phase13_v1.0.md`（`AIPWE-WBS-P13-001` v1.0.0，`DRAFT_PENDING_SIGNATURE`，6 个阶段工作包 `P13-01`..`P13-06` / 4 道未达成门槛）。完整证据见 `evidence/execution_2026-12-29_p13_native_browser.md`。
+>
+> **P13-01..P13-07 摘要**（其中 `P13-07` 为行文标记，指 `P13-04` 的后续 3D 视觉打磨与实机冒烟证据提交 `b0311da` / 分支 `wp-p13-07-3d-visual-polish`，阶段 WBS 正式编号仍为 6 个工作包 `P13-01`..`P13-06`）：
+> 1. **P13-01 原生 URL 与加载器**（`29165f9`，合并 `7207350`）：`crates/aiweb-core/src/url.rs`（http/https/file/about 子集、相对 `.`/`..` 归一化、拒绝 `javascript:`/`data:`/`vbscript:` 与凭据）与 `http_client.rs`（默认 `EgressPolicy::LoopbackOnly`、内存 Cookie Jar、Content-Length/chunked/EOF 分帧、上限与超时、逐跳重定向围栏、`https://` 以 `https_tls_unsupported_pure_std` 在 socket 前拒绝且绝不降级明文、`file://` MIME 与百分号解码）。
+> 2. **P13-02 HTML DOM 与 CSS 子集**（`c7b71bd`，合并 `e638273`）：`html.rs`（迭代栈解析、`MAX_DOM_NODES=50_000`、`MAX_DEPTH=512`、实体、void/rawtext、`links()` 与 `to_outline_text`）与 `css.rs`（选择器与特异性+源顺序层叠、内联覆盖、继承、简写、`@media` 平衡跳过；`flex`/`grid` 回退 block，忽略伪类）。
+> 3. **P13-03 P13 WBS、SEC v1.10 与演示站点**（`adeb6b0`，合并 `f922f03`）：`docs/WBS_Phase13_v1.0.md` / `wbs_phase13_index.json` / `validate_wbs_phase13.py`、`docs/design/SEC_Negative_Catalog_v1.10.md`（24 场景 / 24 守卫，`FIXTURE_COVERAGE_MAP_NOT_SECURITY_ACCEPTANCE`）与 `validate_sec_catalog_v110.py`（固定 v1.0..v1.9 整文件 SHA-256）、四页中文演示站点 `tests/fixtures/browser_site/`。
+> 4. **P13-04 布局、光栅化、`BrowserSession` 与真 3D 浏览工作区**（`db3ce56` 合并 `03aef27`；`2f2235a`；`3ce952a`+`35ed240` 合并 `c08a412`）：`layout.rs`（块/内联流、折行、命中测试、`paint_to_bgra` 5x7 字体软件光栅化）、`browser.rs`（`BrowserSession` 绑定 `PageRegistry` 代际、`HandoffSession` epoch 围栏、内置 `about:` 页、失败保留旧页、`@1..@N` 快照引用围栏）；`apps/aiweb-ego` 以标准 `[dependencies]` path 依赖接入 `aiweb-core`（零第三方 crate，`Cargo.lock` 恰 5 个无 `source` 字段的工作区包），新增 `workspace.rs`、`scene3d.rs`、`browser_window.rs` 并接线 `main.rs`；P11 旧夹具模块 `contract.rs`/`ego.rs`/`render3d.rs`/`window.rs` 与 `--probe` 输出保留为 P11 夹具契约。红绿门禁扩展 #61..#68（`439aa1c`，合并 `17e98be`）与 #69..#72（`6b97c99`）使总数由 60 经中间值 68 增至 **72**。
+> 5. **P13-05 治理扩展与 P13-06 文档同步**（阶段 WBS 口径）：SEC v1.10 24 个 `red_p13_*` 守卫与既有 v1.9 24 个守卫均通过 `--require-guards` 磁盘解析；`run_all.sh` 与 `run_all.ps1` 各调用 **25** 个离线校验器；`P13-06` 在独立 worktree `F:/XINGTIAN_wt/p13-08-docs`（分支 `wp-p13-docs-evidence`）同步双语 README、主 WBS §11.9、阶段 WBS/索引（P13-06 状态 token `delivery_synced`，`scope=planning_only`）与证据文档。
+> 6. **P13-07（行文标记，`P13-04` 后续打磨）**（`b0311da`）：放大 3D 页面四边形（`PAGE_W=7.4`、`PAGE_H=4.8`、`PAGE_CY=0.30`）并调整相机参数，使 dock 键与页面 AABB 间距清晰；加入可见链接红框/引线/右侧菱形与 `@N` 角标防堆叠；提交 Windows 实机截图 `evidence/p13_ego_browser_3d_home.png`、`evidence/p13_ego_browser_3d_http.png` 与 `evidence/p13_gui_smoke.log`。
+>
+> **最终验证口径（由主会话在合并后独立复跑填入精确实测值）**：测试摘要：`@@TEST_SUMMARY@@`；红绿门禁（72 项计划）：`@@REDGREEN_SUMMARY@@`；离线校验器（`run_all.sh` 注册的 25 个）：`@@VALIDATOR_SUMMARY@@`。详细 GUI 冒烟记录、边界与门禁说明见 `evidence/execution_2026-12-29_p13_native_browser.md` 最终验证块。
+>
+> **边界与红线（不变）**：本阶段仅提供纯 std 受限原生网页子集（默认 `EgressPolicy::LoopbackOnly`，公网保持关闭；仅回环 `http://`、本地 `file://` 与内部 `about:`）；不支持 HTTPS/TLS（显式拒绝、绝不明文降级）、不执行 JavaScript、不支持 WebSocket、Cookie 不写磁盘；不声称 Chromium/WebKit/Gecko 兼容、完整 HTML5/CSS3 规范符合性或 ego(lite) 功能对等，不提供 OS 沙箱，不构成安全验收或持久化审计证据。G-P13-1..4 全部 `achieved=false`、`evidence_file=null`；56 项计划测试在 `test_registry.json` 中保持 `未执行`；`verified_execution.json` 保持缺失，`release_gate.py` 保持 **rc=4（BLOCKED）**；所有 ADR/DEC 仍为 `DRAFT_PENDING_SIGNATURE`；`LICENSE`（MIT）与 `Cargo.toml`（`MIT OR Apache-2.0`）差异留待所有者决策。本节仅作交付状态追加，不解除既有治理红线，也不修改 `wbs_index.json` 中任何母 WBS 工作包状态。
+
 ---
 
 ## 12. 维护规则

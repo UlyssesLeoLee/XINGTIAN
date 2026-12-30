@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>XINGTIAN Browser Guide</title>
+<style>
+body { color: #1f2933; background: #ffffff; background-color: #ffffff; margin: 10px; padding: 10px; font-size: 15px; }
+h1 { color: #102a43; font-weight: bold; text-align: left; margin-bottom: 12px; }
+h2 { color: #0b3d91; font-weight: bold; font-size: 19px; }
+p.note { font-style: italic; color: #486581; }
+a { color: #0b5cad; text-decoration: underline; }
+div.card { display: block; border-width: 1px; border-color: #9fb3c8; border: 1px solid #9fb3c8; background-color: #f8fafc; margin: 8px; padding: 8px; width: 540px; }
+ul { margin-left: 16px; padding-left: 8px; }
+</style>
+</head>
+<body>
+<!-- XINGTIAN native browser demo site -->
+<h1>原生浏览器子集使用指南</h1>
+<p class="note">本页演示标题、段落、列表、边框卡片与内联样式覆盖。</p>
+
+<div class="card">
+  <h2>支持的交互与链接</h2>
+  <ul>
+    <li>返回 <a href="index.html">首页 index.html</a></li>
+    <li>前往 <a href="space-alpha.html">Space Alpha</a> 或 <a href="./space-alpha.html">./space-alpha.html</a></li>
+    <li>查看 <a href="../browser_site/network.html">network.html（父目录 file 相对链接）</a></li>
+    <li>打开 <a href="http://127.0.0.1:8765/index.html">本地回环服务页面</a> 与 <a href="about:help">关于帮助</a></li>
+  </ul>
+</div>
+
+<div class="card" style="color: #7c2d12; background-color: #ffedd5;">
+  <h2 style="color: #9a3412;">边界提示</h2>
+  <p>默认公网保持关闭；不支持 HTTPS、JavaScript 或 Cookie 落盘，仅作原生受限子集测试夹具。</p>
+</div>
+</body>
+</html>

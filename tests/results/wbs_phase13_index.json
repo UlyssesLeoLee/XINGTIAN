@@ -1,0 +1,198 @@
+{
+  "project": "AIPWE",
+  "document_id": "AIPWE-WBS-P13-001",
+  "version": "1.0.0",
+  "date": "2026-12-29",
+  "parent_document": "AIPWE-WBS-001 v1.0",
+  "predecessor_document": "AIPWE-WBS-P11-001 v1.0",
+  "status_semantics": "completion means deliverable exists and is reproducibly executable at fixture/native-subset scope; NOT public internet access, HTTPS/TLS support, JavaScript execution, full HTML5/CSS3 conformance, Chromium/WebKit/Gecko browser compatibility, ego(lite) functional parity, OS sandbox, security acceptance, durable audit evidence, ADR/DEC signature, or release-gate pass",
+  "mapping_note": "P13 adds a pure-Rust std-only HTML DOM parser, CSS-subset cascade/layout and BGRA software rasterizer in crates/aiweb-core, a local file:// and loopback http:// resource loader with default-deny public egress (EgressPolicy::LoopbackOnly; public internet stays disabled by default, 公网保持关闭), refuses https:// because pure std has no TLS, and wires aiweb-ego to depend on aiweb-core for native browsing assistance in its cartoon true-3D workspace. Unlike P11 (which explicitly excluded real DOM/CSS and loaded no pages), P13 implements only a bounded native subset: no JavaScript, no WebSocket, no cookie persistence to disk, no full HTML5/CSS3 spec compliance, and it is reference tooling only, not Chromium/WebKit/Gecko compatibility, not ego(lite) functional parity, and not security acceptance. parent_wps and design IDs claim no new or covered FR/NFR; formal requirement changes need the committee process.",
+  "not_in_scope": [
+    "public internet egress (EgressPolicy::LoopbackOnly; only 127.0.0.1/localhost/::1 HTTP, local file:// and internal about: pages by default)",
+    "HTTPS/TLS (pure std has no TLS; https:// is explicitly refused with an error and never downgraded to plaintext)",
+    "JavaScript execution, WebSocket, cookie persistence to disk, full HTML5/CSS3 specification compliance",
+    "Chromium/WebKit/Gecko browser compatibility or ego(lite) functional parity",
+    "real OS sandbox (namespace/cgroup/seccomp) or security acceptance / penetration-test sign-off",
+    "durable audit evidence: cookies, sessions, snapshots and page state live in process memory only",
+    "marking the 56 group/adversarial planned tests as executed or passing",
+    "modifying LICENSE (MIT text) or Cargo.toml (MIT OR Apache-2.0) mismatch pending owner decision",
+    "signing any ADR/DEC (all remain DRAFT_PENDING_SIGNATURE with blank signature lines)"
+  ],
+  "work_packages": [
+    {
+      "id": "P13-01",
+      "name": "原生 URL 解析、回环 HTTP/1.1 与 file:// 加载器",
+      "track": "NATIVE_CORE",
+      "parent_wps": [
+        "WP-3.05",
+        "WP-3.09"
+      ],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-02",
+        "DD-015",
+        "DD-042"
+      ],
+      "estimate_days": [
+        3,
+        5
+      ],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "cargo test -p aiweb-core --test url_http_regressions"
+      ]
+    },
+    {
+      "id": "P13-02",
+      "name": "原生 HTML DOM 解析与 CSS 子集层叠",
+      "track": "NATIVE_CORE",
+      "parent_wps": [
+        "WP-3.03",
+        "WP-4.04"
+      ],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-02",
+        "DD-016",
+        "DD-018"
+      ],
+      "estimate_days": [
+        4,
+        6
+      ],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "cargo test -p aiweb-core --test html_css_regressions"
+      ]
+    },
+    {
+      "id": "P13-03",
+      "name": "布局、显示列表、BGRA 软件光栅化与 BrowserSession",
+      "track": "NATIVE_CORE",
+      "parent_wps": [
+        "WP-4.01",
+        "WP-4.04",
+        "WP-4.05"
+      ],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-03",
+        "DD-018",
+        "DD-019",
+        "DD-034"
+      ],
+      "estimate_days": [
+        4,
+        6
+      ],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "cargo test -p aiweb-core --test browser_kernel_regressions"
+      ]
+    },
+    {
+      "id": "P13-04",
+      "name": "aiweb-ego 接入 aiweb-core 的真 3D 浏览工作区",
+      "track": "HEADED_3D",
+      "parent_wps": [
+        "WP-3.02",
+        "WP-4.05",
+        "WP-8.01"
+      ],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-10",
+        "DD-014"
+      ],
+      "estimate_days": [
+        4,
+        6
+      ],
+      "owner_role": "frontend-dev",
+      "exit_evidence": [
+        "cargo test -p aiweb-ego --test ego_browser_3d_regressions"
+      ]
+    },
+    {
+      "id": "P13-05",
+      "name": "SEC v1.10、红绿门禁 60→68 与多页演示站点",
+      "track": "GOVERNANCE",
+      "parent_wps": [
+        "WP-7.01",
+        "WP-7.03"
+      ],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-12"
+      ],
+      "estimate_days": [
+        2,
+        3
+      ],
+      "owner_role": "security-reviewer",
+      "exit_evidence": [
+        "python3 tests/scripts/validate_sec_catalog_v110.py",
+        "python3 tests/scripts/validate_wbs_phase13.py",
+        "python3 tests/scripts/run_red_green_gate.py"
+      ]
+    },
+    {
+      "id": "P13-06",
+      "name": "README、主 WBS、证据与 MANIFEST 交付同步",
+      "track": "GOVERNANCE",
+      "parent_wps": [
+        "WP-1.01",
+        "WP-7.06",
+        "WP-8.03"
+      ],
+      "scope": "planning_only",
+      "status": "planned",
+      "blocking_decisions": [
+        "DEC-12",
+        "DEC-03"
+      ],
+      "estimate_days": [
+        1,
+        2
+      ],
+      "owner_role": "qa-lead",
+      "exit_evidence": [
+        "python3 tests/scripts/validate_traceability.py",
+        "bash tests/scripts/run_all.sh"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "G-P13-1",
+      "name": "原生 URL/HTTP/file 与 HTML/CSS/布局/光栅化子集夹具可复现",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P13-2",
+      "name": "aiweb-ego 真 3D 浏览工作区接入与 24 项 SEC 守卫核验",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P13-3",
+      "name": "离线校验器、红绿门禁 60→68 与交付文档/MANIFEST 同步",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P13-4",
+      "name": "P13 出关评审（安全验收/沙箱/公网/TLS 均不在本轮）",
+      "achieved": false,
+      "evidence_file": null
+    }
+  ],
+  "notes": "P13 delivers a native std-only HTML DOM/CSS-subset/layout/BGRA software-rasterizer subset and a loopback-HTTP + file:// + about: loader in crates/aiweb-core, and aiweb-ego links aiweb-core for 3D-assisted browsing. Public internet stays disabled by default (EgressPolicy::LoopbackOnly, 公网保持关闭); https:// is refused because pure std has no TLS (never downgraded to plaintext); no JavaScript, no WebSocket, no disk cookie persistence, no OS sandbox, not Chromium/WebKit/Gecko compatible and not ego(lite) parity. Cookies, sessions and snapshots live in process memory, are lost on restart and are NOT durable audit evidence. The 56 group/adversarial planned cases stay 未执行 in test_registry.json; verified_execution.json remains absent and release_gate.py stays rc=4 (BLOCKED). All ADR/DEC remain DRAFT_PENDING_SIGNATURE with blank signature lines; the LICENSE (MIT text) vs Cargo.toml (MIT OR Apache-2.0) mismatch stays pending owner decision and is not modified by the agent.",
+  "integration_note": "Branch wp-p13-03-wbs-sec in worktree F:/XINGTIAN_wt/p13-03-wbs-sec delivers docs/WBS_Phase13_v1.0.md (AIPWE-WBS-P13-001 v1.0.0 DRAFT_PENDING_SIGNATURE), this index, tests/scripts/validate_wbs_phase13.py, docs/design/SEC_Negative_Catalog_v1.10.md (AIPWE-SEC-CAT-011 v1.10.0, 4 sections / 24 scenarios / 24 red_p13 guards, FIXTURE_COVERAGE_MAP_NOT_SECURITY_ACCEPTANCE), tests/scripts/validate_sec_catalog_v110.py (v1.0..v1.9 whole-file SHA-256 pinned, PENDING mode before guard files merge, --require-guards strict), run_all.sh / run_all.ps1 validator lines, and the four-page native browser fixture site under tests/fixtures/browser_site/. P12 was a review-fix round and has no separate WBS phase document; predecessor_document references AIPWE-WBS-P11-001 v1.0. G-P13-1..G-P13-4 all remain achieved=false with evidence_file=null."
+}

@@ -1,0 +1,186 @@
+{
+  "project": "AIPWE",
+  "document_id": "AIPWE-WBS-P14-001",
+  "version": "1.0.0",
+  "date": "2026-12-30",
+  "parent_document": "AIPWE-WBS-001 v1.0",
+  "predecessor_document": "AIPWE-WBS-P13-001 v1.0",
+  "status_semantics": "completion means deliverable exists and is reproducibly executable at fixture/bounded-subset scope; NOT public internet access, HTTPS/TLS support, JavaScript execution, full HTML5/CSS3 conformance, Chromium/WebKit/Gecko or Chrome compatibility, functional parity with Chrome or ego(lite), OS sandbox, security acceptance, durable audit evidence, ADR/DEC signature, or release-gate pass",
+  "mapping_note": "P14 benchmarks only Chrome's basic browsing interaction ergonomics (multi-tab, omnibox, bookmarks bar/star, history, find-in-page, page zoom presets, link hover status bubble, context menu, keyboard shortcuts) and renders the whole aiweb-ego window in an American-comic cartoon style using pure-software BGRA drawing plus a single offscreen DIB frame. It keeps EgressPolicy::LoopbackOnly (公网默认关闭, public internet stays closed), loopback http:// plus local file:// and internal about: only, refuses https:// pre-socket with https_tls_unsupported_pure_std and never downgrades to plaintext, and executes no JavaScript and no WebSocket. The mapping is reference tooling only and makes no Chromium/Chrome compatibility, HTML5/CSS3 conformance, Chrome or ego(lite) functional parity, OS sandbox, or security acceptance claim; parent_wps and design IDs claim no new or covered FR/NFR, and formal requirement changes need the committee process.",
+  "not_in_scope": [
+    "public internet egress (EgressPolicy::LoopbackOnly; only 127.0.0.1/localhost/::1 HTTP, local file:// and internal about: pages by default)",
+    "HTTPS/TLS (pure std has no TLS; https:// is refused pre-socket with https_tls_unsupported_pure_std and never downgraded to plaintext)",
+    "JavaScript execution, WebSocket, cookie/session/bookmark/history persistence to disk, full HTML5/CSS3 specification compliance",
+    "Chromium/WebKit/Gecko or Chrome browser compatibility, or functional parity with Chrome or ego(lite)",
+    "real OS sandbox (namespace/cgroup/seccomp/job-object isolation) or security acceptance / penetration-test sign-off",
+    "durable audit evidence: cookies, sessions, tabs, bookmarks, history and page state live in process memory only",
+    "marking the 56 group/adversarial planned tests as executed or passing, or creating verified_execution.json",
+    "modifying LICENSE (MIT text) or Cargo.toml (MIT OR Apache-2.0) mismatch pending owner decision",
+    "signing any ADR/DEC (all remain DRAFT_PENDING_SIGNATURE with blank signature lines)"
+  ],
+  "work_packages": [
+    {
+      "id": "P14-01",
+      "name": "内核基础浏览原语（历史可用性、17 档缩放、最小面积链接命中、页内查找与生成页缓存）",
+      "track": "NATIVE_CORE",
+      "parent_wps": [
+        "WP-4.01",
+        "WP-4.04",
+        "WP-4.05"
+      ],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-03",
+        "DD-018",
+        "DD-034"
+      ],
+      "estimate_days": [
+        2,
+        4
+      ],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "crates/aiweb-core/src/browser.rs",
+        "crates/aiweb-core/tests/chrome_basics_regressions.rs",
+        "cargo test -p aiweb-core --test chrome_basics_regressions"
+      ]
+    },
+    {
+      "id": "P14-02",
+      "name": "纯软件美式漫画全窗口卡通渲染器与命中测试（网点、粗描边、偏移阴影、叠加层与热区优先级）",
+      "track": "HEADED_CHROME",
+      "parent_wps": [
+        "WP-4.05",
+        "WP-8.01",
+        "WP-3.02"
+      ],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-10",
+        "DD-014"
+      ],
+      "estimate_days": [
+        3,
+        5
+      ],
+      "owner_role": "frontend-dev",
+      "exit_evidence": [
+        "apps/aiweb-ego/src/toon_chrome.rs",
+        "apps/aiweb-ego/tests/toon_chrome_regressions.rs",
+        "cargo test -p aiweb-ego --test toon_chrome_regressions"
+      ]
+    },
+    {
+      "id": "P14-03",
+      "name": "Chrome 风格工作区模型（分 Space 标签、书签、历史、Omnibox 分类/本地搜索、查找与缩放代理）",
+      "track": "WORKSPACE_MODEL",
+      "parent_wps": [
+        "WP-3.05",
+        "WP-4.05",
+        "WP-8.01"
+      ],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-10",
+        "DD-014",
+        "DEC-03"
+      ],
+      "estimate_days": [
+        3,
+        5
+      ],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "apps/aiweb-ego/src/workspace.rs",
+        "apps/aiweb-ego/tests/chrome_workspace_regressions.rs",
+        "cargo test -p aiweb-ego --test chrome_workspace_regressions"
+      ]
+    },
+    {
+      "id": "P14-04",
+      "name": "统一美式卡通 Win32 窗口与快捷键/菜单/上下文分发（自定义标题栏、仅 2 个无边框 EDIT、单帧 DIB）",
+      "track": "HEADED_CHROME",
+      "parent_wps": [
+        "WP-3.02",
+        "WP-4.05",
+        "WP-8.01"
+      ],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-10",
+        "DD-014"
+      ],
+      "estimate_days": [
+        3,
+        5
+      ],
+      "owner_role": "frontend-dev",
+      "exit_evidence": [
+        "apps/aiweb-ego/src/browser_window.rs",
+        "apps/aiweb-ego/src/win32.rs",
+        "apps/aiweb-ego/tests/toon_window_dispatch_regressions.rs",
+        "cargo test -p aiweb-ego --test toon_window_dispatch_regressions"
+      ]
+    },
+    {
+      "id": "P14-05",
+      "name": "文档、WBS P14、SEC v1.11、双语 README、红绿门禁 72→82 与交付同步",
+      "track": "GOVERNANCE",
+      "parent_wps": [
+        "WP-1.01",
+        "WP-7.01",
+        "WP-7.06"
+      ],
+      "scope": "planning_only",
+      "status": "in_progress",
+      "blocking_decisions": [
+        "DEC-12",
+        "DEC-03"
+      ],
+      "estimate_days": [
+        1,
+        2
+      ],
+      "owner_role": "qa-lead",
+      "exit_evidence": [
+        "docs/WBS_Phase14_v1.0.md",
+        "docs/design/SEC_Negative_Catalog_v1.11.md",
+        "evidence/execution_2026-12-30_p14_toon_chrome_browser.md",
+        "python3 tests/scripts/validate_wbs_phase14.py",
+        "python3 tests/scripts/validate_sec_catalog_v111.py"
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "G-P14-1",
+      "name": "内核基础浏览原语与全窗口卡通渲染器夹具可复现",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P14-2",
+      "name": "分 Space Chrome 风格工作区与统一卡通 Win32 窗口集成及 SEC v1.11 守卫映射核验",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P14-3",
+      "name": "离线校验器（27 项）、红绿门禁（计划 82 项）与交付文档/MANIFEST 同步",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P14-4",
+      "name": "P14 出关评审（Chrome 引擎兼容/安全验收/沙箱/公网/TLS 均不在本轮）",
+      "achieved": false,
+      "evidence_file": null
+    }
+  ],
+  "notes": "P14 renders the whole aiweb-ego browser chrome in an American-comic cartoon style and benchmarks only Chrome's basic browsing interactions, not Chromium/Chrome engine compatibility or functional parity with Chrome or ego(lite). Public internet stays disabled by default (EgressPolicy::LoopbackOnly, 公网默认关闭); https:// is refused pre-socket because pure std has no TLS (never downgraded to plaintext); no JavaScript, no WebSocket, no OS sandbox, no full HTML5/CSS3 conformance. Tabs, bookmarks, history, cookies, sessions and snapshots live in process memory only, are lost on restart and are NOT durable audit evidence. The 56 group/adversarial planned cases stay 未执行 in test_registry.json; verified_execution.json remains absent and release_gate.py stays rc=4 (BLOCKED). All ADR/DEC remain DRAFT_PENDING_SIGNATURE with blank signature lines; the LICENSE (MIT text) vs Cargo.toml (MIT OR Apache-2.0) mismatch stays pending owner decision.",
+  "integration_note": "P14 code landed in two waves into dev: Wave 1 P14-01 (f9290ed, branch wp-p14-01-kernel-basics, merge e766447) and P14-02 (297f140 / rebased 5cadb1c, branch wp-p14-02-toon-chrome, merge 9f070d3) after scaffolds 8ad0b2d and 23c5468; Wave 2 P14-03 (30f6806, branch wp-p14-03-workspace-chrome, merge 8656b73) and P14-04 (aec5594 / rebased b41ac34, branch wp-p14-04-window-integration, merge ba86b08); commit 056bc13 normalized CRLF in a source guard and extended the red-green mutation plan from 72 to 82 (#73..#82). P14-05 runs on branch wp-p14-05-docs-governance in worktree F:/XINGTIAN_wt/p14-05-docs with status=in_progress and scope=planning_only while pending merge; the main session may flip status to delivery_synced after merge (both tokens are whitelisted). run_all.sh and run_all.ps1 invoke 27 offline validators in matching order. MANIFEST.sha256 is untouched by this branch and recalibrated by the main session after merge. G-P14-1..G-P14-4 remain achieved=false and evidence_file=null; the 56 planned tests stay 未执行 and release_gate.py stays rc=4 BLOCKED."
+}

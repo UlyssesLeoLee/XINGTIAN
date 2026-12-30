@@ -334,6 +334,76 @@ mod ffi {
     pub const FW_BOLD: c_int = 700;
 
     pub type UINT_PTR = usize;
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct TRACKMOUSEEVENT {
+        pub cbSize: DWORD,
+        pub dwFlags: DWORD,
+        pub hwndTrack: HWND,
+        pub dwHoverTime: DWORD,
+    }
+
+    #[link(name = "user32")]
+    extern "system" {
+        pub fn GetKeyState(nVirtKey: c_int) -> i16;
+        pub fn GetFocus() -> HWND;
+        pub fn ScreenToClient(hWnd: HWND, lpPoint: *mut POINT) -> BOOL;
+        pub fn IsZoomed(hWnd: HWND) -> BOOL;
+        pub fn PostMessageW(hWnd: HWND, Msg: UINT, wParam: WPARAM, lParam: LPARAM) -> BOOL;
+        pub fn GetDC(hWnd: HWND) -> HDC;
+        pub fn ReleaseDC(hWnd: HWND, hDC: HDC) -> c_int;
+        pub fn SetWindowPos(
+            hWnd: HWND,
+            hWndInsertAfter: HWND,
+            X: c_int,
+            Y: c_int,
+            cx: c_int,
+            cy: c_int,
+            uFlags: UINT,
+        ) -> BOOL;
+        pub fn GetWindowRect(hWnd: HWND, lpRect: *mut RECT) -> BOOL;
+        pub fn GetSystemMetrics(nIndex: c_int) -> c_int;
+        pub fn TrackMouseEvent(lpEventTrack: *mut TRACKMOUSEEVENT) -> BOOL;
+        pub fn OpenClipboard(hWndNewOwner: HWND) -> BOOL;
+        pub fn EmptyClipboard() -> BOOL;
+        pub fn CloseClipboard() -> BOOL;
+        pub fn SetClipboardData(uFormat: UINT, hMem: HANDLE) -> HANDLE;
+    }
+
+    #[link(name = "gdi32")]
+    extern "system" {
+        pub fn BitBlt(
+            hdc: HDC,
+            x: c_int,
+            y: c_int,
+            cx: c_int,
+            cy: c_int,
+            hdcSrc: HDC,
+            x1: c_int,
+            y1: c_int,
+            rop: DWORD,
+        ) -> BOOL;
+        pub fn ExtTextOutW(
+            hdc: HDC,
+            x: c_int,
+            y: c_int,
+            options: UINT,
+            lprect: *const RECT,
+            lpString: LPCWSTR,
+            c: UINT,
+            lpDx: *const c_int,
+        ) -> BOOL;
+        pub fn SetBkColor(hdc: HDC, color: COLORREF) -> COLORREF;
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        pub fn GlobalAlloc(uFlags: UINT, dwBytes: usize) -> HANDLE;
+        pub fn GlobalLock(hMem: HANDLE) -> *mut c_void;
+        pub fn GlobalUnlock(hMem: HANDLE) -> BOOL;
+        pub fn GlobalFree(hMem: HANDLE) -> HANDLE;
+    }
 }
 
 #[cfg(windows)]

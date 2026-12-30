@@ -626,3 +626,26 @@ fn perf_measure_render_toon_chrome_1440x920() {
     );
     assert!(elapsed.as_millis() < 2000);
 }
+
+#[test]
+fn adversarial_bookmark_full_limit_never_reports_false_removal() {
+    use app::browser_window::bookmark_toggle_feedback;
+    use app::workspace::MAX_BOOKMARKS;
+
+    let mut ws = BrowserWorkspace::new(None, None).expect("workspace");
+    assert_eq!(bookmark_toggle_feedback(&mut ws), "Bookmark added");
+    assert!(ws.is_bookmarked_current());
+    assert_eq!(bookmark_toggle_feedback(&mut ws), "Bookmark removed");
+    assert!(!ws.is_bookmarked_current());
+
+    for i in 0..MAX_BOOKMARKS {
+        assert!(ws.add_bookmark(&format!("http://127.0.0.1:8080/bm/{i}"), "bm"));
+    }
+    assert!(!ws.is_bookmarked_current());
+    let msg = bookmark_toggle_feedback(&mut ws);
+    assert_eq!(
+        msg, "Bookmark not added (limit reached)",
+        "full bookmark list must not claim a removal that never happened"
+    );
+    assert!(!ws.is_bookmarked_current());
+}

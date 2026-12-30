@@ -324,6 +324,15 @@ WP-3.05 → WP-3.08 → WP-3.09 → WP-7.03 → WP-7.06 → (release_gate 放行
 >
 > **治理红线（不变）**：`G-P14-1`、`G-P14-2`、`G-P14-3`、`G-P14-4` 全部 `achieved=false`、`evidence_file=null`；`tests/results/test_registry.json` 中 **56 项计划测试保持 `未执行`**；`tests/results/verified_execution.json` 保持缺失（不创建），`release_gate` 保持 **`rc=4`（BLOCKED）**；所有 ADR/DEC 仍为 `DRAFT_PENDING_SIGNATURE` 且签名行空白；`LICENSE`（MIT）与 `Cargo.toml`（`MIT OR Apache-2.0`）差异保持待所有者决策。本节不修改母索引 `wbs_index.json` 中任何工作包状态。
 
+## 11.11 阶段状态追加（2026-12-30，P14 对抗式审核与调优）
+
+> 本节追加 P14 交付后的对抗式审核与调优结果，不改写 §11.10 历史实测记录，不新增或修改母 WBS 工作包 ID 与 `wbs_index.json` 状态。完整证据见 `evidence/execution_2026-12-30_p14_adversarial_review.md`；截图与日志见 `evidence/p14_adv_gui_loopback.png`、`evidence/p14_adv_gui_menu_open.png`、`evidence/p14_adv_gui_menu_closed_after_esc.png`、`evidence/p14_adv_gui_bookmark_toast.png` 与 `evidence/p14_adv_gui_smoke.log`。
+>
+> - **审核方式与合并**：分支 `wp-p14-adv-core`（合并 `86a9a08`）、`wp-p14-adv-ui`（合并 `13937eb`）、`wp-p14-adv-integration`（合并 `1219b5d`）均在独立 worktree 与独立 target 开发验证，逐个 `rebase dev`（`REBASE_RC=0`）后 `--no-ff` 合回 `dev` 并保留正式分支；4 个 SEC v1.11 锁定守卫测试文件未改动。
+> - **主要加固与调优**：HTTP 请求 CRLF 注入与响应裸 CR 控制字符拦截、DNS 后 loopback 复核、`file://` percent 解码 UNC/反斜杠/NUL 绕过拦截与文件有界读取；失败 `new_tab` 与 agent 导航 pins/find 同步、`agent_open_url` 历史、`about:search` 精确匹配与去跨 Space 搜索词串台、书签 URL 规范化；页内查找去除 O(N×M) 内层分配与 `next_back()` 线性尾查；`RectI`/高亮/标签槽位防溢出、菜单 `MenuSurface` 拦截穿透与中键守卫、跨焦点一致 Esc 分层、菜单键盘导航与禁用/分隔环绕、建议可见 7 行限制、查找 `EN_CHANGE` 同步、Alt 系统菜单蜂鸣屏蔽、失活清按下态、满书签诚实提示 `Bookmark not added (limit reached)`；新增 `viewport_rect_for_size` 消除每帧第二次全窗软件光栅（主会话 debug 实测每帧 chrome 光栅由约 `359.2ms` 降至约 `179.6ms`）。
+> - **主会话合并后独立实测（隔离 `CARGO_TARGET_DIR=F:/XINGTIAN_wt/targets/adv-final-verify`）**：`cargo fmt --all -- --check` rc=0、`cargo clippy --workspace --all-targets --offline -j 2 -- -D warnings` rc=0、`cargo test --workspace --all-targets --offline -j 2` rc=0，共 **65 个测试目标、2025 passed / 0 failed / 2 ignored**（含新增 3 个测试 target 共 114 项：核心 7、工作区 51、UI 56）；`bash tests/scripts/run_all.sh` rc=0；27 个离线校验器 **27/27 rc=0**，`--require-guards` 3/3 rc=0。红绿门禁扩展为 **98 项**（新增 #83..#98 在干净隔离 worktree 用门禁自身 `run_test_classified` 实测红 `rc=101 test_failed` → 恢复绿 `rc=0`），`tests/results/red_green_matrix.json` 达 **98/98 `passed=true`**（夹具级证据，非安全验收）。真机 Win32 GUI 回归（本地 HTTP 200、查找高亮、菜单+Omnibox 焦点 Esc、收藏 Toast/书签胶囊、标题栏关闭退出码 0）通过。
+> - **治理红线不变（公网保持关闭 / 公网默认关闭）**：`G-P14-1..4` 全部 `achieved=false` 且 `evidence_file=null`；56 项计划测试保持 `未执行`；`verified_execution.json` 不存在，`release_gate.py` 保持 **`rc=4`（BLOCKED）**；SEC v1.11 保持 `FIXTURE_COVERAGE_MAP_NOT_SECURITY_ACCEPTANCE`；所有 ADR/DEC 仍为 `DRAFT_PENDING_SIGNATURE` 未代签；`LICENSE` 与 `Cargo.toml` 许可差异未动；LoopbackOnly、无 HTTPS/TLS/JS/WebSocket、内存态非持久审计证据不变。
+
 ---
 
 ## 12. 维护规则

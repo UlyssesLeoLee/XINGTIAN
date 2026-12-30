@@ -1,0 +1,14 @@
+P14 adversarial-review real-machine Win32 GUI smoke log (main session, final merged build debug/aiweb-ego.exe)
+Honesty boundary: real-machine interaction check only; NOT Chromium compatibility, NOT security acceptance.
+
+Result: all_passed=True, exit code 0, HTTP hits=['/index.html']
+client_size=1424x881 initial_om='about:home' find_hidden_text=''
+after_open_loopback: om='http://127.0.0.1:62456/index.html' title='XINGTIAN Native Core Browser | Cartoon True 3D (aiweb-core) — AdvLocalPage' http_hits=['/index.html']
+shot1=(1440, 920)
+find_shot=(1440, 920)
+menu_esc_shot=(1440, 920) om_focused_text='http://127.0.0.1:62456/index.html'
+bookmark_shot=(1440, 920)
+final_client=1440x920 click_close_at=(1419, 17)
+process_exit_rc=0
+Additional Esc pair run: menu_open captured, SetFocus(Omnibox) + VK_ESCAPE to Omnibox -> menu closed cleanly (about:home), caption Close click exit_rc=0.
+Note: initial script failures (native EDIT Ctrl+A via WM_KEYDOWN without Ctrl key state, PrintWindow argtypes, stale client w) were harness issues fixed in harness; final run clean.

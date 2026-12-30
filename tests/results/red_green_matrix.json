@@ -1725,8 +1725,344 @@
         "red": 1,
         "green_restored": 1
       }
+    },
+    {
+      "defect": "P14-ADV-01 Outbound HTTP request line/Host CRLF header injection via public Url fields",
+      "guard_test": "http_request_target_crlf_injection_rejected_before_socket",
+      "test_target": "p14_adversarial_core_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-02 Bare CR control characters accepted inside HTTP response header lines and cookie jar",
+      "guard_test": "http_response_bare_cr_in_header_rejected_not_stored_in_cookies",
+      "test_target": "p14_adversarial_core_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-03 Percent-encoded leading double slash in file URL path bypasses UNC/authority check",
+      "guard_test": "file_percent_encoded_double_slash_unc_and_backslash_rejected",
+      "test_target": "p14_adversarial_core_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-04 HttpFetcher file scheme ignores non-empty remote Url.host on directly constructed Url",
+      "guard_test": "file_fetcher_direct_url_host_cannot_impersonate_remote_authority",
+      "test_target": "p14_adversarial_core_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-05 Failed new_tab target leaves previous tab pins attached to fresh active session",
+      "guard_test": "failed_new_tab_target_keeps_workspace_pins_consistent_with_session",
+      "test_target": "p14_adversarial_workspace_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-06 about:search prefix lookalike URLs wrongly intercepted as local search pages",
+      "guard_test": "about_search_and_remove_prefix_lookalikes_rejected_cleanly",
+      "test_target": "p14_adversarial_workspace_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-07 Bookmark URLs stored without canonicalization causing dedup/toggle mismatch",
+      "guard_test": "bookmark_urls_canonicalized_for_dedup_and_current_toggle",
+      "test_target": "p14_adversarial_workspace_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-08 RectI::right overflows i32 on extreme rect coordinates instead of saturating",
+      "guard_test": "adversarial_rect_i_extreme_coordinates_never_overflow",
+      "test_target": "p14_adversarial_ui_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-09 Find highlight local coordinates overflow i32 addition before viewport clipping",
+      "guard_test": "adversarial_find_highlight_extreme_floats_never_panic",
+      "test_target": "p14_adversarial_ui_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-10 Tab slot multiplication overflows i32 for very large tab counts",
+      "guard_test": "adversarial_huge_tab_and_space_counts_use_safe_slot_math",
+      "test_target": "p14_adversarial_ui_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-11 Context menu card surface missing hit blocker so non-item clicks fall through to tabs",
+      "guard_test": "adversarial_menu_card_surfaces_do_not_leak_underlying_hits",
+      "test_target": "p14_adversarial_ui_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-12 Main menu card surface missing hit blocker on header and separator areas",
+      "guard_test": "adversarial_menu_card_surfaces_do_not_leak_underlying_hits",
+      "test_target": "p14_adversarial_ui_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-13 Esc in Omnibox EDIT closes lower suggestion layer while higher context/main menu stays open",
+      "guard_test": "adversarial_esc_layer_priority_is_identical_across_focus_targets",
+      "test_target": "p14_adversarial_ui_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-14 Suggestion Up/Down keyboard selection cycles past 7 rendered rows into invisible items",
+      "guard_test": "adversarial_suggestion_keyboard_selection_stays_on_visible_rows",
+      "test_target": "p14_adversarial_ui_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-15 Middle click guard inverted for menu_open allows closing tabs underneath open menus",
+      "guard_test": "adversarial_menu_enabled_navigation_and_middle_click_guard",
+      "test_target": "p14_adversarial_ui_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-ADV-16 bookmark toggle toast reports removed when add fails at bookmark limit",
+      "guard_test": "adversarial_bookmark_full_limit_never_reports_false_removal",
+      "test_target": "p14_adversarial_ui_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
     }
   ],
   "all_passed": true,
-  "note": "fixture-level only; not browser/sandbox/security evidence; #73 initially mutated the kind!=Link guard which is non-observable because non-link regions have href=None (red_mutant_rc=0); corrected #73 to skip url.resolve against current URL and re-measured green->red->green in isolated worktree F:/XINGTIAN_wt/mutation on branch wp-redgreen-audit (HEAD source identical to final HEAD browser.rs), the other 81 entries are from the full 82-mutation gate run"
+  "note": "fixture-level only; not browser/sandbox/security evidence; #73 initially mutated the kind!=Link guard which is non-observable because non-link regions have href=None (red_mutant_rc=0); corrected #73 to skip url.resolve against current URL and re-measured green->red->green in isolated worktree; mutations 83..98 (P14 adversarial review fixes) were measured with the gate's own run_test_classified in a clean isolated worktree F:/XINGTIAN_wt/mutation at merged dev HEAD 86a9a08 (CARGO_TARGET_DIR F:/XINGTIAN_wt/targets/mutation-adv), while entries 1..82 retain their prior real measurements"
 }

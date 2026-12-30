@@ -6,7 +6,7 @@ guarding regression (expect FAIL = red), restore the fix (expect PASS = green),
 and record a red/green matrix. This proves each regression actually catches the
 defect instead of passing vacuously.
 
-The gate covers 82 mutations. Unlike the original 8 (all guarding
+The gate covers 98 mutations. Unlike the original 8 (all guarding
 `adversarial_regressions`), each entry may name its own regression test binary
 via the optional `"target"` key (e.g. the P2 fixture regressions
 `clock_lease_regressions`, `effect_journal_regressions`,
@@ -63,7 +63,7 @@ guard the P14 Chrome-like browsing basics and unified toon chrome:
 zoom font-size scaling, #76 background-tab switch-back in open_in_new_tab,
 #77 bookmark toggle removal, #78 omnibox LocalSearch routing, #79
 about:clear-history interception, #80 toon Back button enabled state, #81
-main-menu disabled-item guard and #82 CopyLinkUrl output buffer fill.
+main-menu disabled-item guard and #82 CopyLinkUrl output buffer fill. The P14 adversarial-review additions (mutations 83..98) guard the HTTP CRLF/bare-CR header injection and file UNC percent-decode fixes, workspace pins/find/about-search/bookmark canonicalization fixes, extreme RectI/float/tab-count overflow guards, menu card surface click-through and middle-click guards, focus-independent Esc layering, visible suggestion selection bound, and honest bookmark-limit toggle toast.
 
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
@@ -1270,6 +1270,150 @@ MUTATIONS = [
         "fixed": "                *copied_link_out = Some(url.clone());",
         "mutant": "                *copied_link_out = None;",
     },
+    {
+        "defect": "P14-ADV-01 Outbound HTTP request line/Host CRLF header injection via public Url fields",
+        "file": "crates/aiweb-core/src/http_client.rs",
+        "test": "http_request_target_crlf_injection_rejected_before_socket",
+        "target": "p14_adversarial_core_regressions",
+        "package": "aiweb-core",
+        "fixed": "        if request_target_has_unsafe_chars(url) {",
+        "mutant": "        if request_target_has_unsafe_chars(url) && url.path.is_empty() {"
+    },
+    {
+        "defect": "P14-ADV-02 Bare CR control characters accepted inside HTTP response header lines and cookie jar",
+        "file": "crates/aiweb-core/src/http_client.rs",
+        "test": "http_response_bare_cr_in_header_rejected_not_stored_in_cookies",
+        "target": "p14_adversarial_core_regressions",
+        "package": "aiweb-core",
+        "fixed": "            if text.chars().any(|c| c.is_control() && c != '\\t') {",
+        "mutant": "            if text.chars().any(|c| c.is_control() && c != '\\t' && c != '\\r') {"
+    },
+    {
+        "defect": "P14-ADV-03 Percent-encoded leading double slash in file URL path bypasses UNC/authority check",
+        "file": "crates/aiweb-core/src/http_client.rs",
+        "test": "file_percent_encoded_double_slash_unc_and_backslash_rejected",
+        "target": "p14_adversarial_core_regressions",
+        "package": "aiweb-core",
+        "fixed": "        if decoded.starts_with(\"//\")",
+        "mutant": "        if decoded.starts_with(\"//never-p14-unc\")"
+    },
+    {
+        "defect": "P14-ADV-04 HttpFetcher file scheme ignores non-empty remote Url.host on directly constructed Url",
+        "file": "crates/aiweb-core/src/http_client.rs",
+        "test": "file_fetcher_direct_url_host_cannot_impersonate_remote_authority",
+        "target": "p14_adversarial_core_regressions",
+        "package": "aiweb-core",
+        "fixed": "        if !url.host.is_empty() && !url.host.eq_ignore_ascii_case(\"localhost\") {",
+        "mutant": "        if url.host.is_empty() && !url.host.eq_ignore_ascii_case(\"localhost\") {"
+    },
+    {
+        "defect": "P14-ADV-05 Failed new_tab target leaves previous tab pins attached to fresh active session",
+        "file": "apps/aiweb-ego/src/workspace.rs",
+        "test": "failed_new_tab_target_keeps_workspace_pins_consistent_with_session",
+        "target": "p14_adversarial_workspace_regressions",
+        "package": "aiweb-ego",
+        "fixed": "            if let Err(err) = self.open_target(url) {",
+        "mutant": "            if let Err(err) = self.open_target(url) { return Err(err);"
+    },
+    {
+        "defect": "P14-ADV-06 about:search prefix lookalike URLs wrongly intercepted as local search pages",
+        "file": "apps/aiweb-ego/src/workspace.rs",
+        "test": "about_search_and_remove_prefix_lookalikes_rejected_cleanly",
+        "target": "p14_adversarial_workspace_regressions",
+        "package": "aiweb-ego",
+        "fixed": "        if is_about_search_target(trimmed) {",
+        "mutant": "        if lower.starts_with(\"about:search\") {"
+    },
+    {
+        "defect": "P14-ADV-07 Bookmark URLs stored without canonicalization causing dedup/toggle mismatch",
+        "file": "apps/aiweb-ego/src/workspace.rs",
+        "test": "bookmark_urls_canonicalized_for_dedup_and_current_toggle",
+        "target": "p14_adversarial_workspace_regressions",
+        "package": "aiweb-ego",
+        "fixed": "        let canonical = canonical_bookmark_url(trimmed);",
+        "mutant": "        let canonical = trimmed.to_string();"
+    },
+    {
+        "defect": "P14-ADV-08 RectI::right overflows i32 on extreme rect coordinates instead of saturating",
+        "file": "apps/aiweb-ego/src/toon_chrome.rs",
+        "test": "adversarial_rect_i_extreme_coordinates_never_overflow",
+        "target": "p14_adversarial_ui_regressions",
+        "package": "aiweb-ego",
+        "fixed": "        self.x.saturating_add(self.w)",
+        "mutant": "        self.x + self.w"
+    },
+    {
+        "defect": "P14-ADV-09 Find highlight local coordinates overflow i32 addition before viewport clipping",
+        "file": "apps/aiweb-ego/src/toon_chrome.rs",
+        "test": "adversarial_find_highlight_extreme_floats_never_panic",
+        "target": "p14_adversarial_ui_regressions",
+        "package": "aiweb-ego",
+        "fixed": "            let x0 = (vx0 + lx).max(vx0).min(vx1);",
+        "mutant": "            let x0 = f64::from(vp.x + hx.round() as i32);"
+    },
+    {
+        "defect": "P14-ADV-10 Tab slot multiplication overflows i32 for very large tab counts",
+        "file": "apps/aiweb-ego/src/toon_chrome.rs",
+        "test": "adversarial_huge_tab_and_space_counts_use_safe_slot_math",
+        "target": "p14_adversarial_ui_regressions",
+        "package": "aiweb-ego",
+        "fixed": "            inner_x.saturating_add((i64::from(tabs_zone_w) * i as i64 / n_tabs as i64) as i32)",
+        "mutant": "            inner_x + tabs_zone_w * i as i32"
+    },
+    {
+        "defect": "P14-ADV-11 Context menu card surface missing hit blocker so non-item clicks fall through to tabs",
+        "file": "apps/aiweb-ego/src/toon_chrome.rs",
+        "test": "adversarial_menu_card_surfaces_do_not_leak_underlying_hits",
+        "target": "p14_adversarial_ui_regressions",
+        "package": "aiweb-ego",
+        "fixed": "        add_hot(&mut t_context, card, ChromeAction::MenuSurface, true, win);",
+        "mutant": "        let _ = card;"
+    },
+    {
+        "defect": "P14-ADV-12 Main menu card surface missing hit blocker on header and separator areas",
+        "file": "apps/aiweb-ego/src/toon_chrome.rs",
+        "test": "adversarial_menu_card_surfaces_do_not_leak_underlying_hits",
+        "target": "p14_adversarial_ui_regressions",
+        "package": "aiweb-ego",
+        "fixed": "    add_hot(hot, card, ChromeAction::MenuSurface, true, win);",
+        "mutant": "    let _ = card;"
+    },
+    {
+        "defect": "P14-ADV-13 Esc in Omnibox EDIT closes lower suggestion layer while higher context/main menu stays open",
+        "file": "apps/aiweb-ego/src/browser_window.rs",
+        "test": "adversarial_esc_layer_priority_is_identical_across_focus_targets",
+        "target": "p14_adversarial_ui_regressions",
+        "package": "aiweb-ego",
+        "fixed": "pub fn esc_layer_for_focus(_kind: FocusKind, s: EscLayerState) -> EscLayer {\n    // 无论键盘焦点在主窗口、Omnibox EDIT 还是查找 EDIT，Esc 都关闭同一最上层浮层。\n    top_esc_layer(s)\n}",
+        "mutant": "pub fn esc_layer_for_focus(kind: FocusKind, s: EscLayerState) -> EscLayer {\n    match kind {\n        FocusKind::Omnibox if s.suggestions_or_omnibox => EscLayer::Suggestions,\n        _ => top_esc_layer(s),\n    }\n}"
+    },
+    {
+        "defect": "P14-ADV-14 Suggestion Up/Down keyboard selection cycles past 7 rendered rows into invisible items",
+        "file": "apps/aiweb-ego/src/browser_window.rs",
+        "test": "adversarial_suggestion_keyboard_selection_stays_on_visible_rows",
+        "target": "p14_adversarial_ui_regressions",
+        "package": "aiweb-ego",
+        "fixed": "    let n = total.min(OMNIBOX_VISIBLE_SUGGESTIONS);",
+        "mutant": "    let n = total;"
+    },
+    {
+        "defect": "P14-ADV-15 Middle click guard inverted for menu_open allows closing tabs underneath open menus",
+        "file": "apps/aiweb-ego/src/browser_window.rs",
+        "test": "adversarial_menu_enabled_navigation_and_middle_click_guard",
+        "target": "p14_adversarial_ui_regressions",
+        "package": "aiweb-ego",
+        "fixed": "pub fn middle_click_close_tab_target(\n    menu_open: bool,\n    action: Option<&ChromeAction>,\n) -> Option<usize> {\n    if menu_open {",
+        "mutant": "pub fn middle_click_close_tab_target(\n    menu_open: bool,\n    action: Option<&ChromeAction>,\n) -> Option<usize> {\n    if !menu_open {"
+    },
+    {
+        "defect": "P14-ADV-16 bookmark toggle toast reports removed when add fails at bookmark limit",
+        "file": "apps/aiweb-ego/src/browser_window.rs",
+        "test": "adversarial_bookmark_full_limit_never_reports_false_removal",
+        "target": "p14_adversarial_ui_regressions",
+        "package": "aiweb-ego",
+        "fixed": "    if was_bookmarked {\n        \"Bookmark removed\"\n    } else if workspace.is_bookmarked_current() {\n        \"Bookmark added\"\n    } else {\n        \"Bookmark not added (limit reached)\"\n    }",
+        "mutant": "    let added = workspace.toggle_bookmark_current();\n    if added { \"Bookmark added\" } else { \"Bookmark removed\" }"
+    }
 ]
 
 

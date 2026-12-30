@@ -50,7 +50,7 @@ monotonicity, handoff/take-over generation advancement, and rejection of agent
 writes under user control; #59 and #60 guard `aiweb-console`'s `ui.rs` unit
 tests (`ui::tests::red_p12_02_*`, `"bin": true`) for the WebGL closed-hull
 outline depth bias and API-derived Ego state replacing hardcoded epoch.
-P13 additions (mutations 61..68) guard the native aiweb-core URL/egress/HTML/
+P13 additions (mutations 61..72) guard the native aiweb-core URL/egress/HTML/
 CSS/layout/browser-session kernel with `"package": "aiweb-core"` and the
 `url_http_regressions`, `html_css_regressions` and
 `browser_kernel_regressions` integration targets: #61 relative dot-dot path
@@ -1122,6 +1122,46 @@ MUTATIONS = [
                 .agent_step(epoch, "navigate")
                 .map_err(|e| engine_error_code(&e).to_string())?;
         }""",
+    },
+    {
+        "defect": "P13-05 workspace pin generation staleness check removed",
+        "file": "apps/aiweb-ego/src/workspace.rs",
+        "test": "red_p13_ego_3d_snapshot_pins_come_from_live_dom_and_activate_links",
+        "target": "ego_browser_3d_regressions",
+        "package": "aiweb-ego",
+        "fixed": "        if self.pins_generation != self.active_session().generation() {",
+        "mutant": "        if false {",
+    },
+    {
+        "defect": "P13-05 3D page quad click UV mapping removed",
+        "file": "apps/aiweb-ego/src/scene3d.rs",
+        "test": "red_p13_ego_3d_viewport_maps_click_to_page_hit_test_and_navigation",
+        "target": "ego_browser_3d_regressions",
+        "package": "aiweb-ego",
+        "fixed": "    map_quad_point((x, y), overlay.page_quad_screen).map(|(u, v)| SceneClickTarget::PageUv(u, v))",
+        "mutant": "    None",
+    },
+    {
+        "defect": "P13-05 3D Back dock action replaced with Home navigation",
+        "file": "apps/aiweb-ego/src/browser_window.rs",
+        "test": "red_p13_ego_control_actions_nav_back_forward_reload_url_and_policy",
+        "target": "ego_browser_3d_regressions",
+        "package": "aiweb-ego",
+        "fixed": """            DockAction::Back => {
+                let _ = workspace.go_back();
+            }""",
+        "mutant": """            DockAction::Back => {
+                let _ = workspace.go_home();
+            }""",
+    },
+    {
+        "defect": "P13-05 workspace agent_open_url bypasses handoff epoch fencing",
+        "file": "apps/aiweb-ego/src/workspace.rs",
+        "test": "red_p13_ego_user_control_state_blocks_agent_actions_in_3d_console",
+        "target": "ego_browser_3d_regressions",
+        "package": "aiweb-ego",
+        "fixed": "        match self.active_session_mut().agent_navigate(epoch, url) {",
+        "mutant": "        match self.open_target(url) {",
     },
 ]
 

@@ -1,0 +1,34 @@
+[05:17:19] Local loopback HTTP fixture server listening on 127.0.0.1:49735 serving F:\XINGTIAN\tests\fixtures\browser_site
+[05:17:21] hwnd=2757434 pid=45464 app_tid=54816 attached=True
+[05:17:21] Client size 1440x920, initial title='XINGTIAN Native Core Browser | Cartoon True 3D (aiweb-core) — XINGTIAN 3D Browser — Native Core Home'
+[05:17:21] Child HWND enumeration (2): [{"hwnd": 4920060, "class": "Edit", "id": 4101, "visible": true, "rect_screen": [219, 239, 954, 24]}, {"hwnd": 2626446, "class": "Edit", "id": 4102, "visible": false, "rect_screen": [0, 156, 10, 20]}]
+[05:17:21] PASS | only_two_borderless_EDIT_children_no_native_gray_controls | count=2 classes=['Edit'] ids=[4101, 4102]
+[05:17:21] PASS | find_edit_initially_hidden | find visible=0
+[05:17:22] Initial omnibox URL='about:home' shot1=printwindow2 bytes=42663
+[05:17:22] PASS | initial_about_home_loaded | initial_url='about:home'
+[05:17:28] PASS | omnibox_navigates_loopback_http_200 | omnibox='http://127.0.0.1:49735/index.html' server_200=True title='XINGTIAN Native Core Browser | Cartoon True 3D (aiweb-core) — XINGTIAN Native Browser Home'
+[05:17:28] Clicked cartoon star_btn to bookmark index.html
+[05:17:34] PASS | omnibox_navigates_guide_html | omnibox='http://127.0.0.1:49735/guide.html'
+[05:17:35] PASS | cartoon_back_button_navigates_back | after Back omnibox='http://127.0.0.1:49735/index.html'
+[05:17:35] PASS | cartoon_forward_button_navigates_forward | after Forward omnibox='http://127.0.0.1:49735/guide.html'
+[05:17:36] After clicking '+' new tab omnibox='about:newtab'
+[05:17:37] PASS | cartoon_plus_new_tab_and_tab0_switch | newtab_om='about:newtab' back_to_tab0_om='http://127.0.0.1:49735/guide.html'
+[05:17:40] Shot2 omnibox suggestions text='guide' bytes=44621
+[05:17:43] PASS | find_bar_opens_and_accepts_live_query | find_visible=True find_text='guide'
+[05:17:45] Shot3 find+bookmark captured bytes=43166 find_text='支持'
+[05:17:46] PASS | esc_closes_find_bar | find_visible_after_esc=0
+[05:17:51] PASS | bookmark_context_menu_remove_and_about_bookmarks | omnibox='about:bookmarks' title='XINGTIAN Native Core Browser | Cartoon True 3D (aiweb-core) — Bookmarks — XINGTIAN Browser'
+[05:17:53] PASS | ctrl_h_opens_about_history_tab | after Ctrl+H omnibox='about:history'
+[05:17:54] Shot4 main menu over about:history captured bytes=41331
+[05:17:54] PASS | main_menu_bookmarks_row_executes_opens_about_bookmarks | after clicking main menu Bookmarks row omnibox='about:bookmarks'
+[05:17:57] PASS | graceful_window_close_exit_code_0 | exit_code=0
+
+SUMMARY all_passed=True passed=14/14
+HTTP server observed 200 responses for paths: ['/guide.html', '/index.html']
+
+--- Supplementary network boundary GUI checks ---
+Note: on ws.open_omnibox Err, submit_omnibox intentionally leaves typed text in omnibox, sets toast and last_error; refusal is proven by unchanged page/window title and error toast/status bar.
+public_http_input='http://example.com/' -> after Enter window title stayed '... — XINGTIAN 3D Browser — Native Core Home' (page stayed about:home, no public socket connected); refused pre-socket by LoopbackOnly: status bar showed 'err: egress_blocked_public_internet_disabled: example.com' and toast showed 'egress_blocked_public_internet_disabled' (visually verified).
+https_input='https://127.0.0.1/' -> window title stayed '... — Native Core Home' (about:home unchanged), mint toast card displayed 'Open failed: https_tls_unsupported_pure_std' and bottom-left status bar displayed 'err: https_tls_unsupported_pure_std' (visually verified in temp capture).
+keyword_input='rust native kernel' -> omnibox_after='about:search?q=rust%20native%20kernel' (is_about_search=True), local generated search page.
+boundary smoke close exit_code=0

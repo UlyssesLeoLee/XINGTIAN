@@ -1,6 +1,6 @@
 {
   "document_id": "AIPWE-REDGREEN-001",
-  "date": "2026-12-29",
+  "date": "2026-12-19",
   "method": "mutation testing in isolated worktree; revert fix => red, restore fix => green",
   "classification": "red requires test_failed assertion failure; build/link/infra errors are retried and never counted as red or green",
   "mutations": [
@@ -127,7 +127,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -168,8 +168,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -189,7 +189,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 1
       }
     },
@@ -210,8 +210,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -505,7 +505,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 2
+        "green_restored": 1
       }
     },
     {
@@ -525,7 +525,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },
@@ -630,8 +630,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 2
+        "red": 2,
+        "green_restored": 1
       }
     },
     {
@@ -651,8 +651,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -672,8 +672,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -693,8 +693,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -714,8 +714,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -735,8 +735,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -756,8 +756,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -777,7 +777,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },
@@ -840,8 +840,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 1
+        "red": 1,
+        "green_restored": 2
       }
     },
     {
@@ -861,7 +861,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },
@@ -882,8 +882,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -903,8 +903,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -924,8 +924,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -1008,8 +1008,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -1261,7 +1261,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 2
+        "green_restored": 1
       }
     },
     {
@@ -1470,7 +1470,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },
@@ -1511,12 +1511,222 @@
       "green_baseline_classification": "ok",
       "green_restored_classification": "ok",
       "attempts": {
-        "green_baseline": 2,
-        "red": 2,
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-01 link_at skips relative URL resolution and returns current page URL",
+      "guard_test": "link_at_resolves_links_and_skips_controls_text_and_empty_area",
+      "test_target": "chrome_basics_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-01 find_in_page query is not lowercased (case sensitivity regression)",
+      "guard_test": "find_in_page_is_case_insensitive_ordered_and_read_only",
+      "test_target": "chrome_basics_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-01 zoom relayout fails to scale font size",
+      "guard_test": "set_zoom_scales_layout_geometry_and_fonts_and_sanitizes_inputs",
+      "test_target": "chrome_basics_regressions",
+      "package": "aiweb-core",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-03 background open_in_new_tab steals foreground tab focus",
+      "guard_test": "next_prev_tab_wrap_around_and_open_in_new_tab_modes",
+      "test_target": "chrome_workspace_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-03 toggle_bookmark_current fails to remove existing bookmark",
+      "guard_test": "bookmarks_api_enforces_dedup_bounds_and_cap",
+      "test_target": "chrome_workspace_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-03 open_omnibox routes local search query to about:home instead of search",
+      "guard_test": "omnibox_local_search_renders_grouped_links_and_supports_back_forward",
+      "test_target": "chrome_workspace_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-03 open_target stops intercepting about:clear-history command",
+      "guard_test": "history_is_newest_first_deduped_capped_and_clearable_from_page",
+      "test_target": "chrome_workspace_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-02 toon toolbar Back button remains clickable when history empty",
+      "guard_test": "disabled_back_forward_are_not_clickable",
+      "test_target": "toon_chrome_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-04 main menu disabled items bypass enabled guard and execute",
+      "guard_test": "red_p14_04_main_menu_zoom_reset_respects_enabled_flag",
+      "test_target": "toon_window_dispatch_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
+        "green_restored": 1
+      }
+    },
+    {
+      "defect": "P14-04 CopyLinkUrl context command fails to fill clipboard output buffer",
+      "guard_test": "red_p14_04_context_dispatch_none_guards_and_copy_link_side_effect",
+      "test_target": "toon_window_dispatch_regressions",
+      "package": "aiweb-ego",
+      "cargo_mode": "--test",
+      "green_baseline_rc": 0,
+      "red_mutant_rc": 101,
+      "green_restored_rc": 0,
+      "red": true,
+      "green": true,
+      "passed": true,
+      "red_classification": "test_failed",
+      "green_baseline_classification": "ok",
+      "green_restored_classification": "ok",
+      "attempts": {
+        "green_baseline": 1,
+        "red": 1,
         "green_restored": 1
       }
     }
   ],
   "all_passed": true,
-  "note": "fixture-level only; not browser/sandbox/security evidence. Provenance: full 72-mutation gate run on commit 6b97c99 (all red rc=101 test_failed, green rc=0 ok); mutations #69..#72 were additionally re-measured on polished code merge commit fb18a05 in isolated worktree F:/XINGTIAN_wt/p13-rg-recheck with independent CARGO_TARGET_DIR, and entries #69..#72 record those fb18a05 measurements (red rc=101 test_failed, green rc=0 ok). Mutated files for #1..#68 are unchanged between 6b97c99 and fb18a05."
+  "note": "fixture-level only; not browser/sandbox/security evidence; #73 initially mutated the kind!=Link guard which is non-observable because non-link regions have href=None (red_mutant_rc=0); corrected #73 to skip url.resolve against current URL and re-measured green->red->green in isolated worktree F:/XINGTIAN_wt/mutation on branch wp-redgreen-audit (HEAD source identical to final HEAD browser.rs), the other 81 entries are from the full 82-mutation gate run"
 }

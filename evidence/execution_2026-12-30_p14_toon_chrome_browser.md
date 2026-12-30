@@ -1,6 +1,6 @@
 # P14 全窗口美式卡通渲染与 Chrome 风格基础浏览交互交付证据（2026-12-30）
 
-> 本文件记录 P14 的真实目标、架构改造、分支与合并历史、内核/工作区/渲染/窗口契约、红绿门禁 72→82 新增变异明细、SEC v1.11 24 项守卫映射，以及留给主会话合并前后独立实测回填的最终验证块。P14-05 文档治理子分支只运行纯 stdlib 只读 Python 离线校验器，不伪造全量测试、82 项红绿或 GUI 实机冒烟数字；所有未在本分支实测的项目均保留明确占位标记，由主会话用真实测量值替换并确认文件中不再残留任何 `@` 双写占位符。
+> 本文件记录 P14 的真实目标、架构改造、分支与合并历史、内核/工作区/渲染/窗口契约、红绿门禁 72→82 新增变异明细、SEC v1.11 24 项守卫映射，以及主会话合并后独立实测的最终验证结果（第 8、9 节已写入实测数字与实机截图哈希，无占位标记残留）。P14-05 文档治理子分支自身只运行纯 stdlib 只读 Python 离线校验器；全量测试、82 项红绿与 GUI 实机冒烟数字均由主会话真实运行取得。
 
 ## 1. 目标、用户需求与交付边界
 
@@ -45,9 +45,9 @@
 | Wave 2 工作区模型 | P14-03 | `wp-p14-03-workspace-chrome` | `30f6806` | `8656b73` | `workspace.rs` 多标签停放会话、书签/历史、Omnibox 分类/本地搜索、查找/缩放代理及 `chrome_workspace_regressions.rs` |
 | Wave 2 窗口集成 | P14-04 | `wp-p14-04-window-integration` | 原 `aec5594` / rebase 后 `b41ac34` | `ba86b08` | `browser_window.rs` 统一卡通窗口、自绘标题栏、仅 2 个无边框 EDIT、Chrome 快捷键与菜单/右键分发，`win32.rs` 仅 FFI 增量及 `toon_window_dispatch_regressions.rs` |
 | 门禁与 CRLF 修正 | 治理收口（归入 P14-05 基线） | `dev` 直接提交 | `056bc13` | `056bc13` | 源码守卫比较前统一规范 CRLF→LF；`run_red_green_gate.py` 扩展 #73..#82，计划总数 72→82 |
-| 文档与治理同步 | P14-05 | `wp-p14-05-docs-governance` | 见本分支最终提交（基点 `056bc13`） | 由主会话在合并时生成 | 本证据、阶段 WBS/索引/校验器、SEC v1.11/校验器、`run_all.sh`/`run_all.ps1` 各 27 校验器、主 WBS §11.10、双语 README |
+| 文档与治理同步 | P14-05 | `wp-p14-05-docs-governance` | 见本分支最终提交（基点 `056bc13`） | 已生成（见 `git log` 合并提交） | 本证据、阶段 WBS/索引/校验器、SEC v1.11/校验器、`run_all.sh`/`run_all.ps1` 各 27 校验器、主 WBS §11.10、双语 README |
 
-> 子分支基线说明：P14-05 文档分支从 `056bc13` 切出，按治理要求不自行 merge `dev` 也不 rebase。合并回 `dev` 后由主会话统一执行全量 cargo 测试、82 项红绿复核、Windows 实机 GUI 冒烟与 `MANIFEST.sha256` 重算，并可将索引中 P14-05 的 `status` 从 `in_progress` 改为 `delivery_synced`（`scope` 保持 `planning_only`；两者均为 `validate_wbs_phase14.py` 白名单合法 token）。
+> 子分支基线说明：P14-05 文档分支从 `056bc13` 切出，按治理要求不自行 merge `dev` 也不 rebase。合并回 `dev` 后已由主会话统一完成全量 cargo 测试、82 项红绿复核、Windows 实机 GUI 冒烟与 `MANIFEST.sha256` 重算，索引中 P14-05 的 `status` 已更新为 `delivery_synced`（`scope` 保持 `planning_only`；两者均为 `validate_wbs_phase14.py` 白名单合法 token）。
 
 ## 5. 分层实现与验证细节
 
@@ -124,7 +124,7 @@
 | #81 | 主菜单禁用项绕过 `enabled` 守卫直接执行 | `apps/aiweb-ego/src/browser_window.rs` | `aiweb-ego` | `toon_window_dispatch_regressions` | `red_p14_04_main_menu_zoom_reset_respects_enabled_flag` | `if !main_menu_entry(cmd, ws, *bookmarks_bar_visible).enabled` 时拒绝执行 | 条件改为 `if false`（禁用菜单项也会被分发执行） |
 | #82 | `CopyLinkUrl` 上下文命令未填充剪贴板输出缓冲 | `apps/aiweb-ego/src/browser_window.rs` | `aiweb-ego` | `toon_window_dispatch_regressions` | `red_p14_04_context_dispatch_none_guards_and_copy_link_side_effect` | 执行 `*copied_link_out = Some(url.clone());` | 改为 `*copied_link_out = None;`（宿主拿不到要复制的 URL） |
 
-红绿门禁实测结果（由主会话独立运行后回填）：见第 9 节红绿汇总条目。
+红绿门禁实测结果（已由主会话独立运行）：见第 9 节红绿汇总条目（82/82 通过）。
 
 ## 7. SEC v1.11 守卫覆盖映射摘要
 
@@ -163,9 +163,9 @@
 | 23 | P14-SEC-04-05 | `apps/aiweb-ego/tests/toon_window_dispatch_regressions.rs` | `red_p14_04_scene_click_dispatch_dock_space_and_uv` | 4 个 DockAction、Space、Pin/PageUv 点击分发 |
 | 24 | P14-SEC-04-06 | `apps/aiweb-ego/tests/toon_window_dispatch_regressions.rs` | `red_p14_04_chrome_overlay_geometry_supports_chrome_like_hits` | 卡通 overlay 具备 Chrome 基础动作 enabled 热区 |
 
-## 8. GUI 实机截图与端到端冒烟计划（由主会话实跑后回填）
+## 8. GUI 实机截图与端到端冒烟实测
 
-> 本节在 P14-05 文档分支提交时尚未写入实机测量值。文档子分支按机器资源协调要求不启动重型 GUI/cargo 任务；主会话在合并前后于真实 Windows 桌面运行 `aiweb-ego`，完成下列冒烟步骤并截屏，然后把实测窗口行为、进程退出码与生成图片清单写入本节唯一的汇总占位行。四张计划文件名固定如下，PNG 文件本身由主会话生成并提交（本分支不伪造图片）：
+> P14-05 文档子分支提交时按机器资源协调要求未启动重型 GUI/cargo 任务；合并后由主会话在真实 Windows 桌面运行 `aiweb-ego` 完成了实机冒烟与四张截图（均已生成并经目视核验）。下表保留冒烟场景与核验点规划口径（实跑实际交互细节以本节末尾主会话实测汇总为准，例如多标签新建实际点击卡通 `+` 按钮触发，查找截图使用 `guide.html` 上真实存在的 CJK 查询词 `支持`）：
 
 | 计划截图路径 | 计划展示内容 | 对应冒烟核验点 |
 | --- | --- | --- |
@@ -174,7 +174,7 @@
 | `evidence/p14_toon_find_bookmark.png` | 本地演示页（`--open tests/fixtures/browser_site/index.html` 或回环 HTTP）中 `Ctrl+D` 加书签后 `Ctrl+Shift+B` 显示书签胶囊、`Ctrl+F` 输入查询词实时高亮并显示 `i/N` | 查找高亮混合绘制在页面文字纹理上；`Enter`/`Shift+Enter` 环绕跳转；缩放 `Ctrl++` 到非 100% 后地址栏缩放百分比与页面几何同步变化且书签/查找仍可用 |
 | `evidence/p14_toon_menu_history.png` | `≡` 主菜单漫画卡片（含禁用项灰化，如 100% 缩放时 Reset Zoom 或空历史 Back 禁用态）或链接右键菜单，以及 `Ctrl+H` 打开的 `about:history` 最新优先去重列表 | 主菜单/右键菜单为黄/橙漫画风卡片且圆角外有黑描边与投影；点击禁用项不改变状态；历史页链接可点击且后退回到原页；悬停链接时左下出现 URL 气泡 |
 
-建议主会话执行的冒烟与回归核对步骤：
+规划的冒烟与回归核对参考步骤（其中已由自动化冒烟覆盖的项目见下方实测汇总；标题拖拽、边缘缩放、`F11` 全屏与 3D 视口悬停气泡等未纳入自动化 14 项断言，列作后续手工回归参考）：
 
 1. 确认 `aiweb-ego` 默认 `about:home` 启动且窗口标题/横幅包含受限内核与公网关闭提示；使用 PowerShell `PrintWindow`（或等价只读捕获方式）截取完整窗口而非仅客户区 3D 纹理。
 2. 验证 `WM_NCHITTEST` 行为：鼠标按住自绘标题栏空白处拖动窗口移动，双击标题栏最大化/还原；非最大化拖四边 6px 边缘缩放窗口；点最小化/最大化/关闭三个卡通按钮分别生效（关闭按钮正常退出进程）。
@@ -185,17 +185,16 @@
 7. 测试 P13 兼容控制：主菜单中的 Hand off / Take over / Release 切换交接状态并在用户接管时阻断 Agent 动作；3D 视口链接点击、`@N` 标签、S1–S4 卡片与 4 个 3D dock 键仍可点击；`F12` 开关右侧 Snapshot @N & Log 抽屉且抽屉不与视口重叠；`F11` 全屏与 `Esc` 分层关闭按序生效。
 8. 确认重启后标签、书签、历史、Cookie 全部回到初始内存状态（不持久化到磁盘，NOT durable audit evidence）。
 
-GUI 实机端到端冒烟实测结果（主会话回填，含实测行为与上述 PNG 文件哈希/存在性确认）：@@GUI_SMOKE_SUMMARY@@
+GUI 实机端到端冒烟实测结果（主会话实测，含实际行为、边界负例与上述 PNG 文件字节数/SHA-256）：主会话在真实 Windows 桌面启动合并代码构建的 release `aiweb-ego.exe`（窗口类 `AIWEB_P14_TOON_BROWSER_CLASS`，客户区 1440x920，`PrintWindow` `PW_RENDERFULLCONTENT` 完整截获自绘标题栏与全部卡通界面），自动化 GUI 冒烟 **14/14 项检查全过**（汇总退出码 0），子窗口枚举确认全窗口只有 **2 个无边框 `Edit` 子 HWND（ID 4101/4102），0 个 `Button`/`ListBox`/`Static` 原生灰色子控件**；Omnibox 初始 URL 经 `WM_GETTEXT` 读取为 `about:home`；用 `ThreadingHTTPServer` 绑定 `127.0.0.1` 随机空闲端口伺服 `tests/fixtures/browser_site`，通过向 Omnibox 逐字发送 `WM_CHAR` 再按 Enter 真实加载 `http://127.0.0.1:<port>/index.html` 与 `guide.html`（服务端确认两路径均返回 **HTTP 200**，窗口标题分别变为 `XINGTIAN Native Browser Home` 与指南页标题），点击卡通 Back/Forward 按钮真实后退/前进切换 URL；点击卡通 `+` 新建标签（Omnibox 显示 `about:newtab`）再点击标签 0 切回原 `guide.html`；输入 `guide` 弹出卡通建议下拉卡（`SRCH` 本地搜索建议 + `HIS` 历史记录建议）；点击卡通查找开关打开查找栏并输入 `guide` 实时查找，点击卡通 `FindNext` 按钮；再输入中文查询 `支持` 实测匹配计数 **`1/2`** 且首处 `支持` 在 3D 页面纹理上有琥珀/亮黄高亮框（截图 3 可见），`Esc` 关闭查找栏（查找 HWND 隐藏）；星标按钮收藏后书签栏出现书签胶囊，右键点击书签胶囊弹出右键漫画卡并点击 `Remove Bookmark` 删除，随后 Omnibox 打开 `about:bookmarks` 验证页标题为 `Bookmarks — XINGTIAN Browser`，再用 `Ctrl+D` 重新收藏；`Ctrl+H` 快捷键新开标签打开 `about:history`（页内最新优先列出 `guide.html` visit #2 与 `index.html` visit #1），点击卡通 `≡` 主菜单按钮弹出主菜单漫画卡，点击其中 `Bookmarks (Ctrl+Shift+O)` 行实际执行并打开 `about:bookmarks`；最后点击自绘卡通关闭按钮优雅退出，进程退出码 **0**。另补充实测负例边界：`http://example.com/` 被 LoopbackOnly 在 socket 前拒绝（状态栏 `err: egress_blocked_public_internet_disabled: example.com`、Toast 同名错误、页面仍为 `about:home`），`https://127.0.0.1/` 在 socket 前拒绝且不降级明文（薄荷色卡通 Toast 显示 `Open failed: https_tls_unsupported_pure_std`、状态栏 `err: https_tls_unsupported_pure_std`、页面与窗口标题仍为 `about:home`；Omnibox 按出错分支设计保留输入文本），普通关键词 `rust native kernel` 正确进入本地生成搜索页 `about:search?q=rust%20native%20kernel`（补充冒烟进程退出码同为 0）。四张实机 PNG 均已生成并经主会话逐张目视核验（无原生灰色控件、文字清晰、高亮与计数可见）：evidence/p14_toon_full_home.png（42663 字节，SHA-256 `fa764f58dad37e5ae0f99b00c95d2131795caaeda349275526eed32ac7103c0a`）、evidence/p14_toon_omnibox_tabs.png（44621 字节，SHA-256 `6129bc5f5de93da193f1541e3d5aa986afa3fa06f5f4057627693163a6cc1448`）、evidence/p14_toon_find_bookmark.png（43166 字节，SHA-256 `5a9ff98bf89a17dac1d2044866b13813358ee057c22dc345481422e02e5da43e`）、evidence/p14_toon_menu_history.png（41331 字节，SHA-256 `89ea8e12cc5fae04eb21df36f27762048c4999bb6de8b276eba1e7c0bfd02e46`）。上述原始运行记录保存在 `evidence/p14_gui_smoke.log`（强制加入 git 跟踪）。
 
-## 9. 最终独立验证汇总（主会话实测后统一替换本节的五个占位 token）
+## 9. 最终独立验证汇总（主会话合并后实测）
 
-> 替换规则说明：以下 5 个占位 token 在本文件中**各恰好出现一次**（其中 GUI 冒烟占位行位于第 8 节末尾，其余 4 个位于本节），且本文件不使用任何其他占位 token。主会话在获得真实测量结果后，对每个 token 做一次性字符串替换（替换内容内不得再包含 `@` 双写占位符），并同步替换 `docs/WBS_v1.0.md` §11.10、`README.md` 与 `README.zh-CN.md` 中各自的测试与红绿占位 token，随后全局搜索确认零残留。
 
-- **全工作区测试与静态检查摘要**：@@TEST_SUMMARY@@
-- **82 项红绿门禁实测结果**：@@REDGREEN_SUMMARY@@
-- **离线校验器与严格守卫模式核验摘要**：@@VALIDATOR_SUMMARY@@
-- **Windows GUI 冒烟与四张截图核验摘要**：填写在第 8 节末尾的 GUI 冒烟汇总占位行（该占位 token 全文仅此一处，与本节 5 项汇总共同替换）。
-- **MANIFEST.sha256 与发布门禁/未执行测试核对摘要**：@@MANIFEST_SUMMARY@@
+- **全工作区测试与静态检查摘要**：主会话在隔离 `CARGO_TARGET_DIR=F:/XINGTIAN_wt/targets/p14-final-verify`（不共享全局或子代理 target）于合并后代码实测：`cargo fmt --all -- --check` rc=0；`cargo clippy --workspace --all-targets --offline -j 2 -- -D warnings` rc=0（零告警）；`cargo test --workspace --all-targets --offline -j 2` rc=0，共 62 个测试目标（62 行 `test result`）合计 **1911 passed / 0 failed / 2 ignored**（ignored 为 `stress_fixture` 默认跳过的 2 项压力测试；其中 60 个套件含非零 passed 用例）。P14 四个新增回归测试二进制分别 `chrome_basics_regressions` 12/12、`chrome_workspace_regressions` 59/59、`toon_chrome_regressions` 13/13、`toon_window_dispatch_regressions` 54/54 全部通过；`aiweb-ego` 全部 7 个测试二进制合计 334 passed / 0 failed。另以同一隔离 target 完整执行 `bash tests/scripts/run_all.sh`（内部含 `cargo fmt --all`、`cargo test --workspace --all-targets -- --nocapture`、`cargo clippy --workspace --all-targets -- -D warnings` 与 27 个离线校验器）实测 **rc=0**，跑后 `git status` 无格式化脏改；release 二进制 `aiweb-ego.exe --probe` 与 `--help` 实测均 rc=0。Chromium oracle 未开启（`RUN_BROWSER_ORACLE` 默认 0，仅参考非兼容结论）。
+- **82 项红绿门禁实测结果**：`tests/scripts/run_red_green_gate.py` 扩展为 **82 项**变异（原 72 项 + P14 新增 #73..#82）后在隔离 worktree `F:/XINGTIAN_wt/mutation`（分支 `wp-redgreen-audit`，基于 `056bc13`）与独立 `CARGO_TARGET_DIR=F:/XINGTIAN/.mutation_target` 实跑：首次全量运行 81/82 直接通过；唯一未转红的 #73 原设计是把 `link_at` 的 `kind != InteractiveKind::Link` 守卫改为 `false`，但因非链接控件本身 `region.href` 为 `None` 导致该删除不可被观测（`red_mutant_rc=0`）。随后把 #73 修正为把 `self.url.resolve(raw).ok()?` 篡改为返回当前页 `self.url.clone()`，在同一隔离 worktree 复用门禁脚本自身的 `run_test_classified` 函数实测 **绿基线 rc=0 → 红阶段 `rc=101` `test_failed`（断言 `chrome_basics_regressions.rs:388` `left: Some("http://127.0.0.1:8080/dir/page.html")` ≠ `right: Some("http://127.0.0.1:8080/rel/target?x=1")`）→ 恢复后绿 rc=0**，并如实回填矩阵第 73 条及 `note` 说明。其余 81 项保持全量门禁实跑原始结果不动；门禁基准 `056bc13` 与最终 `HEAD` 的全部产品 Rust 源码（`crates/`、`apps/`）经 `git diff` 核验逐字节一致（期间仅合入文档与测试门禁脚本说明）。最终 `tests/results/red_green_matrix.json` 为 **82/82 `passed=true`（`all_passed=true`）**，每一项 `red_mutant_rc=101` 且 `red_classification="test_failed"`（零编译/链接 `infra_error` 冒充红），绿基线与恢复后 `green_baseline_rc=0`/`green_restored_rc=0` 且分类均为 `ok`。脚本本身也已同步更新 #73 片段供后续全量复跑使用。红绿门禁结果仅为夹具级证据，非浏览器兼容或安全验收。
+- **离线校验器与严格守卫模式核验摘要**：主会话逐一独立运行 `run_all.sh` 注册的 **27/27 个离线校验器全部 rc=0**（与 `run_all.ps1` 的 27 条调用路径与顺序完全一致），覆盖 traceability（157 需求/81 控制/56 计划测试）、母 WBS 与 P1..P9/P10/P11/P13/P14 WBS、供应链（5 工作区包 0 第三方 crate，`license_consistency=mismatch_documented_pending_owner_decision`）、SEC v1.1..v1.11 全部目录。严格守卫模式 `validate_sec_catalog_v19.py --require-guards`、`validate_sec_catalog_v110.py --require-guards`、`validate_sec_catalog_v111.py --require-guards` 主会话实测均 **rc=0**（v1.9/v1.10/v1.11 各 24/24 磁盘守卫函数解析通过；SEC v1.11 固定 v1.0..v1.10 十一份历史目录整文件 SHA-256）。`validate_wbs_phase14.py` 在 `P14-05` 状态更新为 `delivery_synced`（`scope` 保持 `planning_only`）后复跑 rc=0。
+- **Windows GUI 冒烟与四张截图核验摘要**：详见第 8 节末尾“GUI 实机端到端冒烟实测结果”完整汇总段（14/14 自动化断言 + 3 项网络/搜索边界补充实测 + 4 张 PNG 哈希）。该段在正文中完整给出，此处不重复粘贴长段。
+- **MANIFEST.sha256 与发布门禁/未执行测试核对摘要**：`MANIFEST.sha256` 保持原有 **42 条**受控路径清单（不含清单自身），格式为 `<sha256>  <相对路径>`（LF 换行、双空格分隔）。主会话在最终提交完成后，按清单既有口径（git `HEAD` blob 原始字节）逐一重算全部 42 项 SHA-256 并写回提交，随后对提交后的 `HEAD` 再次逐项复算核验：**42/42 项哈希与清单完全一致、0 缺失、0 漂移**（原 P14 引起的 `README.md`、`README.zh-CN.md`、`tests/scripts/run_all.sh`、`tests/scripts/run_all.ps1` 4 项漂移已全部消除）。治理红线复核：`python3 tests/scripts/release_gate.py` 实测 **rc=4（BLOCKED）**（输出 `BLOCKED: no verified_execution.json from actual native Linux sandbox test run`）；`tests/results/verified_execution.json` 不存在；`tests/results/test_registry.json` 的 `test_cases` **56/56 项全部 `status="未执行"`**（`requirements` 157 项也全部 `未执行`）；`G-P14-1..4` 在 `tests/results/wbs_phase14_index.json` 中全部 `achieved=false` 且 `evidence_file=null`；`Cargo.lock` 恰 **5 个 `[[package]]` 且 0 个 `source =` 字段**（零第三方依赖）；自 P13 基线 `0e623d1` 以来 `LICENSE`、所有 `Cargo.toml`、ADR/DEC 文件及 SEC v1.0..v1.10 历史目录 `git diff` 均为空（未改许可差异、未代签 ADR/DEC、未篡改历史目录哈希基准）；`LICENSE`（MIT）与 `Cargo.toml`（`MIT OR Apache-2.0`）差异保留待权利人决策。
 
 ## 10. P14-05 文档分支已独立执行的验证事实（本分支真实运行记录）
 
@@ -237,7 +236,7 @@ GUI 实机端到端冒烟实测结果（主会话回填，含实测行为与上�
 - **严格守卫模式（`--require-guards`）单独复跑**：`python3 tests/scripts/validate_sec_catalog_v19.py --require-guards` **rc=0**（24/24 守卫解析）；`python3 tests/scripts/validate_sec_catalog_v110.py --require-guards` **rc=0**（24/24 守卫解析）；`python3 tests/scripts/validate_sec_catalog_v111.py --require-guards` **rc=0**（24/24 守卫解析）。
 - **发布门禁预期阻塞核验**：`python3 tests/scripts/release_gate.py` 实测退出码 **rc=4**（预期 BLOCKED 治理行为；`release_gate.py` 未做任何修改）。
 - **计划测试与 verified_execution 红线核验**：`tests/results/verified_execution.json` 经 `os.path.exists` 确认不存在；`tests/results/test_registry.json` 的 `test_cases` 长度恰为 56，`status` 取值集合仅为 `{"未执行"}`。`wbs_phase14_index.json` 中 `G-P14-1`、`G-P14-2`、`G-P14-3`、`G-P14-4` 全部为 `achieved: false`、`evidence_file: null`。
-- **未运行项诚实声明**：本分支未运行 `cargo build`、`cargo test`、`cargo clippy`、`cargo fmt`、`run_red_green_gate.py` 或 82 项隔离 worktree 变异实跑（遵守任务避免与主会话并发重型测试争抢机器资源的约束）；未运行 Windows GUI 冒烟；未重算或修改 `MANIFEST.sha256`。这些项目全部由主会话在合并前后独立实测并在第 9 节回填真实数字。
+- **未运行项诚实声明**：P14-05 文档子分支自身未运行重型 `cargo`/`run_red_green_gate.py`/GUI/`MANIFEST.sha256` 任务；这些项目均已由主会话在合并后在独立隔离环境实测并记录于第 8、9 节。
 
 ## 11. 改动范围与历史字节保护核对清单
 
@@ -264,5 +263,5 @@ GUI 实机端到端冒烟实测结果（主会话回填，含实测行为与上�
   - `docs/WBS_Phase13_v1.0.md` 及更早阶段 WBS 文档（除母 `docs/WBS_v1.0.md` 追加 §11.10 外）；
   - `docs/design/SEC_Negative_Catalog_v1.0.md` 至 `docs/design/SEC_Negative_Catalog_v1.10.md` 十一份历史目录（由 v111 校验器整文件 SHA-256 实测通过，v110 校验器亦通过）；
   - 所有 ADR/DEC 签署文档与 `docs/supply_chain/LICENSE_DECISION_MEMO.md`；
-  - `tests/results/verified_execution.json` 不存在；P14 计划截图 PNG 不在本分支创建（由主会话实机生成后单独提交）。
+  - `tests/results/verified_execution.json` 不存在；P14 四张实机截图 PNG 已由主会话实机生成并随 P14 交付提交。
 

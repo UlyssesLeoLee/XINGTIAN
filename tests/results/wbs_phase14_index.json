@@ -136,7 +136,7 @@
         "WP-7.06"
       ],
       "scope": "planning_only",
-      "status": "in_progress",
+      "status": "delivery_synced",
       "blocking_decisions": [
         "DEC-12",
         "DEC-03"

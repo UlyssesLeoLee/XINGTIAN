@@ -59,7 +59,7 @@ normalization, #62 HTTPS plaintext-downgrade refusal, #63 HTTP body cap,
 layout `display:none` subtree skipping, #67 snapshot generation ref
 invalidation, and #68 browser agent-navigate epoch fencing. The P14 additions (mutations 73..82)
 guard the P14 Chrome-like browsing basics and unified toon chrome:
-#73 link_at link-kind check, #74 case-insensitive find query lowering, #75
+#73 link_at URL resolution against current URL, #74 case-insensitive find query lowering, #75
 zoom font-size scaling, #76 background-tab switch-back in open_in_new_tab,
 #77 bookmark toggle removal, #78 omnibox LocalSearch routing, #79
 about:clear-history interception, #80 toon Back button enabled state, #81
@@ -1170,13 +1170,13 @@ MUTATIONS = [
         "mutant": "        match self.open_target(url) {",
     },
     {
-        "defect": "P14-01 link_at ignores link kind and returns URL for non-link controls",
+        "defect": "P14-01 link_at skips relative URL resolution and returns current page URL",
         "file": "crates/aiweb-core/src/browser.rs",
         "test": "link_at_resolves_links_and_skips_controls_text_and_empty_area",
         "target": "chrome_basics_regressions",
         "package": "aiweb-core",
-        "fixed": "        if region.kind != InteractiveKind::Link {",
-        "mutant": "        if false {",
+        "fixed": "        let resolved = self.url.resolve(raw).ok()?;",
+        "mutant": "        let resolved = { let _ = raw; self.url.clone() };",
     },
     {
         "defect": "P14-01 find_in_page query is not lowercased (case sensitivity regression)",

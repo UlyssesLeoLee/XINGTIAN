@@ -62,6 +62,23 @@ pub fn local_demo_url() -> String {
     ))
 }
 
+/// 执行当前页收藏切换并返回诚实的反馈文案。
+///
+/// `toggle_bookmark_current` 在“移除已收藏”和“添加失败（如书签达到上限）”时都返回
+/// `false`，直接据此弹 `Bookmark removed` 会在书签满员时谎报已删除。这里以操作前后的
+/// 真实收藏状态判定三种结果，纯逻辑可在无窗口环境测试。
+pub fn bookmark_toggle_feedback(workspace: &mut BrowserWorkspace) -> &'static str {
+    let was_bookmarked = workspace.is_bookmarked_current();
+    workspace.toggle_bookmark_current();
+    if was_bookmarked {
+        "Bookmark removed"
+    } else if workspace.is_bookmarked_current() {
+        "Bookmark added"
+    } else {
+        "Bookmark not added (limit reached)"
+    }
+}
+
 // ---------------------------------------------------------------------------
 // 跨平台主菜单：单一有序表驱动构建与执行，索引绝不漂移。
 // ---------------------------------------------------------------------------
@@ -1373,16 +1390,9 @@ mod platform {
                     focus_om = Some(true);
                 }
                 0x44 => {
-                    // D：收藏当前页 + Toast。
-                    let added = ws.toggle_bookmark_current();
-                    set_toast(
-                        parent,
-                        if added {
-                            "Bookmark added"
-                        } else {
-                            "Bookmark removed"
-                        },
-                    );
+                    // D：收藏当前页 + 真实结果 Toast（满员失败绝不谎报 removed）。
+                    let msg = bookmark_toggle_feedback(ws);
+                    set_toast(parent, msg);
                     request_redraw(parent);
                     return true;
                 }
@@ -2324,15 +2334,8 @@ mod platform {
                 submit_omnibox(hwnd, ws, &text, selected);
             }
             ChromeAction::ToggleBookmark => {
-                let added = ws.toggle_bookmark_current();
-                set_toast(
-                    hwnd,
-                    if added {
-                        "Bookmark added"
-                    } else {
-                        "Bookmark removed"
-                    },
-                );
+                let msg = bookmark_toggle_feedback(ws);
+                set_toast(hwnd, msg);
             }
             ChromeAction::OpenBookmark(id) => {
                 let _ = ws.open_bookmark(*id);

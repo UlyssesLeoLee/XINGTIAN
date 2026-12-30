@@ -308,6 +308,22 @@ WP-3.05 → WP-3.08 → WP-3.09 → WP-7.03 → WP-7.06 → (release_gate 放行
 >
 > **边界与红线（不变）**：本阶段仅提供纯 std 受限原生网页子集（默认 `EgressPolicy::LoopbackOnly`，公网保持关闭；仅回环 `http://`、本地 `file://` 与内部 `about:`）；不支持 HTTPS/TLS（显式拒绝、绝不明文降级）、不执行 JavaScript、不支持 WebSocket、Cookie 不写磁盘；不声称 Chromium/WebKit/Gecko 兼容、完整 HTML5/CSS3 规范符合性或 ego(lite) 功能对等，不提供 OS 沙箱，不构成安全验收或持久化审计证据。G-P13-1..4 全部 `achieved=false`、`evidence_file=null`；56 项计划测试在 `test_registry.json` 中保持 `未执行`；`verified_execution.json` 保持缺失，`release_gate.py` 保持 **rc=4（BLOCKED）**；所有 ADR/DEC 仍为 `DRAFT_PENDING_SIGNATURE`；`LICENSE`（MIT）与 `Cargo.toml`（`MIT OR Apache-2.0`）差异留待所有者决策。本节仅作交付状态追加，不解除既有治理红线，也不修改 `wbs_index.json` 中任何母 WBS 工作包状态。
 
+## 11.10 阶段状态追加（2026-12-30，P14 全窗口卡通渲染与 Chrome 风格基础浏览交互）
+
+> 本节仅追加 P14 阶段交付状态，不改写 §11.1–§11.9 历史事实。用户提出“整体都应该卡通渲染风格，网页浏览基础功能要对标谷歌的浏览器”。阶段计划见 `docs/WBS_Phase14_v1.0.md`（`AIPWE-WBS-P14-001` v1.0.0，`DRAFT_PENDING_SIGNATURE`，正式编号为 5 个阶段工作包 P14-01 至 P14-05 / 4 道未达成门槛 G-P14-1..G-P14-4），前序阶段为 `AIPWE-WBS-P13-001 v1.0`。完整证据与主会话实测回填块见 `evidence/execution_2026-12-30_p14_toon_chrome_browser.md`。
+>
+> - **P14-01 内核基础浏览原语**：`crates/aiweb-core/src/browser.rs` 增加历史可用判断、17 档缩放预设（25%–500%，经 `layout_document` 缩放布局宽度后按比例缩放几何与字号）、仅链接的最小面积命中查询、大小写与 Unicode 展开安全且上限 500 的非重叠页内查找、32 项内部生成页缓存以支持 `about:history`/`about:bookmarks`/`about:newtab`/`about:search` 前进后退；状态 token 为 `fixture_tests_passed`（scope `fixture_only`，仅表示受限夹具测试可复现）。
+> - **P14-02 纯软件全窗口卡通渲染器**：`apps/aiweb-ego/src/toon_chrome.rs` 以纯软件 BGRA 绘制美式漫画风格标题栏（最小/最大/关闭）、标签条（关闭 `×`、`+`、S1–S4 Space chips）、带禁用态的工具栏、Omnibox 外框（scheme 徽标/星标/缩放百分比/Go/菜单）、书签胶囊、查找栏、主菜单与右键漫画卡片、右侧 Snapshot @N & Log 抽屉、左下链接悬停 URL 气泡、Toast 卡片与深色/黄色状态栏诚实横幅；半色调网点、粗黑描边、偏移阴影、黄/橙/青/薄荷绿/粉调色板；热区优先级与禁用不可点由回归测试覆盖；状态 token 为 `fixture_tests_passed`（scope `fixture_only`）。
+> - **P14-03 Chrome 风格工作区模型**：`apps/aiweb-ego/src/workspace.rs` 维护每 Space 独立标签列表（活跃会话镜像 `sessions[s]`、非活跃会话停放 `HashMap` 并保留旧公开 API），书签上限 100 去重、历史最新优先去重上限 200、Omnibox 分类与本地搜索 `about:search?q=...`（显示诚实 LoopbackOnly 提示）、查找环绕与纹理矩形映射、跨导航缩放保持；状态 token 为 `fixture_tests_passed`（scope `fixture_only`）。
+> - **P14-04 统一卡通 Win32 窗口与分发**：`apps/aiweb-ego/src/browser_window.rs` 移除灰色原生 BUTTON/LISTBOX/STATIC 子控件，仅保留 2 个无边框奶油色 `EDIT`（地址栏与查找框）用于原生 IME/文本输入；自定义标题栏经 HTCAPTION 拖动与双击最大化、非最大化四边 6px 原生缩放边框；全部自绘界面经单张离屏 DIB（`CreateDIBSection`）呈现、`ExtTextOutW` 裁剪文字，`PrintWindow` 可捕获完整界面；实现 Chrome 基础交互快捷键/菜单禁用守卫/右键复制 URL/后台新标签分发，并保留 P13 的 3D 视口点击、`@N`、S1–S4 卡片、4 个 3D dock 键、Hand off/Take over/Release、抽屉（`F12`）、`F11` 与 `Esc` 分层关闭；`win32.rs` 仅新增 FFI 声明；状态 token 为 `fixture_tests_passed`（scope `fixture_only`）。
+> - **P14-05 治理、文档与交付同步**：SEC v1.11（`docs/design/SEC_Negative_Catalog_v1.11.md`，`AIPWE-SEC-CAT-012`）登记 4 个测试文件 × 6 = 24 项守卫映射，状态固定为 **`FIXTURE_COVERAGE_MAP_NOT_SECURITY_ACCEPTANCE`**（夹具覆盖映射，非安全验收）；`tests/scripts/run_all.sh` 与 `run_all.ps1` 同步注册 **27** 个离线校验器（原 25 个增加 `validate_wbs_phase14.py` 与 `validate_sec_catalog_v111.py`）；红绿门禁计划由 72 扩至 **82**（新增 #73..#82）。P14-05 在本分支 `wp-p14-05-docs-governance` 索引中为 `status=in_progress`、`scope=planning_only`（非声明性进度 token），合并完成后可由主会话改为 `delivery_synced`；`fixture_tests_passed` / `in_progress` / `delivery_synced` / `planning_only` 均不代表门槛达成或安全验收。
+>
+> **Chrome 对标口径与边界（不可违背）**：对标仅限 Chrome 的**基础浏览交互**（多标签、Omnibox、书签栏/星标、历史、页内查找、缩放预设、链接悬停气泡、右键菜单、快捷键），**绝不宣称** Chromium/Chrome 兼容、WebKit/Gecko 兼容、完整 HTML5/CSS3 符合或与 Chrome / ego(lite) 功能对等。纯 Rust std、零第三方 crate（`Cargo.lock` 仅 5 个工作区包）；**公网默认关闭（公网保持关闭）**，默认 `EgressPolicy::LoopbackOnly` 仅放行回环 `http://`、本地 `file://` 与内部 `about:`；`https://` 在 socket 前以 `https_tls_unsupported_pure_std` 拒绝且绝不降级明文；无 JavaScript、无 WebSocket、Cookie/标签/书签/历史仅存进程内存、重启即丢失（NOT durable audit evidence）；无 OS 沙箱。
+>
+> **最终验证占位（由主会话实测后回填真实数字，本分支不编造）**：最终测试摘要：@@TEST_SUMMARY@@ ；红绿门禁实测摘要：@@REDGREEN_SUMMARY@@ 。
+>
+> **治理红线（不变）**：`G-P14-1`、`G-P14-2`、`G-P14-3`、`G-P14-4` 全部 `achieved=false`、`evidence_file=null`；`tests/results/test_registry.json` 中 **56 项计划测试保持 `未执行`**；`tests/results/verified_execution.json` 保持缺失（不创建），`release_gate` 保持 **`rc=4`（BLOCKED）**；所有 ADR/DEC 仍为 `DRAFT_PENDING_SIGNATURE` 且签名行空白；`LICENSE`（MIT）与 `Cargo.toml`（`MIT OR Apache-2.0`）差异保持待所有者决策。本节不修改母索引 `wbs_index.json` 中任何工作包状态。
+
 ---
 
 ## 12. 维护规则

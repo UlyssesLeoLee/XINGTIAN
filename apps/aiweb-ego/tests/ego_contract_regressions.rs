@@ -67,29 +67,48 @@ fn red_p11_01_unknown_space_rejected() {
 
 #[test]
 fn red_p11_01_no_aiweb_core_dependency() {
+    // P11 原始夹具约束为「不链接 aiweb-core」。P13 用户明确要求基于原生 Rust 内核 `aiweb-core`
+    // 构建网页浏览器，因此 P13 有意改为链接本地工作区路径依赖 `aiweb-core`，同时保持：
+    // 1) 零第三方 crate（所有依赖项均为本地 `path = ...`，无版本/git 注册表来源）；
+    // 2) P11 旧语义夹具模块（contract/ego/render3d）仍不引用 `aiweb_core`；
+    // 3) 与无头进程/会话状态隔离（`depends_on_headless_kernel: false`、`shares_session_state: false`）。
+    // 函数名保留以兼容 SEC v1.9 历史目录的固定守卫映射；历史行语义已被 SEC v1.10 的 P13 边界取代。
     let toml = include_str!("../Cargo.toml");
     assert!(toml.contains("name = \"aiweb-ego\""));
     assert!(toml.contains("license.workspace = true"));
-    let deps = toml.split("[dependencies]").nth(1).expect("deps section");
-    for line in deps.lines().map(str::trim) {
-        assert!(!line.contains('='), "dependency found: {line}");
-    }
-    assert!(!toml.contains("aiweb-core") && !toml.contains("aiweb_core"));
+    let deps = toml
+        .split("[dependencies]")
+        .nth(1)
+        .expect("explicit [dependencies] table");
+    let mut dep_lines: Vec<&str> = deps
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with('['))
+        .collect();
+    assert_eq!(
+        dep_lines.len(),
+        1,
+        "only the aiweb-core path dep expected: {dep_lines:?}"
+    );
+    assert_eq!(
+        dep_lines.remove(0),
+        "aiweb-core = { path = \"../../crates/aiweb-core\" }"
+    );
     for source in [
-        include_str!("../src/main.rs"),
         include_str!("../src/contract.rs"),
         include_str!("../src/ego.rs"),
         include_str!("../src/render3d.rs"),
     ] {
         assert!(!source.contains("aiweb_core") && !source.contains("extern crate"));
     }
+    // 新浏览器窗口/工作区模块确实消费原生内核，而非伪造链接。
+    assert!(include_str!("../src/workspace.rs").contains("aiweb_core::browser::BrowserSession"));
     let body = contract::launch_contract_json();
     assert!(body.contains("\"depends_on_headless_kernel\":false"));
     assert!(body.contains("\"shares_process\":false"));
     assert!(body.contains("\"shares_session_state\":false"));
     assert!(body.contains("\"separate_binary\":true"));
 }
-
 #[test]
 fn red_p11_01_no_network_listener_or_egress() {
     for source in [

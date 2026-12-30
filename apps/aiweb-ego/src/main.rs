@@ -10,6 +10,7 @@ pub mod contract;
 pub mod ego;
 pub mod render3d;
 pub mod scene3d;
+pub mod toon_chrome;
 pub mod win32;
 pub mod window;
 pub mod workspace;

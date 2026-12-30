@@ -5,12 +5,14 @@ pub mod action;
 pub mod action_status;
 pub mod agent_card;
 pub mod audit_trail;
+pub mod browser;
 pub mod capabilities;
 pub mod capability_manifest;
 pub mod clock_lease;
 pub mod context;
 pub mod context_budget;
 pub mod credential_broker;
+pub mod css;
 pub mod effect_journal;
 pub mod effects;
 pub mod error_codes;
@@ -20,6 +22,9 @@ pub mod experience;
 pub mod fair_queue;
 pub mod graph;
 pub mod handoff;
+pub mod html;
+pub mod http_client;
+pub mod layout;
 pub mod locator;
 pub mod negotiation;
 pub mod network_broker;
@@ -39,6 +44,7 @@ pub mod storage_key;
 pub mod task;
 pub mod time;
 pub mod types;
+pub mod url;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EngineError {

@@ -50,6 +50,14 @@ monotonicity, handoff/take-over generation advancement, and rejection of agent
 writes under user control; #59 and #60 guard `aiweb-console`'s `ui.rs` unit
 tests (`ui::tests::red_p12_02_*`, `"bin": true`) for the WebGL closed-hull
 outline depth bias and API-derived Ego state replacing hardcoded epoch.
+P13 additions (mutations 61..68) guard the native aiweb-core URL/egress/HTML/
+CSS/layout/browser-session kernel with `"package": "aiweb-core"` and the
+`url_http_regressions`, `html_css_regressions` and
+`browser_kernel_regressions` integration targets: #61 relative dot-dot path
+normalization, #62 HTTPS plaintext-downgrade refusal, #63 HTTP body cap,
+#64 HTML void-element stack handling, #65 CSS specificity tuple order, #66
+layout `display:none` subtree skipping, #67 snapshot generation ref
+invalidation, and #68 browser agent-navigate epoch fencing.
 
 Scope honesty: these are fixture-level mutation checks only; they are NOT
 browser, sandbox or security evidence.
@@ -1032,6 +1040,88 @@ MUTATIONS = [
         "mutant": """  function deriveEgoApiState() {
     var egoEpoch = 2;
     var hasApiData = egoApi.scenarios !== null && egoApi.runs !== null;""",
+    },
+    {
+        "defect": "P13-01 relative dot-dot path normalization removed",
+        "file": "crates/aiweb-core/src/url.rs",
+        "test": "red_p13_url_relative_resolution_and_schemes",
+        "target": "url_http_regressions",
+        "package": "aiweb-core",
+        "fixed": """            ".." => {
+                segs.pop();""",
+        "mutant": """            ".." => {
+                if false {
+                    segs.pop();
+                }""",
+    },
+    {
+        "defect": "P13-01 https refusal bypassed",
+        "file": "crates/aiweb-core/src/http_client.rs",
+        "test": "red_p13_https_refused_without_plaintext_downgrade",
+        "target": "url_http_regressions",
+        "package": "aiweb-core",
+        "fixed": """                "https" => return Err("https_tls_unsupported_pure_std".to_string()),""",
+        "mutant": """                "https" => {}""",
+    },
+    {
+        "defect": "P13-01 http content-length body cap bypassed",
+        "file": "crates/aiweb-core/src/http_client.rs",
+        "test": "red_p13_http_body_cap_cookie_jar_and_file_loader",
+        "target": "url_http_regressions",
+        "package": "aiweb-core",
+        "fixed": """            if len > self.max_body_bytes {""",
+        "mutant": """            if false && len > self.max_body_bytes {""",
+    },
+    {
+        "defect": "P13-02 html void element pushed onto open stack",
+        "file": "crates/aiweb-core/src/html.rs",
+        "test": "red_p13_html_dom_entities_attributes_and_void",
+        "target": "html_css_regressions",
+        "package": "aiweb-core",
+        "fixed": """                    } else if !is_void(&tag) && !self_closing && open.len() < MAX_DEPTH {""",
+        "mutant": """                    } else if !self_closing && open.len() < MAX_DEPTH {""",
+    },
+    {
+        "defect": "P13-03 css specificity tuple order reversed",
+        "file": "crates/aiweb-core/src/css.rs",
+        "test": "red_p13_css_specificity_descendant_and_source_order",
+        "target": "html_css_regressions",
+        "package": "aiweb-core",
+        "fixed": """                    let spec = (sel.ids, sel.classes, sel.tags, rule.order);""",
+        "mutant": """                    let spec = (sel.tags, sel.classes, sel.ids, rule.order);""",
+    },
+    {
+        "defect": "P13-04 layout display none subtree not skipped",
+        "file": "crates/aiweb-core/src/layout.rs",
+        "test": "red_p13_layout_display_none_and_overflow_wrapping",
+        "target": "browser_kernel_regressions",
+        "package": "aiweb-core",
+        "fixed": """                        Display::None => {}""",
+        "mutant": """                        Display::None => { self.process_children(engine, child, &cs, frames, out); }""",
+    },
+    {
+        "defect": "P13-04 browser snapshot generation staleness check removed",
+        "file": "crates/aiweb-core/src/browser.rs",
+        "test": "red_p13_browser_navigate_history_and_generation_ref_invalidation",
+        "target": "browser_kernel_regressions",
+        "package": "aiweb-core",
+        "fixed": """        if self.last_snapshot_generation != self.generation {""",
+        "mutant": """        if false {""",
+    },
+    {
+        "defect": "P13-04 browser agent_navigate epoch fencing bypassed",
+        "file": "crates/aiweb-core/src/browser.rs",
+        "test": "red_p13_browser_failed_fetch_keeps_page_and_user_control_blocks_agent_epoch",
+        "target": "browser_kernel_regressions",
+        "package": "aiweb-core",
+        "fixed": """        self.handoff
+            .agent_step(epoch, "navigate")
+            .map_err(|e| engine_error_code(&e).to_string())?;""",
+        "mutant": """        if false {
+            self.handoff
+                .agent_step(epoch, "navigate")
+                .map_err(|e| engine_error_code(&e).to_string())?;
+        }""",
     },
 ]
 

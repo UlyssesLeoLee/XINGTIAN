@@ -381,6 +381,268 @@ impl BrowserWorkspace {
     }
 }
 
+// ---------------------------------------------------------------------------
+// P14 Chrome-style workspace contract (stubs below are filled by P14-03 agent;
+// signatures MUST stay unchanged so P14-04 window layer compiles in parallel).
+// ---------------------------------------------------------------------------
+
+pub const MAX_BOOKMARKS: usize = 100;
+pub const MAX_HISTORY_ENTRIES: usize = 200;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TabInfo {
+    pub id: u64,
+    pub title: String,
+    pub url: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BookmarkEntry {
+    pub url: String,
+    pub title: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HistoryEntry {
+    pub url: String,
+    pub title: String,
+    pub space_index: usize,
+    pub visit_seq: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OmniboxResolution {
+    Navigate(String),
+    LocalSearch(String),
+    Empty,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OmniboxSuggestion {
+    pub title: String,
+    pub detail: String,
+    pub kind: String, // "url" | "bookmark" | "history" | "tab" | "search"
+    pub is_url: bool, // true -> detail opened via open_target; false -> local search on detail
+}
+
+/// Chrome-like omnibox classification adapted to pure-std loopback HTTP policy:
+/// explicit schemes pass through; local paths become `file://`; bare loopback
+/// hosts (`localhost[:port]/...`, `127.0.0.1...`, `[::1]...`) get `http://`;
+/// non-space domain-like tokens (`example.com/x`) become `http://...` (public
+/// egress still refused by policy); other text becomes a local search query.
+pub fn classify_omnibox_input(input: &str) -> OmniboxResolution {
+    let trimmed = input.trim();
+    if trimmed.is_empty() {
+        return OmniboxResolution::Empty;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("about:")
+        || lower.starts_with("http://")
+        || lower.starts_with("https://")
+        || lower.starts_with("file://")
+    {
+        return OmniboxResolution::Navigate(trimmed.to_string());
+    }
+    let bytes = trimmed.as_bytes();
+    let drive_like = bytes.len() >= 2 && bytes[1] == b':';
+    if trimmed.starts_with('/')
+        || trimmed.starts_with('\\')
+        || (drive_like && bytes[0].is_ascii_alphabetic())
+        || Path::new(trimmed).is_file()
+    {
+        return OmniboxResolution::Navigate(local_path_to_file_url(trimmed));
+    }
+    let loopback_shorthand = lower == "localhost"
+        || lower.starts_with("localhost:")
+        || lower.starts_with("localhost/")
+        || lower.starts_with("127.0.0.1:")
+        || lower.starts_with("127.0.0.1/")
+        || lower == "127.0.0.1"
+        || lower.starts_with("[::1]")
+            && (lower.len() == 5
+                || lower
+                    .as_bytes()
+                    .get(5)
+                    .is_some_and(|b| *b == b':' || *b == b'/'));
+    if loopback_shorthand {
+        return OmniboxResolution::Navigate(format!("http://{trimmed}"));
+    }
+    if !trimmed.chars().any(char::is_whitespace) && trimmed.contains('.') && !trimmed.contains("..")
+    {
+        return OmniboxResolution::Navigate(format!("http://{trimmed}"));
+    }
+    OmniboxResolution::LocalSearch(trimmed.to_string())
+}
+
+impl BrowserWorkspace {
+    pub fn tabs_info(&self, space_idx: usize) -> Vec<TabInfo> {
+        match self.sessions.get(space_idx) {
+            Some(s) => vec![TabInfo {
+                id: 1,
+                title: s.title().to_string(),
+                url: s.current_url().to_string(),
+            }],
+            None => Vec::new(),
+        }
+    }
+
+    pub fn active_tab_index(&self) -> usize {
+        0
+    }
+
+    pub fn tab_count(&self, space_idx: usize) -> usize {
+        if space_idx < self.sessions.len() {
+            1
+        } else {
+            0
+        }
+    }
+
+    pub fn new_tab(&mut self, target: Option<&str>) -> Result<usize, String> {
+        if let Some(url) = target {
+            self.open_target(url)?;
+        }
+        Ok(0)
+    }
+
+    pub fn select_tab(&mut self, idx: usize) -> bool {
+        idx == 0
+    }
+
+    pub fn close_tab(&mut self, _idx: usize) -> bool {
+        false
+    }
+
+    pub fn next_tab(&mut self) {}
+
+    pub fn prev_tab(&mut self) {}
+
+    pub fn open_in_new_tab(&mut self, target: &str, _background: bool) -> Result<(), String> {
+        self.open_target(target)
+    }
+
+    pub fn open_in_space_new_tab(&mut self, space_idx: usize, url: &str) -> Result<(), String> {
+        if !self.select_space(space_idx) {
+            return Err(contract::UNKNOWN_SPACE.to_string());
+        }
+        self.open_target(url)
+    }
+
+    pub fn bookmarks(&self) -> &[BookmarkEntry] {
+        &[]
+    }
+
+    pub fn is_bookmarked_url(&self, _url: &str) -> bool {
+        false
+    }
+
+    pub fn is_bookmarked_current(&self) -> bool {
+        false
+    }
+
+    pub fn toggle_bookmark_current(&mut self) -> bool {
+        false
+    }
+
+    pub fn add_bookmark(&mut self, _url: &str, _title: &str) -> bool {
+        false
+    }
+
+    pub fn remove_bookmark(&mut self, _idx: usize) -> bool {
+        false
+    }
+
+    pub fn open_bookmark(&mut self, _idx: usize) -> Result<(), String> {
+        Err("invalid_bookmark_index".to_string())
+    }
+
+    pub fn history(&self) -> &[HistoryEntry] {
+        &[]
+    }
+
+    pub fn clear_history(&mut self) {}
+
+    pub fn open_omnibox(&mut self, input: &str) -> Result<(), String> {
+        match classify_omnibox_input(input) {
+            OmniboxResolution::Empty => {
+                self.last_error = Some("empty_url".to_string());
+                Err("empty_url".to_string())
+            }
+            OmniboxResolution::Navigate(target) => self.open_target(&target),
+            OmniboxResolution::LocalSearch(_) => self.open_target("about:home"),
+        }
+    }
+
+    pub fn omnibox_suggestions(&self, _input: &str) -> Vec<OmniboxSuggestion> {
+        Vec::new()
+    }
+
+    pub fn find_open(&self) -> bool {
+        false
+    }
+
+    pub fn set_find_open(&mut self, _open: bool) {}
+
+    pub fn find_query(&self) -> &str {
+        ""
+    }
+
+    pub fn set_find_query(&mut self, _query: &str) {}
+
+    pub fn find_matches_count(&self) -> usize {
+        0
+    }
+
+    pub fn find_current_ordinal(&self) -> usize {
+        0
+    }
+
+    pub fn find_next(&mut self) {}
+
+    pub fn find_prev(&mut self) {}
+
+    /// Match rectangles in `(PAGE_TEX_W, PAGE_TEX_H)` page texture coordinates
+    /// (already scroll-adjusted and clamped to the texture) with `is_current`.
+    pub fn find_texture_rects(&self) -> Vec<(f32, f32, f32, f32, bool)> {
+        Vec::new()
+    }
+
+    pub fn zoom_percent(&self) -> u32 {
+        (self.active_session().zoom() * 100.0).round() as u32
+    }
+
+    pub fn zoom_in(&mut self) -> u32 {
+        self.active_session_mut().zoom_in();
+        self.refresh_pins();
+        self.zoom_percent()
+    }
+
+    pub fn zoom_out(&mut self) -> u32 {
+        self.active_session_mut().zoom_out();
+        self.refresh_pins();
+        self.zoom_percent()
+    }
+
+    pub fn reset_zoom(&mut self) -> u32 {
+        self.active_session_mut().reset_zoom();
+        self.refresh_pins();
+        self.zoom_percent()
+    }
+
+    pub fn link_at_texture(&self, tx: f32, ty: f32) -> Option<String> {
+        self.active_session().link_at(tx, ty)
+    }
+
+    pub fn activate_pin_at(&mut self, index: usize) -> Result<String, String> {
+        let reference = self
+            .pins()
+            .get(index)
+            .map(|entry| entry.reference.clone())
+            .ok_or_else(|| "InvalidLocator".to_string())?;
+        self.activate_pin(&reference)
+    }
+}
+
 pub fn local_path_to_file_url(path: &str) -> String {
     let raw = Path::new(path);
     let absolute: PathBuf = if raw.is_absolute() {

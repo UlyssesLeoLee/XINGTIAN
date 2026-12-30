@@ -127,6 +127,7 @@ pub struct ContextMenuView {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OmniboxSchemeHint {
     Http,
+    Https,
     File,
     About,
     Search,
@@ -779,6 +780,8 @@ fn scheme_chip_style(view: &ChromeViewState) -> (&'static str, Rgb) {
     }
     match view.scheme_hint {
         OmniboxSchemeHint::Http => ("HTTP", CYAN),
+        // HTTPS 在本内核无 TLS，绝不画成绿色安全锁：统一红色拒绝徽标（文字为 PAPER 浅色非绿色）。
+        OmniboxSchemeHint::Https => ("HTTPS", RED),
         OmniboxSchemeHint::File => ("FILE", MINT),
         OmniboxSchemeHint::About => ("ABOUT", YELLOW),
         OmniboxSchemeHint::Search => ("FIND", PURPLE),
@@ -787,17 +790,12 @@ fn scheme_chip_style(view: &ChromeViewState) -> (&'static str, Rgb) {
 }
 
 fn suggestion_kind(kind: &str) -> (&'static str, Rgb) {
-    let k = kind.to_ascii_lowercase();
-    if k.contains("bookmark") || k == "bm" || k == "bmk" {
-        ("BMK", ORANGE)
-    } else if k.contains("hist") || k == "his" {
-        ("HIS", MINT)
-    } else if k.contains("tab") {
-        ("TAB", CYAN)
-    } else if k.contains("search") || k == "q" || k == "srch" {
-        ("SRCH", PINK)
-    } else {
-        ("URL", CYAN)
+    match kind.trim().to_ascii_lowercase().as_str() {
+        "bookmark" => ("BMK", ORANGE),
+        "history" => ("HIS", MINT),
+        "tab" => ("TAB", CYAN),
+        "search" => ("SRCH", PINK),
+        _ => ("URL", CYAN),
     }
 }
 
@@ -2099,7 +2097,15 @@ pub fn render_toon_chrome(
         &mut texts,
         win,
         st_btn,
-        if st_btn.w >= 60 { "BAR ON" } else { "BAR" },
+        if st_btn.w >= 60 {
+            if view.bookmarks_bar_visible {
+                "BAR ON"
+            } else {
+                "BAR OFF"
+            }
+        } else {
+            "BAR"
+        },
         st_btn.x + 6,
         st_btn.y + (st_btn.h - 14) / 2 + 1,
         TextStyle::new(10, INK).bold(),

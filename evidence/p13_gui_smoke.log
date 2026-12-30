@@ -1,0 +1,8 @@
+window client=(1344,821), 3D viewport origin=(294,116) size=(1040,663)
+[0] initial url='about:home'
+[1] direct 3D page link click (red highlight box @ win 592,529) -> url='about:guide', status='HTTP 200 | Browser Guide & 3D Controls | about:guide | AGENT epoch 1 | gen 4 | links 3 | interactive 3 | err=- | Left/Right yaw, Up/Down scroll, F5 reload'
+[2] 3D Back dock click -> url='about:home', status='HTTP 200 | XINGTIAN 3D Browser — Native Core Home | about:home | AGENT epoch 1 | gen 5 | links 6 | interactive 6 | err=- | Left/Right yaw, Up/Down scroll, F5 reload'
+[3] 3D @1 pin badge click -> url='about:guide', status='HTTP 200 | Browser Guide & 3D Controls | about:guide | AGENT epoch 1 | gen 6 | links 3 | interactive 3 | err=- | Left/Right yaw, Up/Down scroll, F5 reload'
+[4] 3D S2 Space card click -> selected space index=1, url='about:home', status='HTTP 200 | XINGTIAN 3D Browser — Native Core Home | about:home | AGENT epoch 1 | gen 2 | links 6 | interactive 6 | err=- | Left/Right yaw, Up/Down scroll, F5 reload'
+[5] URL edit WM_CHAR typing + Go button click -> url='http://127.0.0.1:65185/index.html', status='HTTP 200 | XINGTIAN Native Browser Home | http://127.0.0.1:65185/index.html | AGENT epoch 1 | gen 3 | links 6 | interactive 8 | err=- | Left/Right yaw, Up/Down scroll, F5 reload'
+Note: real keybd_event VK_RETURN into focused URL edit also verified HTTP 200 earlier; physical mouse clicks via SetCursorPos were intercepted by an overlapping Chrome_RenderWidgetHostHWND window, so 3D clicks were delivered directly to our window HWND (WindowFromPoint occlusion confirmed).

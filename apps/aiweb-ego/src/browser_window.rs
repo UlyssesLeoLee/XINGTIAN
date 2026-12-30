@@ -107,8 +107,10 @@ pub fn browser_ui_layout(width: i32, height: i32) -> BrowserUiLayout {
     let status_y = h - margin - status_h;
     let content_h = (status_y - gap - content_y).max(80);
     let left_w = inner_w * 21 / 100;
-    let log_h = (content_h - gap) * 18 / 100;
-    let space_h = (content_h - log_h - gap).max(40);
+    let space_h = ((content_h - gap) * 38 / 100)
+        .max(100)
+        .min(content_h - gap - 60);
+    let log_h = (content_h - space_h - gap).max(40);
     let space_list = (margin, content_y, left_w, space_h);
     let log_list = (margin, content_y + space_h + gap, left_w, log_h);
     let vx = margin + left_w + gap;
@@ -551,11 +553,22 @@ mod platform {
                         | 0x0000,
                     0,
                 ),
-                15 | 16 => (
+                15 => (
                     "LISTBOX",
                     win32::WS_CHILD
                         | win32::WS_VISIBLE
                         | win32::WS_VSCROLL
+                        | win32::WS_BORDER
+                        | win32::LBS_NOTIFY
+                        | win32::LBS_HASSTRINGS,
+                    win32::WS_EX_CLIENTEDGE,
+                ),
+                16 => (
+                    "LISTBOX",
+                    win32::WS_CHILD
+                        | win32::WS_VISIBLE
+                        | win32::WS_VSCROLL
+                        | 0x0010_0000 // WS_HSCROLL：长日志行可横向滚动查看
                         | win32::WS_BORDER
                         | win32::LBS_NOTIFY
                         | win32::LBS_HASSTRINGS,
@@ -663,12 +676,8 @@ mod platform {
         if !space_list.is_null() {
             win32::SendMessageW(space_list, win32::LB_RESETCONTENT, 0, 0);
             for (i, session) in ws.sessions().iter().enumerate() {
-                let line = format!(
-                    "{} | {} | {}",
-                    super::super::contract::SPACE_IDS[i],
-                    session.title(),
-                    session.control_label()
-                );
+                let short_name = super::super::contract::SPACE_IDS[i].trim_start_matches("space-");
+                let line = format!("S{} {} [{}]", i + 1, short_name, session.control_label());
                 let wide = win32::to_wide(&line);
                 win32::SendMessageW(
                     space_list,
@@ -682,6 +691,7 @@ mod platform {
         let log_list = controls[16] as win32::HWND;
         if !log_list.is_null() {
             win32::SendMessageW(log_list, win32::LB_RESETCONTENT, 0, 0);
+            win32::SendMessageW(log_list, 0x0193, 640, 0); // LB_SETHORIZONTALEXTENT
             for line in ws.log_lines().into_iter().take(MAX_LOG_LINES) {
                 let wide = win32::to_wide(&line);
                 win32::SendMessageW(
@@ -702,6 +712,9 @@ mod platform {
             let wide = win32::to_wide(&text);
             win32::SetWindowTextW(status, wide.as_ptr());
         }
+        let title = format!("{BROWSER_WINDOW_TITLE} — {}", ws.active_session().title());
+        let title_wide = win32::to_wide(&title);
+        win32::SetWindowTextW(hwnd, title_wide.as_ptr());
         win32::InvalidateRect(hwnd, null(), 0);
     }
 

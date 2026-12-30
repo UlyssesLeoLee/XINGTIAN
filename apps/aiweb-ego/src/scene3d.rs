@@ -8,10 +8,11 @@ use super::workspace::BrowserWorkspace;
 
 pub const MAX_3D_PINS: usize = 24;
 
-const CAMERA_DIST: f32 = 10.5;
-const FOCAL_SCALE: f32 = 0.95;
-const PAGE_W: f32 = 4.8;
-const PAGE_H: f32 = 3.6;
+const CAMERA_DIST: f32 = 11.0;
+const FOCAL_SCALE: f32 = 1.45;
+const PAGE_W: f32 = 7.4;
+const PAGE_H: f32 = 4.8;
+const PAGE_CY: f32 = 0.30;
 const PAGE_Z: f32 = -0.12;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -179,8 +180,8 @@ pub fn render_browser_scene(
         height,
         yaw,
         pitch,
-        (0.0, 0.0, 0.22),
-        (5.66, 4.46, 0.28),
+        (0.0, PAGE_CY, 0.22),
+        (PAGE_W + 0.86, PAGE_H + 0.86, 0.28),
         BLACK,
     );
     draw_box(
@@ -190,8 +191,8 @@ pub fn render_browser_scene(
         height,
         yaw,
         pitch,
-        (0.0, 1.98, 0.10),
-        (5.52, 0.36, 0.40),
+        (0.0, PAGE_CY + PAGE_H * 0.5 + 0.18, 0.10),
+        (PAGE_W + 0.72, 0.36, 0.40),
         BEZEL_YELLOW,
     );
     draw_box(
@@ -201,8 +202,8 @@ pub fn render_browser_scene(
         height,
         yaw,
         pitch,
-        (0.0, -1.98, 0.10),
-        (5.52, 0.36, 0.40),
+        (0.0, PAGE_CY - PAGE_H * 0.5 - 0.18, 0.10),
+        (PAGE_W + 0.72, 0.36, 0.40),
         BEZEL_ORANGE,
     );
     draw_box(
@@ -212,8 +213,8 @@ pub fn render_browser_scene(
         height,
         yaw,
         pitch,
-        (-2.58, 0.0, 0.10),
-        (0.36, 3.60, 0.40),
+        (-(PAGE_W * 0.5 + 0.18), PAGE_CY, 0.10),
+        (0.36, PAGE_H, 0.40),
         BEZEL_ORANGE,
     );
     draw_box(
@@ -223,16 +224,16 @@ pub fn render_browser_scene(
         height,
         yaw,
         pitch,
-        (2.58, 0.0, 0.10),
-        (0.36, 3.60, 0.40),
+        (PAGE_W * 0.5 + 0.18, PAGE_CY, 0.10),
+        (0.36, PAGE_H, 0.40),
         BEZEL_YELLOW,
     );
     // 4 条内屏黑色描边严格位于 page UV 四边形外侧，绝不遮挡页面内部像素。
     for (cx, cy, sx, sy) in [
-        (0.0, PAGE_H * 0.5 + 0.03, PAGE_W + 0.12, 0.06),
-        (0.0, -PAGE_H * 0.5 - 0.03, PAGE_W + 0.12, 0.06),
-        (-PAGE_W * 0.5 - 0.03, 0.0, 0.06, PAGE_H),
-        (PAGE_W * 0.5 + 0.03, 0.0, 0.06, PAGE_H),
+        (0.0, PAGE_CY + PAGE_H * 0.5 + 0.03, PAGE_W + 0.12, 0.06),
+        (0.0, PAGE_CY - PAGE_H * 0.5 - 0.03, PAGE_W + 0.12, 0.06),
+        (-PAGE_W * 0.5 - 0.03, PAGE_CY, 0.06, PAGE_H),
+        (PAGE_W * 0.5 + 0.03, PAGE_CY, 0.06, PAGE_H),
     ] {
         draw_box(
             &mut out,
@@ -251,7 +252,7 @@ pub fn render_browser_scene(
     let mut space_cards = Vec::with_capacity(4);
     let active_idx = workspace.active_index();
     for i in 0..4 {
-        let cy = [1.95, 0.65, -0.65, -1.95][i];
+        let cy = [2.25, 0.75, -0.75, -2.25][i];
         let color = if workspace.sessions()[i].owner_is_user() {
             Rgb(242, 74, 62)
         } else if i == active_idx {
@@ -266,8 +267,8 @@ pub fn render_browser_scene(
             height,
             yaw,
             pitch,
-            (-4.25, cy, 0.49),
-            (1.38, 1.06, 0.30),
+            (-5.55, cy, 0.49),
+            (1.70, 1.24, 0.30),
             BLACK,
         );
         draw_box(
@@ -277,11 +278,11 @@ pub fn render_browser_scene(
             height,
             yaw,
             pitch,
-            (-4.25, cy, 0.45),
-            (1.26, 0.96, 0.28),
+            (-5.55, cy, 0.45),
+            (1.56, 1.10, 0.28),
             color,
         );
-        let corners = box_corners((-4.25, cy, 0.45), (1.26, 0.96, 0.28));
+        let corners = box_corners((-5.55, cy, 0.45), (1.56, 1.10, 0.28));
         if let Some(rect) = projected_aabb(&corners, &project, width, height) {
             space_cards.push((i, rect));
         }
@@ -302,10 +303,10 @@ pub fn render_browser_scene(
 
     // 下方 4 个 3D 挤出导航按钮（顺序固定 Back / Forward / Reload / Home）。
     let dock_defs = [
-        (DockAction::Back, -1.95, Rgb(46, 204, 113)),
-        (DockAction::Forward, -0.65, Rgb(45, 196, 214)),
-        (DockAction::Reload, 0.65, Rgb(255, 166, 40)),
-        (DockAction::Home, 1.95, Rgb(176, 112, 240)),
+        (DockAction::Back, -2.7, Rgb(46, 204, 113)),
+        (DockAction::Forward, -0.9, Rgb(45, 196, 214)),
+        (DockAction::Reload, 0.9, Rgb(255, 166, 40)),
+        (DockAction::Home, 2.7, Rgb(176, 112, 240)),
     ];
     let mut dock_buttons = Vec::with_capacity(4);
     for (action, cx, color) in dock_defs {
@@ -316,8 +317,8 @@ pub fn render_browser_scene(
             height,
             yaw,
             pitch,
-            (cx, -2.85, -0.01),
-            (1.14, 0.60, 0.32),
+            (cx, -3.12, -0.01),
+            (1.50, 0.70, 0.32),
             BLACK,
         );
         draw_box(
@@ -327,11 +328,11 @@ pub fn render_browser_scene(
             height,
             yaw,
             pitch,
-            (cx, -2.85, -0.05),
-            (1.02, 0.50, 0.30),
+            (cx, -3.12, -0.05),
+            (1.36, 0.56, 0.30),
             color,
         );
-        let corners = box_corners((cx, -2.85, -0.05), (1.02, 0.50, 0.30));
+        let corners = box_corners((cx, -3.12, -0.05), (1.36, 0.56, 0.30));
         if let Some(rect) = projected_aabb(&corners, &project, width, height) {
             dock_buttons.push((action, rect));
         }
@@ -418,11 +419,11 @@ pub fn render_browser_scene(
         .iter()
         .map(|(_, r)| r.y)
         .fold(height as f32 - 12.0, f32::min);
-    let col_w = ((width as f32) * 0.24).clamp(48.0, 220.0);
-    let bx = (q_max_x + 20.0)
-        .min((width as f32 - 8.0 - col_w).max(4.0))
+    let col_w = ((width as f32) * 0.10).clamp(64.0, 104.0);
+    let bx = (q_max_x + 16.0)
+        .min((width as f32 - 10.0 - col_w).max(4.0))
         .max(4.0);
-    let bw = (width as f32 - 8.0 - bx).min(col_w).max(8.0);
+    let bw = (width as f32 - 10.0 - bx).min(col_w).max(40.0);
     let band_top = 12.0f32.min(height as f32 * 0.1);
     let band_bottom = (dock_top - 10.0)
         .min(height as f32 - 10.0)
@@ -436,50 +437,102 @@ pub fn render_browser_scene(
     };
 
     let quad3d = page_corners_3d();
+    let mut highlights: Vec<[(f32, f32); 4]> = Vec::new();
     let mut anchors = Vec::with_capacity(count);
     for (i, entry) in entries.iter().enumerate() {
-        let (u, v) = match &entry.rect {
-            Some(r) => (
-                ((r.x + r.w * 0.5) / tex_w.max(1) as f32).clamp(0.0, 1.0),
-                ((r.y + r.h * 0.5 - scroll_y) / tex_h.max(1) as f32).clamp(0.0, 1.0),
-            ),
+        let mut on_page = false;
+        let (u_edge, v_mid) = match &entry.rect {
+            Some(r) => {
+                let tw = tex_w.max(1) as f32;
+                let th = tex_h.max(1) as f32;
+                let u0 = (r.x / tw).clamp(0.0, 1.0);
+                let u1 = ((r.x + r.w) / tw).clamp(0.0, 1.0);
+                let v0_raw = (r.y - scroll_y) / th;
+                let v1_raw = (r.y + r.h - scroll_y) / th;
+                let v0 = v0_raw.clamp(0.0, 1.0);
+                let v1 = v1_raw.clamp(0.0, 1.0);
+                let v_mid_raw = (v0_raw + v1_raw) * 0.5;
+                if u1 > u0 && v1 > v0 && (0.0..=1.0).contains(&v_mid_raw) {
+                    on_page = true;
+                    let corners_uv = [(u0, v0), (u1, v0), (u1, v1), (u0, v1)];
+                    let mut sq = [(0.0, 0.0); 4];
+                    let mut ok = true;
+                    for (ci, (cu, cv)) in corners_uv.iter().enumerate() {
+                        let cp3 = bilinear3(&quad3d, *cu, *cv);
+                        match project(Vec3 {
+                            x: cp3.x,
+                            y: cp3.y,
+                            z: cp3.z - 0.03,
+                        }) {
+                            Some(pp) => sq[ci] = (pp.x, pp.y),
+                            None => ok = false,
+                        }
+                    }
+                    if ok {
+                        highlights.push(sq);
+                    }
+                }
+                (u1, v_mid_raw.clamp(0.0, 1.0))
+            }
             None => (0.05, (0.05 + i as f32 * 0.03).clamp(0.0, 1.0)),
         };
-        // v 已扣除 scroll_y，对应纹理行（视口 y），标签随滚动跟踪链接位置。
-        let tex_u = u;
-        let tex_v = v;
-        let p3 = bilinear3(&quad3d, tex_u, tex_v);
-        let p3 = Vec3 {
-            x: p3.x,
-            y: p3.y,
-            z: p3.z - 0.07,
-        };
-        draw_diamond(&mut out, &mut zbuf, width, height, yaw, pitch, p3);
-        let anchor_screen = project(p3);
-        let ax = anchor_screen.map(|p| p.x).unwrap_or(0.0);
-        let ay = anchor_screen.map(|p| p.y).unwrap_or(0.0);
+        // 标记与引线起点放在链接右边缘，避免压住链接文字本体；视口外链接不堆叠菱形与引线。
         let badge_rect = ScreenRect {
             x: bx,
             y: band_top + i as f32 * pitch_slot,
             w: bw,
-            h: (pitch_slot - 3.0).clamp(4.0, 20.0).min(pitch_slot.max(1.0)),
+            h: (pitch_slot - 3.0).clamp(4.0, 26.0).min(pitch_slot.max(1.0)),
         };
-        anchors.push((ax, ay, badge_rect, entry.reference.clone()));
+        let (ax, ay) = if on_page {
+            let marker_uv = ((u_edge + 0.012).min(1.0), v_mid);
+            let p3 = bilinear3(&quad3d, marker_uv.0, marker_uv.1);
+            let p3 = Vec3 {
+                x: p3.x,
+                y: p3.y,
+                z: p3.z - 0.07,
+            };
+            draw_diamond(&mut out, &mut zbuf, width, height, yaw, pitch, p3);
+            let edge_p3 = bilinear3(&quad3d, u_edge, v_mid);
+            let anchor_screen = project(Vec3 {
+                x: edge_p3.x,
+                y: edge_p3.y,
+                z: edge_p3.z - 0.03,
+            });
+            (
+                anchor_screen.map(|p| p.x).unwrap_or(bx - 6.0),
+                anchor_screen
+                    .map(|p| p.y)
+                    .unwrap_or(badge_rect.y + badge_rect.h * 0.5),
+            )
+        } else {
+            (bx - 6.0, badge_rect.y + badge_rect.h * 0.5)
+        };
+        anchors.push((ax, ay, badge_rect, entry.reference.clone(), on_page));
     }
 
-    // 3D 场景完成后绘制屏幕空间黑色引线（在标签 pill 之前），再画标签与像素字体。
-    for (ax, ay, rect, _) in &anchors {
-        draw_thick_line(
+    // 先给每个对应链接画红色高亮框（不遮挡内部像素），再画 1px 细引线到标签列。
+    for sq in &highlights {
+        for e in 0..4 {
+            let (x0, y0) = sq[e];
+            let (x1, y1) = sq[(e + 1) % 4];
+            draw_line_px(&mut out, width, height, x0, y0, x1, y1, 1, Rgb(220, 36, 28));
+        }
+    }
+    for (ax, ay, rect, _, on_page) in &anchors {
+        let line_end_x = if *on_page { rect.x } else { rect.x - 1.0 };
+        draw_line_px(
             &mut out,
             width,
             height,
             *ax,
             *ay,
-            rect.x,
+            line_end_x,
             rect.y + rect.h * 0.5,
+            0,
+            BLACK,
         );
     }
-    for (_, _, rect, reference) in &anchors {
+    for (_, _, rect, reference, _) in &anchors {
         draw_pill(&mut out, width, height, *rect, Rgb(255, 214, 40), reference);
     }
 
@@ -510,7 +563,7 @@ pub fn render_browser_scene(
             page_quad_screen,
             pin_badges: anchors
                 .into_iter()
-                .map(|(_, _, rect, reference)| (reference, rect))
+                .map(|(_, _, rect, reference, _)| (reference, rect))
                 .collect(),
             space_cards,
             dock_buttons,
@@ -551,22 +604,22 @@ fn page_corners_3d() -> [Vec3; 4] {
     [
         Vec3 {
             x: -hw,
-            y: hh,
+            y: PAGE_CY + hh,
             z: PAGE_Z,
         },
         Vec3 {
             x: hw,
-            y: hh,
+            y: PAGE_CY + hh,
             z: PAGE_Z,
         },
         Vec3 {
             x: hw,
-            y: -hh,
+            y: PAGE_CY - hh,
             z: PAGE_Z,
         },
         Vec3 {
             x: -hw,
-            y: -hh,
+            y: PAGE_CY - hh,
             z: PAGE_Z,
         },
     ]
@@ -978,6 +1031,7 @@ fn draw_background(out: &mut [u8], width: usize, height: usize) {
     }
 }
 
+#[allow(dead_code)]
 fn draw_thick_line(
     out: &mut [u8],
     width: usize,
@@ -987,18 +1041,39 @@ fn draw_thick_line(
     x1: f32,
     y1: f32,
 ) {
+    draw_line_px(out, width, height, x0, y0, x1, y1, 1, BLACK);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_line_px(
+    out: &mut [u8],
+    width: usize,
+    height: usize,
+    x0: f32,
+    y0: f32,
+    x1: f32,
+    y1: f32,
+    radius: i32,
+    color: Rgb,
+) {
     let dist = ((x1 - x0).powi(2) + (y1 - y0).powi(2)).sqrt();
     let steps = dist.ceil().max(1.0) as usize;
     for i in 0..=steps {
         let t = i as f32 / steps as f32;
         let px = x0 + (x1 - x0) * t;
         let py = y0 + (y1 - y0) * t;
-        for dy in -1i32..=1 {
-            for dx in -1i32..=1 {
+        for dy in -radius..=radius {
+            for dx in -radius..=radius {
                 let ix = px.round() as i32 + dx;
                 let iy = py.round() as i32 + dy;
                 if ix >= 0 && iy >= 0 && (ix as usize) < width && (iy as usize) < height {
-                    put_bgra(out, iy as usize * width + ix as usize, 0, 0, 0);
+                    put_bgra(
+                        out,
+                        iy as usize * width + ix as usize,
+                        color.2,
+                        color.1,
+                        color.0,
+                    );
                 }
             }
         }

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Network Policy - XINGTIAN</title>
+<style>
+body { color: #0f172a; background-color: #ffffff; margin: 12px; padding: 10px; font-size: 15px; }
+h1 { font-size: 23px; font-weight: bold; color: #7f1d1d; margin-top: 0; }
+h2 { font-size: 18px; font-weight: bold; color: #1e3a8a; }
+p { color: #1e293b; }
+ul { margin-left: 14px; padding-left: 10px; }
+a { color: #1d4ed8; text-decoration: underline; }
+div.card { display: block; width: 560px; border: 1px solid #cbd5e1; border-width: 1px; border-color: #cbd5e1; background-color: #f1f5f9; margin: 10px 0; padding: 10px; }
+</style>
+</head>
+<body>
+<!-- XINGTIAN native browser demo site -->
+<h1>网络出站与加载策略说明</h1>
+<p>默认出站策略仅允许回环地址、本地文件与内部 about 页面；公网保持关闭。</p>
+
+<div class="card">
+  <h2>允许的测试目标</h2>
+  <ul>
+    <li><a href="http://127.0.0.1:8765/index.html">http://127.0.0.1:8765/index.html</a>（回环 HTTP）</li>
+    <li><a href="../browser_site/index.html">../browser_site/index.html</a>（相对 file 链接）</li>
+    <li><a href="guide.html">guide.html</a> 与 <a href="./space-alpha.html">./space-alpha.html</a></li>
+    <li><a href="about:help">about:help</a>（内部帮助页）</li>
+  </ul>
+</div>
+
+<div class="card" style="background-color: #fef2f2; color: #7f1d1d;">
+  <p style="color: #991b1b;">https:// 因纯 std 无 TLS 被显式拒绝；不支持 JavaScript、WebSocket 与 Cookie 持久化。</p>
+  <p>返回 <a href="index.html">首页</a> 或 <a href="guide.html">指南</a>。</p>
+</div>
+</body>
+</html>

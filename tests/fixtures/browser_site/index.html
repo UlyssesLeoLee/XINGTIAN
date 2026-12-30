@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>XINGTIAN Native Browser Home</title>
+<style>
+body { color: #1f2933; background-color: #ffffff; margin: 12px; padding: 8px; font-size: 16px; }
+h1 { color: #0b3d91; font-weight: bold; font-size: 26px; margin-top: 4px; margin-bottom: 10px; }
+h2 { color: #102a43; font-weight: bold; font-size: 20px; }
+p { color: #334e68; margin-top: 6px; margin-bottom: 6px; }
+ul { margin-left: 18px; padding-left: 12px; }
+li { color: #243b53; margin-bottom: 4px; }
+a { color: #0b5cad; text-decoration: underline; }
+div.card { display: block; border: 2px solid #334e68; border-width: 2px; border-color: #334e68; background-color: #f0f4f8; padding: 10px; margin-top: 10px; margin-bottom: 10px; width: 520px; }
+input { border: 1px solid #627d98; padding: 4px; margin-right: 6px; width: 200px; }
+button { background: #0b3d91; color: #ffffff; padding: 4px; border-color: #0b3d91; }
+</style>
+</head>
+<body>
+<!-- XINGTIAN native browser demo site -->
+<h1>XINGTIAN 原生网页内核演示首页</h1>
+<p style="color: #1f2933; background-color: #e6f6ff;">纯 std HTML DOM、CSS 子集与软件光栅化的本地测试页面（非浏览器兼容、非安全验收）。</p>
+
+<div class="card">
+  <h2>站内相对导航</h2>
+  <ul>
+    <li><a href="guide.html">使用指南 guide.html</a></li>
+    <li><a href="space-alpha.html">Space Alpha 页面</a></li>
+    <li><a href="./guide.html">相对 file 路径 ./guide.html</a></li>
+    <li><a href="../browser_site/index.html">父目录回指首页</a></li>
+  </ul>
+</div>
+
+<div class="card" style="background-color: #fffbea; color: #3e4c59;">
+  <h2 style="font-weight: bold;">特殊 scheme 与回环链接</h2>
+  <ul>
+    <li><a href="http://127.0.0.1:8765/index.html">回环 HTTP 入口 127.0.0.1:8765</a></li>
+    <li><a href="about:help">内置帮助 about:help</a></li>
+  </ul>
+</div>
+
+<form action="search.html" method="get">
+  <p><label>本地查询词：</label><input type="text" name="q" value="dom"></p>
+  <button type="submit">提交查询（子集演示）</button>
+</form>
+</body>
+</html>

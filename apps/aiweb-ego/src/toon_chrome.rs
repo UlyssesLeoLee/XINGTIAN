@@ -25,17 +25,17 @@ impl RectI {
         self.w > 0
             && self.h > 0
             && px >= self.x
-            && px < self.x + self.w
+            && px < self.right()
             && py >= self.y
-            && py < self.y + self.h
+            && py < self.bottom()
     }
 
     pub fn right(&self) -> i32 {
-        self.x + self.w
+        self.x.saturating_add(self.w)
     }
 
     pub fn bottom(&self) -> i32 {
-        self.y + self.h
+        self.y.saturating_add(self.h)
     }
 }
 
@@ -164,6 +164,8 @@ pub enum ChromeAction {
     ToggleDrawer,
     PinBadge(usize),
     ResetCamera,
+    /// 菜单/建议卡片自身的非条目区域：消费鼠标交互，不透传给下层热区。
+    MenuSurface,
 }
 
 #[derive(Clone, Debug)]
@@ -1219,7 +1221,8 @@ pub fn render_toon_chrome(
         0
     } else {
         let cap = inner_w * if w >= 700 { 38 } else { 32 } / 100;
-        let want = view.spaces.len() as i32 * if w >= 700 { 104 } else { 66 };
+        let per_space = if w >= 700 { 104 } else { 66 };
+        let want = (view.spaces.len() as i64 * per_space).min(i64::from(cap)) as i32;
         cap.min(want).max(0)
     };
     let space_zone_x = (inner_right - space_zone_w).max(inner_x);
@@ -1232,12 +1235,12 @@ pub fn render_toon_chrome(
     let mut last_slot_end = inner_x;
     for i in 0..n_tabs {
         let sx0 = if n_tabs > 0 {
-            inner_x + tabs_zone_w * i as i32 / n_tabs as i32
+            inner_x.saturating_add((i64::from(tabs_zone_w) * i as i64 / n_tabs as i64) as i32)
         } else {
             inner_x
         };
         let sx1 = if n_tabs > 0 {
-            inner_x + tabs_zone_w * (i + 1) as i32 / n_tabs as i32
+            inner_x.saturating_add((i64::from(tabs_zone_w) * (i as i64 + 1) / n_tabs as i64) as i32)
         } else {
             inner_x
         };
@@ -1353,8 +1356,11 @@ pub fn render_toon_chrome(
     if space_zone_w > 0 {
         let ns = view.spaces.len();
         for (idx, sp) in view.spaces.iter().enumerate() {
-            let sx0 = space_zone_x + space_zone_w * idx as i32 / ns.max(1) as i32;
-            let sx1 = space_zone_x + space_zone_w * (idx + 1) as i32 / ns.max(1) as i32;
+            let sx0 = space_zone_x
+                .saturating_add((i64::from(space_zone_w) * idx as i64 / ns.max(1) as i64) as i32);
+            let sx1 = space_zone_x.saturating_add(
+                (i64::from(space_zone_w) * (idx as i64 + 1) / ns.max(1) as i64) as i32,
+            );
             let r = inside_window(
                 RectI::new(
                     sx0 + 1,
@@ -1967,16 +1973,20 @@ pub fn render_toon_chrome(
             if !hx.is_finite() || !hy.is_finite() || !hw.is_finite() || !hh.is_finite() {
                 continue;
             }
-            let local = RectI::new(
-                hx.round() as i32,
-                hy.round() as i32,
-                hw.round().max(1.0) as i32,
-                hh.round().max(1.0) as i32,
-            );
-            let box_r = inside_window(
-                RectI::new(vp.x + local.x, vp.y + local.y, local.w, local.h),
-                vp,
-            );
+            // 先在 f64 中做偏移与裁剪，避免极大有限浮点转 i32 后坐标相加溢出。
+            let lx = f64::from(hx.round());
+            let ly = f64::from(hy.round());
+            let lw = f64::from(hw.round().max(1.0));
+            let lh = f64::from(hh.round().max(1.0));
+            let vx0 = f64::from(vp.x);
+            let vy0 = f64::from(vp.y);
+            let vx1 = vx0 + f64::from(vp.w);
+            let vy1 = vy0 + f64::from(vp.h);
+            let x0 = (vx0 + lx).max(vx0).min(vx1);
+            let y0 = (vy0 + ly).max(vy0).min(vy1);
+            let x1 = (vx0 + lx + lw).max(x0).min(vx1);
+            let y1 = (vy0 + ly + lh).max(y0).min(vy1);
+            let box_r = RectI::new(x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32);
             if box_r.w <= 0 || box_r.h <= 0 {
                 continue;
             }
@@ -2200,6 +2210,7 @@ pub fn render_toon_chrome(
                 win,
             );
         }
+        add_hot(&mut t_sugg, card, ChromeAction::MenuSurface, true, win);
     }
 
     // 10. Toast 漫画卡（非交互、无热区），位于工具栏下方右端并夹在窗口内。
@@ -2231,9 +2242,9 @@ pub fn render_toon_chrome(
         let cx = (l.menu_btn.right() - card_w)
             .min((w - card_w - 4).max(0))
             .max(0);
-        let mut total_h = 33;
+        let mut total_h: i32 = 33;
         for it in items {
-            total_h += if it.label == "-" { 10 } else { 28 };
+            total_h = total_h.saturating_add(if it.label == "-" { 10 } else { 28 });
         }
         let cy = l.toolbar_bottom.min((h - total_h.min(h) - 4).max(0)).max(0);
         draw_main_menu_card(
@@ -2250,9 +2261,9 @@ pub fn render_toon_chrome(
     // 12. 右键上下文菜单（最高优先级热区，位置夹在窗口内）。
     if let Some(cm) = view.context_menu.as_ref() {
         let card_w = 272.min((w - 8).max(1));
-        let mut total_h = 16;
+        let mut total_h: i32 = 16;
         for (_, it) in &cm.items {
-            total_h += if it.label == "-" { 10 } else { 26 };
+            total_h = total_h.saturating_add(if it.label == "-" { 10 } else { 26 });
         }
         total_h = total_h.min(h);
         let cx =
@@ -2279,6 +2290,9 @@ pub fn render_toon_chrome(
         let mut ry = card.y + 10;
         for (idx, (cmd, it)) in cm.items.iter().enumerate() {
             let rh = if it.label == "-" { 10 } else { 26 };
+            if ry.saturating_add(rh) > card.bottom() {
+                break;
+            }
             let rr = inside_window(RectI::new(card.x + 3, ry, (card.w - 6).max(0), rh), card);
             if rr.w > 0 && rr.h > 0 {
                 if it.label == "-" {
@@ -2318,11 +2332,12 @@ pub fn render_toon_chrome(
                     }
                 }
             }
-            ry += rh;
+            ry = ry.saturating_add(rh);
             if ry >= card.bottom() {
                 break;
             }
         }
+        add_hot(&mut t_context, card, ChromeAction::MenuSurface, true, win);
     }
 
     // 13. Chrome 风格左下角悬停链接气泡（非交互、无热区），位于状态条上方。
@@ -2441,6 +2456,9 @@ fn draw_main_menu_card(
     let mut ry = card.y + 28;
     for (i, it) in items.iter().enumerate() {
         let rh = if it.label == "-" { 10 } else { 28 };
+        if ry.saturating_add(rh) > card.bottom() {
+            break;
+        }
         let rr = inside_window(RectI::new(card.x + 3, ry, (card.w - 6).max(0), rh), card);
         if rr.w > 0 && rr.h > 0 {
             if it.label == "-" {
@@ -2466,11 +2484,20 @@ fn draw_main_menu_card(
                 }
             }
         }
-        ry += rh;
+        ry = ry.saturating_add(rh);
         if ry >= card.bottom() {
             break;
         }
     }
+    add_hot(hot, card, ChromeAction::MenuSurface, true, win);
+}
+
+/// 纯布局测量：直接返回与 `render_toon_chrome` 完全一致的视口内部矩形，不做像素绘制。
+/// 供宿主先测得 3D 视口尺寸再渲染场景，避免每帧多做一遍完整软件界面绘制。
+pub fn viewport_rect_for_size(width: usize, height: usize, view: &ChromeViewState) -> RectI {
+    let w = width.min(MAX_DIM) as i32;
+    let h = height.min(MAX_DIM) as i32;
+    build_full_layout(w, h, view).vp
 }
 
 /// 首个命中的 `enabled` 区域胜出；无命中（如 3D 视口内部）返回 `None`。

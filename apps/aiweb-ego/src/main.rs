@@ -1,19 +1,25 @@
+#![allow(dead_code)]
 //! Phase 11 Ego 对标功能 + 美式卡通真 3D：独立有头桌面二进制。
 //!
-//! 纯 Rust std、零第三方 crate、不依赖 `aiweb-core`，不与无头内核共享进程或会话状态。
-//! 不是真实浏览器 / DOM / JS / 布局 / 渲染 / OS 沙箱 / 安全验收；
-//! 仅做确定性进程内夹具语义参照与真 3D 卡通展示层。
+//! 纯 Rust std + workspace 内 `aiweb-core` 路径依赖，零第三方 crate。
+//! P11 夹具模块原样保留作语义参照；P13 有头窗口通过 `workspace` / `scene3d` /
+//! `browser_window` 驱动真实原生内核 `BrowserSession`（无 JS、无 TLS、默认仅回环/本地文件/about）。
 
+pub mod browser_window;
 pub mod contract;
 pub mod ego;
 pub mod render3d;
+pub mod scene3d;
 pub mod win32;
 pub mod window;
+pub mod workspace;
 
 const HELP_TEXT: &str = "\
 EGO-STYLE CARTOON 3D (fixture) | NOT headless kernel | NOT browser/DOM/JS/sandbox
-Usage: aiweb-ego [--mode headed|headless] [--space <id>] [--probe] [--help|-h]
-  --mode headed     launch the standalone fixture desktop window (default)
+Usage: aiweb-ego [--mode headed|headless] [--space <id>] [--url <url-or-path>|--open <path-or-url>] [--probe] [--help|-h]
+  --mode headed     launch the native-kernel cartoon true 3D desktop browser (default)
+  --url <target>    initial page URL or local file path (about:, file://, http:// loopback)
+  --open <target>   alias for --url (last one wins)
   --mode headless   refused: use aiweb-console or aiwebctl instead
   --space <id>      initial deterministic Space id (space-alpha..space-delta)
   --probe           print the launch contract JSON to stdout and exit 0
@@ -29,6 +35,7 @@ pub enum Mode {
 pub struct Cli {
     pub mode: Mode,
     pub space: Option<String>,
+    pub url: Option<String>,
     pub probe: bool,
     pub help: bool,
 }
@@ -37,6 +44,7 @@ pub fn parse_cli(args: &[String]) -> Result<Cli, (&'static str, String)> {
     let mut cli = Cli {
         mode: Mode::Headed,
         space: None,
+        url: None,
         probe: false,
         help: false,
     };
@@ -66,6 +74,15 @@ pub fn parse_cli(args: &[String]) -> Result<Cli, (&'static str, String)> {
                     "missing value for --space".to_string(),
                 ))?;
                 cli.space = Some(value.clone());
+                i += 2;
+            }
+            "--url" | "--open" => {
+                let flag = args[i].as_str();
+                let value = args.get(i + 1).ok_or((
+                    contract::INVALID_ARGUMENTS,
+                    format!("missing value for {flag}"),
+                ))?;
+                cli.url = Some(value.clone());
                 i += 2;
             }
             "--probe" => {
@@ -111,14 +128,15 @@ pub fn run_cli(args: &[String]) -> i32 {
         println!("{}", contract::launch_contract_json());
         return 0;
     }
-    let mut fixture = match ego::EgoFixture::new(cli.space.as_deref()) {
-        Ok(fixture) => fixture,
-        Err(code) => {
-            eprintln!("{}: {}", code, cli.space.unwrap_or_default());
-            return 2;
-        }
-    };
-    match window::run(&mut fixture) {
+    let mut workspace =
+        match workspace::BrowserWorkspace::new(cli.space.as_deref(), cli.url.as_deref()) {
+            Ok(workspace) => workspace,
+            Err(err) => {
+                eprintln!("{err}");
+                return 2;
+            }
+        };
+    match browser_window::run(&mut workspace) {
         Ok(()) => 0,
         Err(code) => {
             eprintln!("{code}: {code}");
@@ -148,6 +166,7 @@ mod unit_main_cli {
         let cli = parse_cli(&argv(&[])).expect("defaults");
         assert_eq!(cli.mode, Mode::Headed);
         assert_eq!(cli.space, None);
+        assert_eq!(cli.url, None);
         assert!(!cli.probe && !cli.help);
 
         let cli = parse_cli(&argv(&[
@@ -175,6 +194,8 @@ mod unit_main_cli {
             vec!["--mode", "other"],
             vec!["--space"],
             vec!["--space=space-beta"],
+            vec!["--url"],
+            vec!["--open"],
         ] {
             assert_eq!(
                 parse_cli(&argv(&bad)).err().map(|(code, _)| code),
@@ -182,6 +203,29 @@ mod unit_main_cli {
                 "accepted {bad:?}"
             );
         }
+    }
+
+    #[test]
+    fn unit_main_parse_cli_url_and_open_last_wins() {
+        let cli = parse_cli(&argv(&["--url", "about:guide"])).expect("url");
+        assert_eq!(cli.url.as_deref(), Some("about:guide"));
+        let cli = parse_cli(&argv(&[
+            "--url",
+            "about:home",
+            "--open",
+            "./tests/fixtures/browser_site/index.html",
+        ]))
+        .expect("last wins");
+        assert_eq!(
+            cli.url.as_deref(),
+            Some("./tests/fixtures/browser_site/index.html")
+        );
+        assert_eq!(
+            run_cli(&argv(&["--mode", "headless", "--url", "about:home"])),
+            2
+        );
+        assert_eq!(run_cli(&argv(&["--open"])), 2);
+        assert_eq!(run_cli(&argv(&["--url"])), 2);
     }
 
     #[test]

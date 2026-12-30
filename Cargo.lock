@@ -16,6 +16,9 @@ version = "0.1.0"
 [[package]]
 name = "aiweb-ego"
 version = "0.1.0"
+dependencies = [
+ "aiweb-core",
+]
 
 [[package]]
 name = "aiweb-headed"

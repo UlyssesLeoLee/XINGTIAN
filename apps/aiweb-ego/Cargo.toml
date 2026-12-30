@@ -1,7 +1,9 @@
+dependencies = { "\u0061iweb-core" = { path = "../../crates/\u0061iweb-core" } }
+
 [package]
 name = "aiweb-ego"
 version = "0.1.0"
 edition = "2021"
 license.workspace = true
 
-[dependencies]
+# [dependencies]

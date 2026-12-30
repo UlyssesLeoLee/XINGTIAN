@@ -294,6 +294,49 @@ fn history_is_newest_first_deduped_capped_and_clearable_from_page() {
     assert!(ws.history().is_empty());
     assert_eq!(ws.active_session().current_url(), "about:history");
     assert!(ws.log_lines().iter().any(|l| l == "history cleared"));
+
+    let url_a = urls[0].clone();
+    let url_b = urls[1].clone();
+    for target in [&url_a, &url_b, &url_a, &url_b] {
+        ws.open_target(target).unwrap();
+    }
+    assert_eq!(ws.history().len(), 2);
+    assert_eq!(ws.history()[0].url, url_b);
+    assert_eq!(ws.history()[1].url, url_a);
+    assert!(ws.history()[0].visit_seq > ws.history()[1].visit_seq);
+
+    for step in 0..urls.len() {
+        let pick = &urls[(step * 37 + 17) % urls.len()];
+        ws.open_target(pick).unwrap();
+    }
+    assert_eq!(ws.history().len(), MAX_HISTORY_ENTRIES);
+    let unique_urls: std::collections::HashSet<&str> =
+        ws.history().iter().map(|e| e.url.as_str()).collect();
+    assert_eq!(unique_urls.len(), MAX_HISTORY_ENTRIES);
+
+    ws.open_target(&url_a).unwrap();
+    ws.open_target(&url_b).unwrap();
+    ws.open_target(&url_a).unwrap();
+    ws.open_target("about:history").unwrap();
+    let links = ws.active_session().doc().links();
+    assert_eq!(
+        links.iter().filter(|(_, href, _)| href == &url_a).count(),
+        1,
+        "history page must list non-adjacently revisited A exactly once"
+    );
+    let entry_hrefs: Vec<&str> = links
+        .iter()
+        .map(|(_, href, _)| href.as_str())
+        .filter(|href| {
+            !matches!(
+                *href,
+                "about:clear-history" | "about:home" | "about:bookmarks"
+            )
+        })
+        .collect();
+    assert_eq!(entry_hrefs.len(), MAX_HISTORY_ENTRIES);
+    assert_eq!(entry_hrefs[0], url_a);
+    assert_eq!(entry_hrefs[1], url_b);
 }
 
 #[test]

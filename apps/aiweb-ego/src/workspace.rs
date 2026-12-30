@@ -183,18 +183,10 @@ impl BrowserWorkspace {
         }
         let target = if lower.contains("://") || lower.starts_with("about:") {
             trimmed.to_string()
+        } else if is_rooted_or_existing_local_path(trimmed) || has_drive_colon_prefix(trimmed) {
+            local_path_to_file_url(trimmed)
         } else {
-            let bytes = trimmed.as_bytes();
-            let drive_like = bytes.len() >= 2 && bytes[1] == b':';
-            if trimmed.starts_with('/')
-                || trimmed.starts_with('\\')
-                || drive_like
-                || Path::new(trimmed).is_file()
-            {
-                local_path_to_file_url(trimmed)
-            } else {
-                trimmed.to_string()
-            }
+            trimmed.to_string()
         };
         match self.active_session_mut().navigate(&target) {
             Ok(()) => {
@@ -539,12 +531,8 @@ pub fn classify_omnibox_input(input: &str) -> OmniboxResolution {
     {
         return OmniboxResolution::Navigate(trimmed.to_string());
     }
-    let bytes = trimmed.as_bytes();
-    let drive_like = bytes.len() >= 2 && bytes[1] == b':';
-    if trimmed.starts_with('/')
-        || trimmed.starts_with('\\')
-        || (drive_like && bytes[0].is_ascii_alphabetic())
-        || Path::new(trimmed).is_file()
+    if is_rooted_or_existing_local_path(trimmed)
+        || (has_drive_colon_prefix(trimmed) && trimmed.as_bytes()[0].is_ascii_alphabetic())
     {
         return OmniboxResolution::Navigate(local_path_to_file_url(trimmed));
     }
@@ -1172,13 +1160,8 @@ impl BrowserWorkspace {
         let title = self.active_session().title().to_string();
         let visit_seq = self.next_visit_seq;
         self.next_visit_seq = self.next_visit_seq.saturating_add(1);
-        if let Some(front) = self.history.first_mut() {
-            if front.url == url {
-                front.title = title;
-                front.space_index = self.active;
-                front.visit_seq = visit_seq;
-                return;
-            }
+        if let Some(pos) = self.history.iter().position(|entry| entry.url == url) {
+            self.history.remove(pos);
         }
         self.history.insert(
             0,
@@ -1204,6 +1187,9 @@ impl BrowserWorkspace {
         }
     }
 
+    /// Tab/space-switch entry point for find recomputation. Kept as a named
+    /// alias of [`Self::recompute_find`] so navigation call sites read by intent
+    /// while sharing a single implementation.
     fn sync_find_for_tab(&mut self, reset_index: bool) {
         self.recompute_find(reset_index);
     }
@@ -1237,6 +1223,17 @@ fn is_about_search_target(value: &str) -> bool {
         return false;
     };
     rest == "search" || rest.starts_with("search?") || rest.starts_with("search#")
+}
+
+fn has_drive_colon_prefix(input: &str) -> bool {
+    let bytes = input.as_bytes();
+    bytes.len() >= 2 && bytes[1] == b':'
+}
+
+/// Shared local-path check for rooted (`/`, `\`) or existing file paths; callers
+/// combine this with their own drive-colon policy to keep distinct semantics.
+fn is_rooted_or_existing_local_path(input: &str) -> bool {
+    input.starts_with('/') || input.starts_with('\\') || Path::new(input).is_file()
 }
 
 fn canonical_bookmark_url(url: &str) -> String {

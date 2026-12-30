@@ -19,6 +19,44 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
+REPO_PATH_PREFIXES = ("docs/", "evidence/", "crates/", "apps/", "tests/")
+
+
+def is_repo_path_evidence(entry: str) -> bool:
+    """True if an exit_evidence entry is a repo-relative file path (not a command)."""
+    return entry.startswith(REPO_PATH_PREFIXES) and not any(c.isspace() for c in entry)
+
+
+def check_exit_evidence_files(wps, root: pathlib.Path, skip_source_check: bool = False) -> None:
+    """Assert repo-path exit_evidence entries exist as files (unless skipped)."""
+    if skip_source_check:
+        return
+    for w in wps:
+        for e in w["exit_evidence"]:
+            if is_repo_path_evidence(e):
+                assert (root / e).is_file(), (
+                    f"{w['id']}: exit_evidence file path does not exist on disk: {e}"
+                )
+
+
+def check_md_table_scope_status(md: str, wps) -> None:
+    """Assert each P14 WP markdown table row carries exact `<scope>` / `<status>`."""
+    md_rows = {}
+    for line in md.splitlines():
+        m = re.match(r"^\|\s*(P14-\d{2})\s*\|", line)
+        if m:
+            wid = m.group(1)
+            assert wid not in md_rows, f"duplicate markdown WP table row for {wid}"
+            md_rows[wid] = line
+    for w in wps:
+        wid = w["id"]
+        assert wid in md_rows, f"markdown WP table row missing for {wid}"
+        expected = f"`{w['scope']}` / `{w['status']}`"
+        assert expected in md_rows[wid], (
+            f"{wid}: markdown row must contain exact `{expected}` "
+            f"(JSON scope={w['scope']!r}, status={w['status']!r})"
+        )
+
 
 def main():
     skip_source_check = "--skip-source-check" in sys.argv[1:]
@@ -77,6 +115,9 @@ def main():
             for p in w["parent_wps"]:
                 assert p in master_ids, ("unknown parent WP", w["id"], p)
             assert not forbidden.search(w["status"]), (w["id"], "unsourced completion claim", w["status"])
+
+        check_exit_evidence_files(wps, ROOT, skip_source_check)
+        check_md_table_scope_status(md, wps)
 
         if any(w["status"] == "fixture_tests_passed" for w in wps) and not skip_source_check:
             for rel in (

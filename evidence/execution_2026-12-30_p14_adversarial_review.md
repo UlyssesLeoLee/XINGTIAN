@@ -88,7 +88,7 @@
 
 - **方法**：新增 16 项全部在干净隔离 worktree `F:/XINGTIAN_wt/mutation`（分支 `wp-redgreen-audit`，基点为合并提交 `86a9a08`）与独立 `CARGO_TARGET_DIR=F:/XINGTIAN_wt/targets/mutation-adv` 中，通过直接导入门禁脚本模块并复用其自身的 `run_test_classified` 逐项执行「绿基线 → 写入变异红 → 恢复绿」。
 - **结果**：16 项全部 `red_mutant_rc=101` 且 `red_classification="test_failed"`（`attempts=1`，无 `infra_error`、无编译错误冒充红），`green_baseline_rc=0` 与 `green_restored_rc=0`（分类 `ok`）。跑后 `git -C F:/XINGTIAN_wt/mutation status --short` 为空（全部文件已还原）。
-- **前 82 项说明**：前 82 项对应的修复代码在本轮部分涉及文件（`http_client.rs`/`browser.rs`/`workspace.rs`/`toon_chrome.rs`/`browser_window.rs` 等）已有追加加固，但原 82 项的 `fixed` 片段与守卫测试未被删改（合并后 `git merge` 无冲突且全量 `cargo test` 2025/2025 通过、27 个校验器全过），矩阵保留其此前实测的 82 条真实记录并追加本轮 16 条，合计 **98/98 `passed=true`（`all_passed=true`）**。矩阵 `note` 已如实记录增量实测口径。红绿门禁仅为夹具级证据，非浏览器兼容或安全验收。
+- **前 82 项说明（含发布前审核更正）**：前 82 项的守卫测试函数未被删改（合并后全量 `cargo test` 2025/2025 通过、27 个校验器全过）；82→98 时 1..82 条目记录沿用了此前阶段的实测结果并追加本轮新测的 16 条（合计矩阵文件当时记录为 **98/98 `passed=true`（`all_passed=true`）**，属增量实测口径，**并非 98 项在同一次全量门禁运行中的复测**）。发布前审核进一步发现：上述“原 82 项的 `fixed` 片段未被删改/漂移”的判断并不准确——其中 **#77（`toggle_bookmark_current`）与 #78（`open_omnibox` 的 `LocalSearch` 分支）的 `fixed` 定位片段**因前期书签 URL 规范化（`url` → `canonical`）及移除跨 Space 共享的 `last_search_query` 赋值等源码改动，已与当时 HEAD 源码失配（属未对前 82 项全量重跑所遗留的陈旧片段，旧脚本只在运行循环内遇到才报错中断）。v0.14.0 发布前已修正 #77/#78 的 `fixed`/`mutant` 定义，并在门禁脚本中新增**写任何源码与写矩阵前的全量 98 项预检**（要求每个 `fixed` 在 LF 规范化后恰好匹配 1 次，预检失败直接返回 rc=2 且不写矩阵）及字节级 `try/finally` 精确还原。最终 98 项完整矩阵由主会话合并全部代码修复后用修好的门禁脚本在同一当前 HEAD 隔离 worktree 中完整重跑重新生成（此前矩阵的 98/98 记录仅作增量实测历史口径保留）。红绿门禁仅为夹具级证据，非浏览器兼容或安全验收。
 
 ## 6. 真机 Windows GUI 对抗回归实测与截图
 

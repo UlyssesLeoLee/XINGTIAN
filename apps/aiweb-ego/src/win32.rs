@@ -254,6 +254,17 @@ mod ffi {
             nHeight: c_int,
             bRepaint: BOOL,
         ) -> BOOL;
+        pub fn GetWindowTextW(hWnd: HWND, lpString: *mut u16, nMaxCount: c_int) -> c_int;
+        pub fn GetWindowTextLengthW(hWnd: HWND) -> c_int;
+        pub fn CallWindowProcW(
+            lpPrevWndFunc: WNDPROC,
+            hWnd: HWND,
+            Msg: UINT,
+            wParam: WPARAM,
+            lParam: LPARAM,
+        ) -> LRESULT;
+        pub fn GetParent(hWnd: HWND) -> HWND;
+        pub fn SetFocus(hWnd: HWND) -> HWND;
     }
 
     #[link(name = "gdi32")]
@@ -304,6 +315,8 @@ mod ffi {
         pub fn DeleteObject(hObject: HGDIOBJ) -> BOOL;
         pub fn DeleteDC(hdc: HDC) -> BOOL;
         pub fn GetStockObject(iObject: c_int) -> HGDIOBJ;
+        pub fn CreateSolidBrush(color: COLORREF) -> HBRUSH;
+        pub fn TextOutW(hDC: HDC, x: c_int, y: c_int, lpString: LPCWSTR, c: c_int) -> BOOL;
     }
 
     #[link(name = "kernel32")]
@@ -311,6 +324,14 @@ mod ffi {
         pub fn GetModuleHandleW(lpModuleName: LPCWSTR) -> HMODULE;
         pub fn GetLastError() -> DWORD;
     }
+
+    pub const GWLP_WNDPROC: c_int = -4;
+    pub const WM_LBUTTONDOWN: UINT = 0x0201;
+    pub const WM_MOUSEWHEEL: UINT = 0x020A;
+    pub const VK_RETURN: WPARAM = 0x0D;
+    pub const VK_F5: WPARAM = 0x74;
+    pub const EM_SETSEL: UINT = 0x00B1;
+    pub const FW_BOLD: c_int = 700;
 
     pub type UINT_PTR = usize;
 }

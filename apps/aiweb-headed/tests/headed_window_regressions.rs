@@ -4,8 +4,7 @@
 //! **不是**浏览器 / DOM / JS / 布局 / 渲染 / 沙箱 / 安全验收证据。
 //! 非 Windows 平台额外验证 `window::run` 返回平台不支持错误，不弹窗、不 panic。
 
-#[path = "../src/main.rs"]
-mod app;
+use aiweb_headed as app;
 
 use app::{contract, model, window};
 

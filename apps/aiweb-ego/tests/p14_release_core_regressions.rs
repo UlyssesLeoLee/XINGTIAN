@@ -1,8 +1,7 @@
 //! v0.14.0 release core regressions: global history deduplication by URL,
 //! `about:history` freshness and capacity bounds.
 
-#[path = "../src/main.rs"]
-mod app;
+use aiweb_ego as app;
 
 #[allow(unused_imports)]
 use app::contract;

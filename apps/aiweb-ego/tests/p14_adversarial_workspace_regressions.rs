@@ -2,8 +2,7 @@
 //! find state across agent navigation, `about:` dispatch boundaries, bookmark
 //! canonicalization and search query isolation/encoding.
 
-#[path = "../src/main.rs"]
-mod app;
+use aiweb_ego as app;
 
 #[allow(unused_imports)]
 use app::contract;

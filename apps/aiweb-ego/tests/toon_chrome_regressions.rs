@@ -1,8 +1,7 @@
 #![allow(dead_code)]
-//! 全窗口卡通渲染器独立回归测试（直接编译 `src/toon_chrome.rs`，不依赖 Win32 / main.rs）。
+//! 全窗口卡通渲染器独立回归测试（链接 lib target `aiweb_ego::toon_chrome`，纯逻辑不弹窗）。
 
-#[path = "../src/toon_chrome.rs"]
-mod toon_chrome;
+use aiweb_ego::toon_chrome;
 
 use std::collections::BTreeSet;
 use toon_chrome::*;

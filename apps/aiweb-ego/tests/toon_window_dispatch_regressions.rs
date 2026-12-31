@@ -5,8 +5,7 @@
 //! 同时成立的不变量（不对 stub `new_tab`/`add_bookmark`/`set_find_open` 计数变化做强断言）。
 //! 边界声明：本内核无 JS、无 TLS/HTTPS，不宣称 Chromium 兼容、OS 沙箱或安全验收。
 
-#[path = "../src/main.rs"]
-mod app;
+use aiweb_ego as app;
 
 #[allow(unused_imports)]
 use app::ego;

@@ -4,8 +4,7 @@
 //! **不是**与 ego(lite) 功能对等、协议一致、浏览器兼容、DOM/JS/布局/渲染引擎
 //! 或安全验收证据。无网络监听、无共享进程/会话状态、无审计文件写入。
 
-#[path = "../src/main.rs"]
-mod app;
+use aiweb_ego as app;
 
 use app::{contract, ego, parse_cli, render3d, run_cli, window, Mode};
 
@@ -25,7 +24,7 @@ fn red_p11_01_headless_mode_refused() {
     assert_eq!(run_cli(&argv(&["--mode", "headless", "--help"])), 2);
     assert_eq!(contract::HEADLESS_MODE_REFUSED, "headless_mode_refused");
 
-    let main_src = include_str!("../src/main.rs");
+    let main_src = include_str!("../src/lib.rs");
     let branch = main_src
         .split("if cli.mode == Mode::Headless")
         .nth(1)
@@ -112,7 +111,7 @@ fn red_p11_01_no_aiweb_core_dependency() {
 #[test]
 fn red_p11_01_no_network_listener_or_egress() {
     for source in [
-        include_str!("../src/main.rs"),
+        include_str!("../src/lib.rs"),
         include_str!("../src/contract.rs"),
         include_str!("../src/ego.rs"),
         include_str!("../src/render3d.rs"),
@@ -206,7 +205,7 @@ fn red_p11_01_bounded_output_no_audit_file() {
         contract::launch_contract_json()
     );
     for source in [
-        include_str!("../src/main.rs"),
+        include_str!("../src/lib.rs"),
         include_str!("../src/contract.rs"),
         include_str!("../src/ego.rs"),
         include_str!("../src/render3d.rs"),

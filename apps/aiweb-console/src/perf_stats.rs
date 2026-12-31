@@ -340,6 +340,7 @@ mod windows_ffi {
     #[link(name = "kernel32")]
     extern "system" {
         fn GetCurrentProcess() -> *mut c_void;
+        fn GetProcessHandleCount(process: *mut c_void, handle_count: *mut u32) -> i32;
         fn GetProcessTimes(
             process: *mut c_void,
             creation_time: *mut FileTime,
@@ -347,6 +348,20 @@ mod windows_ffi {
             kernel_time: *mut FileTime,
             user_time: *mut FileTime,
         ) -> i32;
+    }
+
+    pub fn sample_handles() -> Option<u64> {
+        let mut count = 0u32;
+        // SAFETY: GetCurrentProcess returns the current-process pseudo-handle,
+        // which must not be closed; `count` is a valid stack out-pointer.
+        unsafe {
+            let process = GetCurrentProcess();
+            if process.is_null() || GetProcessHandleCount(process, &mut count) == 0 {
+                None
+            } else {
+                Some(u64::from(count))
+            }
+        }
     }
 
     fn filetime_100ns(ft: FileTime) -> u64 {
@@ -404,4 +419,153 @@ pub fn sample_process() -> io::Result<ProcessSample> {
         io::ErrorKind::Unsupported,
         "process sampling is implemented for Windows and Linux",
     ))
+}
+
+/// Read-only OS handle count (open FD count on Linux), `None` when unsupported/failed.
+#[cfg(windows)]
+pub fn sample_handle_count() -> Option<u64> {
+    windows_ffi::sample_handles()
+}
+
+#[cfg(target_os = "linux")]
+pub fn sample_handle_count() -> Option<u64> {
+    std::fs::read_dir("/proc/self/fd")
+        .ok()
+        .map(|entries| entries.count() as u64)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+pub fn sample_handle_count() -> Option<u64> {
+    None
+}
+
+/// Bounded reservoir sampler (Vitter Algorithm R) using deterministic `SeededRng`.
+/// Non-finite values (`NaN`/`inf`) are skipped and do not increment `seen`.
+/// Storage never exceeds `capacity` `f64` values; `capacity == 0` stores nothing.
+pub struct ReservoirSampler {
+    capacity: usize,
+    seen: u64,
+    values: Vec<f64>,
+    rng: SeededRng,
+}
+
+impl ReservoirSampler {
+    pub fn new(capacity: usize, seed: u64) -> Self {
+        Self {
+            capacity,
+            seen: 0,
+            values: Vec::with_capacity(capacity),
+            rng: SeededRng::new(seed),
+        }
+    }
+
+    pub fn record(&mut self, value: f64) {
+        if !value.is_finite() {
+            return;
+        }
+        if self.capacity == 0 {
+            self.seen = self.seen.saturating_add(1);
+            return;
+        }
+        if self.values.len() < self.capacity {
+            self.values.push(value);
+            self.seen = self.seen.saturating_add(1);
+            return;
+        }
+        let seen_before = self.seen;
+        self.seen = self.seen.saturating_add(1);
+        if seen_before == u64::MAX {
+            return;
+        }
+        let j = self.rng.next_u64() % (seen_before + 1);
+        if j < self.capacity as u64 {
+            self.values[j as usize] = value;
+        }
+    }
+
+    pub fn samples(&self) -> &[f64] {
+        &self.values[..self.values.len().min(self.capacity)]
+    }
+
+    pub fn len(&self) -> usize {
+        self.values.len().min(self.capacity)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    pub fn capacity(&self) -> usize {
+        self.capacity
+    }
+}
+
+/// Ordinary least-squares slope `sum((x-x̄)(y-ȳ)) / sum((x-x̄)^2)`.
+/// Returns `0.0` for `<2` pairs, unequal lengths, near-zero denominator or non-finite result.
+pub fn linear_slope(xs: &[f64], ys: &[f64]) -> f64 {
+    if xs.len() < 2 || xs.len() != ys.len() {
+        return 0.0;
+    }
+    let n = xs.len() as f64;
+    let mean_x = xs.iter().sum::<f64>() / n;
+    let mean_y = ys.iter().sum::<f64>() / n;
+    let mut num = 0.0;
+    let mut den = 0.0;
+    for (&x, &y) in xs.iter().zip(ys.iter()) {
+        let dx = x - mean_x;
+        num += dx * (y - mean_y);
+        den += dx * dx;
+    }
+    if !num.is_finite() || !den.is_finite() || den.abs() <= 1e-12 {
+        return 0.0;
+    }
+    let slope = num / den;
+    if slope.is_finite() {
+        slope
+    } else {
+        0.0
+    }
+}
+
+/// Ratio `last / first` when `first > 0` and both inputs are finite (else `1.0` if non-finite).
+/// Convention for `first <= 0.0`: always returns `1.0` (no meaningful positive-baseline ratio).
+pub fn relative_change_ratio(first: f64, last: f64) -> f64 {
+    if !first.is_finite() || !last.is_finite() || first <= 0.0 {
+        return 1.0;
+    }
+    let ratio = last / first;
+    if ratio.is_finite() {
+        ratio
+    } else {
+        1.0
+    }
+}
+
+pub const SOAK_CONCURRENCY_TIERS: [u64; 3] = [8, 16, 32];
+
+/// Six equal windows over `total_secs`, cycling `8 -> 16 -> 32` (`window >= 1s`).
+pub fn soak_tier_for_elapsed(elapsed_secs: f64, total_secs: f64) -> u64 {
+    let total = if total_secs.is_finite() && total_secs > 0.0 {
+        total_secs
+    } else {
+        0.0
+    };
+    let elapsed = if elapsed_secs.is_finite() && elapsed_secs > 0.0 {
+        elapsed_secs
+    } else {
+        0.0
+    };
+    let window = (total / 6.0).max(1.0);
+    let idx = ((elapsed / window).floor() as u64) % 3;
+    SOAK_CONCURRENCY_TIERS[idx as usize]
+}
+
+/// Latency-summary window length: `total / 60` clamped to at least 5 seconds.
+pub fn soak_latency_window_secs(total_secs: f64) -> f64 {
+    let total = if total_secs.is_finite() && total_secs > 0.0 {
+        total_secs
+    } else {
+        0.0
+    };
+    (total / 60.0).max(5.0)
 }

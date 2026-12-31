@@ -3,8 +3,10 @@ use std::time::{Duration, Instant};
 use aiweb_console::contract::sha256_hex;
 use aiweb_console::headless_json::{parse_json, JsonValue};
 use aiweb_console::perf_stats::{
-    bootstrap_mean_diff_ci95, paired_diff_stats, percentile, sample_process, summarize,
-    ProcessSampler, SeededRng, EVIDENCE_BOUNDARY, TASK_SET_CANONICAL_DEFINITION, TASK_SET_SHA256,
+    bootstrap_mean_diff_ci95, linear_slope, paired_diff_stats, percentile, relative_change_ratio,
+    sample_handle_count, sample_process, soak_latency_window_secs, soak_tier_for_elapsed,
+    summarize, ProcessSampler, ReservoirSampler, SeededRng, EVIDENCE_BOUNDARY,
+    SOAK_CONCURRENCY_TIERS, TASK_SET_CANONICAL_DEFINITION, TASK_SET_SHA256,
 };
 
 fn approx(a: f64, b: f64) -> bool {
@@ -267,4 +269,141 @@ fn process_sampler_reports_nonzero_rss_and_monotonic_cpu_time() {
     let s3 = sampler.sample().expect("ProcessSampler::sample");
     assert!(s3.rss_bytes > 0);
     assert!(s3.cpu_time_ms >= s2.cpu_time_ms);
+}
+
+#[test]
+fn reservoir_sampler_capacity_is_strictly_bounded() {
+    let mut r = ReservoirSampler::new(100, 42);
+    assert_eq!(r.capacity(), 100);
+    assert!(r.is_empty());
+    for i in 0..10_000 {
+        r.record(i as f64);
+    }
+    assert_eq!(r.len(), 100);
+    assert_eq!(r.samples().len(), 100);
+    assert!(r.samples().iter().all(|v| (0.0..10_000.0).contains(v)));
+}
+
+#[test]
+fn reservoir_sampler_skips_nonfinite_and_zero_capacity_stores_nothing() {
+    let mut r = ReservoirSampler::new(8, 7);
+    for v in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        r.record(v);
+    }
+    assert!(r.is_empty());
+    assert_eq!(r.samples(), &[]);
+    r.record(1.5);
+    r.record(2.5);
+    assert_eq!(r.samples(), &[1.5, 2.5]);
+
+    let mut zero = ReservoirSampler::new(0, 7);
+    for i in 0..100 {
+        zero.record(i as f64);
+    }
+    assert_eq!(zero.capacity(), 0);
+    assert_eq!(zero.len(), 0);
+    assert!(zero.is_empty());
+    assert!(zero.samples().is_empty());
+}
+
+#[test]
+fn reservoir_sampler_same_seed_is_deterministic() {
+    let mut a = ReservoirSampler::new(64, 123_456);
+    let mut b = ReservoirSampler::new(64, 123_456);
+    for i in 0..5_000 {
+        let v = (i % 37) as f64;
+        a.record(v);
+        b.record(v);
+    }
+    assert_eq!(a.samples(), b.samples());
+}
+
+#[test]
+fn linear_slope_recovers_linear_trend_and_handles_degenerate_inputs() {
+    let xs: Vec<f64> = (0..20).map(|i| i as f64 * 0.25).collect();
+    let ys: Vec<f64> = xs.iter().map(|x| 3.0 * x + 7.0).collect();
+    assert!((linear_slope(&xs, &ys) - 3.0).abs() < 1e-9);
+    let neg = linear_slope(&[0.0, 1.0, 2.0], &[10.0, 5.0, 0.0]);
+    assert!((neg + 5.0).abs() < 1e-9);
+    assert_eq!(linear_slope(&[], &[]), 0.0);
+    assert_eq!(linear_slope(&[1.0], &[2.0]), 0.0);
+    assert_eq!(linear_slope(&[1.0, 2.0], &[1.0]), 0.0);
+    assert_eq!(linear_slope(&[2.0, 2.0], &[1.0, 5.0]), 0.0);
+    assert_eq!(linear_slope(&[0.0, f64::NAN], &[0.0, 1.0]), 0.0);
+}
+
+#[test]
+fn relative_change_ratio_never_returns_nan_or_inf() {
+    assert!((relative_change_ratio(10.0, 12.5) - 1.25).abs() < 1e-12);
+    assert!((relative_change_ratio(10.0, 5.0) - 0.5).abs() < 1e-12);
+    for (first, last) in [
+        (0.0, 0.0),
+        (0.0, 10.0),
+        (-2.0, 4.0),
+        (f64::NAN, 1.0),
+        (1.0, f64::NAN),
+        (1.0, f64::INFINITY),
+        (1e-320, 1e300),
+    ] {
+        let ratio = relative_change_ratio(first, last);
+        assert!(
+            ratio.is_finite(),
+            "ratio must be finite for ({first}, {last})"
+        );
+    }
+    assert_eq!(relative_change_ratio(0.0, 0.0), 1.0);
+    assert_eq!(relative_change_ratio(0.0, 5.0), 1.0);
+}
+
+#[test]
+fn soak_tier_for_elapsed_rotates_8_16_32_over_7200s() {
+    assert_eq!(SOAK_CONCURRENCY_TIERS, [8, 16, 32]);
+    assert_eq!(soak_tier_for_elapsed(0.0, 7200.0), 8);
+    assert_eq!(soak_tier_for_elapsed(1199.9, 7200.0), 8);
+    assert_eq!(soak_tier_for_elapsed(1200.0, 7200.0), 16);
+    assert_eq!(soak_tier_for_elapsed(2400.0, 7200.0), 32);
+    assert_eq!(soak_tier_for_elapsed(3600.0, 7200.0), 8);
+    assert_eq!(soak_tier_for_elapsed(4800.0, 7200.0), 16);
+    assert_eq!(soak_tier_for_elapsed(6000.0, 7200.0), 32);
+    let mut sequence = Vec::new();
+    for t in 0..7200 {
+        let tier = soak_tier_for_elapsed(f64::from(t), 7200.0);
+        assert!([8, 16, 32].contains(&tier));
+        if sequence.last().copied() != Some(tier) {
+            sequence.push(tier);
+        }
+    }
+    assert_eq!(sequence, vec![8, 16, 32, 8, 16, 32]);
+}
+
+#[test]
+fn soak_tier_handles_negative_nan_and_short_runs() {
+    assert_eq!(soak_tier_for_elapsed(-10.0, 7200.0), 8);
+    assert_eq!(soak_tier_for_elapsed(f64::NAN, f64::NAN), 8);
+    assert_eq!(soak_tier_for_elapsed(f64::INFINITY, 20.0), 8);
+    // Short runs (20s -> 3.333s window) still cover all three tiers.
+    let tiers: Vec<u64> = [0.0, 4.0, 8.0]
+        .into_iter()
+        .map(|t| soak_tier_for_elapsed(t, 20.0))
+        .collect();
+    assert_eq!(tiers, vec![8, 16, 32]);
+}
+
+#[test]
+fn soak_latency_window_secs_scales_and_clamps_minimum() {
+    assert_eq!(soak_latency_window_secs(7200.0), 120.0);
+    assert_eq!(soak_latency_window_secs(20.0), 5.0);
+    assert!(soak_latency_window_secs(10.0) >= 5.0);
+    assert_eq!(soak_latency_window_secs(f64::NAN), 5.0);
+}
+
+#[test]
+fn sample_handle_count_is_callable_and_positive_on_windows() {
+    let first = sample_handle_count();
+    let second = sample_handle_count();
+    if cfg!(windows) {
+        assert!(first.is_some(), "Windows handle count should be available");
+        assert!(first.unwrap_or(0) > 0);
+        assert!(second.unwrap_or(0) > 0);
+    }
 }

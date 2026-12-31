@@ -4,7 +4,8 @@ use super::pool::HeadlessPool;
 use super::session::{
     push_session_event, session_not_found, session_summary_json, tab_summary_json,
 };
-use super::util::{make_browser_session, opt_str, opt_u64, viewport_dims};
+use super::util::{make_browser_session, opt_str, viewport_dims};
+use super::value_util::opt_u64;
 use crate::headless_json::{field, JsonValue};
 
 impl HeadlessPool {

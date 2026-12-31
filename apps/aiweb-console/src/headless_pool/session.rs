@@ -1,6 +1,6 @@
 use super::caps::MAX_EVENTS_PER_SESSION;
 use super::error::PoolError;
-use super::util::{now_ms, opt_u64, truncate_chars};
+use super::value_util::{now_ms, opt_u64, truncate_chars};
 use crate::headless_json::{field, JsonValue};
 use aiweb_core::browser::BrowserSession;
 use std::collections::VecDeque;

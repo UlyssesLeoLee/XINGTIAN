@@ -36,6 +36,7 @@ mod registry;
 mod selector;
 mod session;
 mod util;
+mod value_util;
 
 pub use caps::{
     capabilities_document, CANONICAL_OPS, COMMAND_TIMEOUT_SECS, DEFAULT_VIEWPORT_HEIGHT,

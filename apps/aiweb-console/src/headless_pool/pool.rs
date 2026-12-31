@@ -17,7 +17,6 @@
 
 use super::caps::{capabilities_document, MAX_SESSIONS};
 use super::error::PoolError;
-use super::registry::{default_operation_plugins, PoolOpDescriptor, PoolOperationPlugin};
 use super::session::{
     push_session_event, session_not_found, session_summary_json, SessionEntry, SessionSlot,
     TabEntry,
@@ -27,6 +26,28 @@ use crate::headless_json::JsonValue;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
+
+/// Metadata descriptor for one registered pool operation plugin.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PoolOpDescriptor {
+    pub name: &'static str,
+    /// One of: `session`, `tab`, `navigation`, `observation`, `element`, `interaction`, `lifecycle`.
+    pub category: &'static str,
+    /// Pure observation of page/session state without mutating page content,
+    /// navigation, scroll/zoom/viewport, ownership, tab set or event log.
+    /// Note: `snapshot` is marked `read_only = true` because it never mutates page
+    /// or navigation state (it only refreshes internal snapshot-ref bookkeeping),
+    /// whereas `screenshot` appends an event record and is marked `read_only = false`.
+    pub read_only: bool,
+    pub summary: &'static str,
+}
+
+/// Operation plugin contract. Implementations must never assume exclusive access
+/// to the whole pool and must respect `HeadlessPool` lock discipline.
+pub trait PoolOperationPlugin: Send + Sync {
+    fn descriptor(&self) -> PoolOpDescriptor;
+    fn execute(&self, pool: &HeadlessPool, args: &JsonValue) -> Result<JsonValue, PoolError>;
+}
 
 pub(crate) struct Directory {
     pub(crate) sessions: HashMap<String, Arc<SessionSlot>>,
@@ -47,15 +68,9 @@ pub struct HeadlessPool {
     pub(crate) inner: Arc<PoolInner>,
 }
 
-impl Default for HeadlessPool {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl HeadlessPool {
-    pub fn new() -> Self {
-        let plugin_list = default_operation_plugins();
+    /// Build a pool from an explicit ordered plugin list (called by `registry` composition root).
+    pub(crate) fn from_plugins(plugin_list: Vec<Arc<dyn PoolOperationPlugin>>) -> Self {
         let mut ops: Vec<Arc<dyn PoolOperationPlugin>> = Vec::with_capacity(plugin_list.len());
         let mut op_index = HashMap::with_capacity(plugin_list.len());
         for plugin in plugin_list {

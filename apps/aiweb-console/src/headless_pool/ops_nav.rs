@@ -3,7 +3,8 @@ use super::pool::HeadlessPool;
 use super::session::{
     push_session_event, session_not_found, tab_summary_json, SessionEntry, TabEntry,
 };
-use super::util::{ensure_agent_owner, opt_str, opt_u64, with_field};
+use super::util::{ensure_agent_owner, opt_str, with_field};
+use super::value_util::opt_u64;
 use crate::headless_json::{field, JsonValue};
 use aiweb_core::html::collapse_whitespace;
 use std::thread;

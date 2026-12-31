@@ -8,30 +8,9 @@
 use super::caps::{capabilities_document, CANONICAL_OPS};
 use super::error::PoolError;
 use super::pool::HeadlessPool;
+pub use super::pool::{PoolOpDescriptor, PoolOperationPlugin};
 use crate::headless_json::JsonValue;
 use std::sync::Arc;
-
-/// Metadata descriptor for one registered pool operation plugin.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct PoolOpDescriptor {
-    pub name: &'static str,
-    /// One of: `session`, `tab`, `navigation`, `observation`, `element`, `interaction`, `lifecycle`.
-    pub category: &'static str,
-    /// Pure observation of page/session state without mutating page content,
-    /// navigation, scroll/zoom/viewport, ownership, tab set or event log.
-    /// Note: `snapshot` is marked `read_only = true` because it never mutates page
-    /// or navigation state (it only refreshes internal snapshot-ref bookkeeping),
-    /// whereas `screenshot` appends an event record and is marked `read_only = false`.
-    pub read_only: bool,
-    pub summary: &'static str,
-}
-
-/// Operation plugin contract. Implementations must never assume exclusive access
-/// to the whole pool and must respect `HeadlessPool` lock discipline.
-pub trait PoolOperationPlugin: Send + Sync {
-    fn descriptor(&self) -> PoolOpDescriptor;
-    fn execute(&self, pool: &HeadlessPool, args: &JsonValue) -> Result<JsonValue, PoolError>;
-}
 
 struct BuiltinPoolOp {
     desc: PoolOpDescriptor,
@@ -369,4 +348,17 @@ pub fn pool_operation_plugins() -> Vec<PoolOpDescriptor> {
         .into_iter()
         .map(|p| p.descriptor())
         .collect()
+}
+
+impl HeadlessPool {
+    /// Construct a pool with all built-in operation plugins registered in canonical order.
+    pub fn new() -> Self {
+        Self::from_plugins(default_operation_plugins())
+    }
+}
+
+impl Default for HeadlessPool {
+    fn default() -> Self {
+        Self::new()
+    }
 }

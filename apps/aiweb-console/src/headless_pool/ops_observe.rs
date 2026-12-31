@@ -3,9 +3,9 @@ use super::pool::HeadlessPool;
 use super::selector::{collect_matching_preorder, selector_query};
 use super::session::{push_session_event, SessionEntry};
 use super::util::{
-    find_node_rect, opt_bool, opt_str, opt_u64, parse_element_ref, rect_json, resolved_href,
-    truncate_chars, with_field,
+    find_node_rect, opt_bool, opt_str, parse_element_ref, rect_json, resolved_href, with_field,
 };
+use super::value_util::{opt_u64, truncate_chars};
 use crate::headless_json::{field, JsonValue};
 use crate::headless_png::{
     base64_encode, draw_rect_outline, encode_bgra_png, fill_rect, sha256_hex_bytes,

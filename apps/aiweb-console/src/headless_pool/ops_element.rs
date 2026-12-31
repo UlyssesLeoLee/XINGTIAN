@@ -1,9 +1,8 @@
 use super::error::PoolError;
 use super::pool::HeadlessPool;
 use super::session::push_session_event;
-use super::util::{
-    element_href_string, ensure_agent_owner, opt_f64, opt_str, parse_element_ref, truncate_chars,
-};
+use super::util::{element_href_string, ensure_agent_owner, opt_f64, opt_str, parse_element_ref};
+use super::value_util::truncate_chars;
 use crate::headless_json::{field, JsonValue};
 use aiweb_core::html::collapse_whitespace;
 

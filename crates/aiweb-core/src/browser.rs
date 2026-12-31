@@ -32,7 +32,12 @@ use crate::url::Url;
 use crate::EngineError;
 use std::collections::HashMap;
 
+mod external_css;
 mod form_value;
+pub use external_css::{
+    CssLoadWarning, EXTERNAL_CSS_TIME_BUDGET, MAX_EXTERNAL_CSS_BYTES_PER_SHEET,
+    MAX_EXTERNAL_CSS_SHEETS, MAX_EXTERNAL_CSS_TOTAL_BYTES,
+};
 pub use form_value::{FormValueError, MAX_FORM_VALUE_BYTES, PASSWORD_MASK};
 
 /// Chrome-like discrete zoom presets for the bounded native HTML/CSS subset layout.
@@ -97,6 +102,7 @@ pub struct BrowserSession {
     /// Per-node live text form values (input/textarea/select). Separate from HTML
     /// `value` attributes; reset from the new DOM only on successful navigation.
     live_values: HashMap<NodeId, String>,
+    external_css_warnings: Vec<CssLoadWarning>,
 }
 
 const MAX_GENERATED_PAGES: usize = 32;
@@ -277,6 +283,7 @@ impl BrowserSession {
             forward_stack: Vec::new(),
             generated_pages: Vec::new(),
             live_values,
+            external_css_warnings: Vec::new(),
         })
     }
 
@@ -341,7 +348,12 @@ impl BrowserSession {
         };
 
         let doc = HtmlDocument::parse(&html_text);
-        let styles = Stylesheet::from_html_styles(&doc);
+        let next_url = Url::parse(&final_url_text).unwrap_or_else(|_| target.clone());
+        let (styles, css_warnings) = if target.scheme == "about" {
+            (Stylesheet::from_html_styles(&doc), Vec::new())
+        } else {
+            external_css::load_stylesheet(&doc, &next_url, self.fetcher.as_ref())
+        };
         let live_values = form_value::initial_live_values(&doc);
         let layout = compute_scaled_layout(
             &doc,
@@ -359,7 +371,6 @@ impl BrowserSession {
             .generation
             .saturating_add(1)
             .max(new_handle.page_generation.get());
-        let next_url = Url::parse(&final_url_text).unwrap_or_else(|_| target.clone());
         let title = if doc.title.trim().is_empty() {
             final_url_text.clone()
         } else {
@@ -373,6 +384,7 @@ impl BrowserSession {
         self.status = status;
         self.doc = doc;
         self.styles = styles;
+        self.external_css_warnings = css_warnings;
         self.layout = layout;
         self.live_values = live_values;
         self.generation = next_gen;
@@ -608,6 +620,7 @@ impl BrowserSession {
         self.status = 200;
         self.doc = doc;
         self.styles = styles;
+        self.external_css_warnings.clear();
         self.layout = layout;
         self.live_values = live_values;
         self.generation = next_gen;
@@ -876,6 +889,13 @@ impl BrowserSession {
 
     pub fn doc(&self) -> &HtmlDocument {
         &self.doc
+    }
+
+    /// Structured warnings produced by external `<link rel="stylesheet">` loading
+    /// on the most recent successful main-document navigation. External CSS failures
+    /// never fail an otherwise successful document navigation.
+    pub fn external_css_warnings(&self) -> &[CssLoadWarning] {
+        &self.external_css_warnings
     }
 
     pub fn back_count(&self) -> usize {

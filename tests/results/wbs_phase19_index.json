@@ -101,7 +101,7 @@
         "apps/aiweb-console/examples/perf_harness/main.rs",
         "apps/aiweb-console/src/perf_stats.rs",
         "docs/assessment/p18-local-perf-preregistration.json",
-        "evidence/execution_2026-12-31_p19_perf_ab_status.md"
+        "evidence/execution_2026-12-31_p19_perf_ab_status.md", "evidence/execution_2026-12-31_p19_perf_ab_results.md"
       ]
     },
     {
@@ -117,9 +117,9 @@
         "tests/scripts/run_red_green_gate.py",
         ".github/workflows/ci.yml",
         "apps/aiweb-console/tests/p19_gate_runner_contract_tests.rs",
-        "evidence/execution_2026-12-31_p19_gate_shards.md"
+        "evidence/execution_2026-12-31_p19_gate_shards.md", "evidence/execution_2026-12-31_p19_gate_shards_bench.md"
       ]
     }
   ],
-  "notes": "P19 formal WBS initial closeout state: P19-01/P19-02/P19-03/P19-05 fixture_tests_passed (scope=fixture_only), P19-04 in_progress (scope=fixture_only) because the full 2h exclusive soak (and full formal exclusive-machine soak/A/B suite) has NOT been executed; main session may run bounded engineering calibration soak and >=5 paired A/B rounds and record them honestly without claiming 2h completion. Route B/C ADR preparation document is DRAFT_PENDING_SIGNATURE and tracked outside formal WP IDs. G-P19-1..4 remain achieved=false with evidence_file=null; contract enforced by p19_docs_contract_tests.rs; 27 validators, 98 mutation items and 56 未执行 cases unchanged."
+  "notes": "P19 closeout: P19-01/02/03/05 fixture_tests_passed (scope=fixture_only). P19-05 full 3-run 98-mutation gate comparison passed (98/98, red rc=101 test_failed); warm T1/T4 wall speedup measured 1.08x on Windows host (below >=2.5x target, see gate bench evidence). P19-04 remains in_progress (scope=fixture_only): 5 outer AB/BA pairs (permits 16 vs 64, scenario all) + 10 outer AB/BA pairs (permits 16 vs 4 overload, l3_long_short_mix) and a real-wall-clock 1800.001s 30min engineering soak (607491 ops attempted, 34 loopback navigation_failed os error 10053 errors preserved, active_sessions_after_cleanup=0) were executed and archived, but the full 2h (7200s) exclusive soak has NOT been executed. G-P19-1..4 remain achieved=false with evidence_file=null; contract enforced by p19_docs_contract_tests.rs; 27 validators, 98 mutation items and 56 unexecuted cases unchanged."
 }

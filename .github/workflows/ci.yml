@@ -38,9 +38,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .mutation_target
-          key: red-green-mutation-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          key: red-green-mutation-shards4-v1-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            red-green-mutation-${{ runner.os }}-
+            red-green-mutation-shards4-v1-${{ runner.os }}-
       - name: Run red-green mutation gate
         run: python3 tests/scripts/run_red_green_gate.py --shards 4
       - name: Archive red-green mutation matrix

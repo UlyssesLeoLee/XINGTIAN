@@ -1,5 +1,7 @@
 # P19-04 性能/稳定性实跑与本地配对 A/B 状态说明（初始未完工记录）
 
+> **收口更新（2026-12-31）**：主会话已在 release 构建下完成两组 AB/BA 交替配对 A/B（实验一 16 vs 64 许可全场景 5 对、实验二 16 vs 4 许可稀缺 `l3_long_short_mix` 10 对）与**真实墙钟 `1800.001s`（30min）工程校准 soak**（`607491` 次尝试、`34` 次回环 `navigation_failed os error 10053` 全部保留未排除）。完整实测与原始数据索引见 **`evidence/execution_2026-12-31_p19_perf_ab_results.md`**（原始文件位于 `evidence/p19_perf_ab/`）。由于**完整 2h（7200s）独占机器 soak 仍未执行**，`P19-04` 继续保持 **`in_progress`**、`G-P19-3` 继续保持 `achieved=false`。以下为初始未完工时点记录，保留作历史追溯。
+
 - 日期：2026-12-31
 - 对应正式工作包：`P19-04`（正式 WBS `docs/WBS_Phase19_v1.0.md`，索引 `tests/results/wbs_phase19_index.json`）
 - 当前 `scope` / `status`：`fixture_only` / `in_progress`

@@ -7,7 +7,7 @@
 
 use crate::headless_json::{parse_json, JsonValue};
 use crate::headless_pool::PoolError;
-use std::io::{self, Read};
+use std::io::{self, BufRead, BufReader};
 use std::net::TcpStream;
 use std::time::Duration;
 
@@ -44,6 +44,14 @@ impl HttpRequest {
 
     pub fn content_type(&self) -> Option<&str> {
         self.header("content-type")
+    }
+
+    /// Returns whether an HTTP/1.1 request wants to keep the connection open:
+    /// a `close` token in any `Connection` header disables it, otherwise enabled.
+    /// For protocol-version-aware keep-alive decisions (HTTP/1.0 defaults to
+    /// close), use [`connection_should_keep_alive`].
+    pub fn wants_keep_alive(&self) -> bool {
+        !connection_header_has_token(&self.headers, "close")
     }
 
     /// Parses the JSON body; an empty body yields an empty JSON object `{}`.
@@ -128,6 +136,32 @@ impl HttpResponse {
         self
     }
 
+    /// Sets the `Connection` header to `keep-alive` or `close`, replacing any
+    /// existing `Connection` entry case-insensitively (never duplicating it).
+    pub fn set_connection_keep_alive(&mut self, keep_alive: bool) {
+        let value = if keep_alive { "keep-alive" } else { "close" };
+        let mut found = false;
+        self.extra_headers.retain_mut(|(name, existing)| {
+            if name.eq_ignore_ascii_case("connection") {
+                if found {
+                    return false;
+                }
+                found = true;
+                *existing = value.to_string();
+            }
+            true
+        });
+        if !found {
+            self.extra_headers
+                .push(("Connection".to_string(), value.to_string()));
+        }
+    }
+
+    pub fn with_keep_alive(mut self, keep_alive: bool) -> Self {
+        self.set_connection_keep_alive(keep_alive);
+        self
+    }
+
     pub fn to_http_bytes(&self) -> Vec<u8> {
         let reason = reason_phrase(self.status);
         let mut head = format!(
@@ -145,6 +179,32 @@ impl HttpResponse {
         out.extend_from_slice(&self.body);
         out
     }
+}
+
+/// Case-insensitive comma-separated token lookup across all `Connection` headers.
+pub fn connection_header_has_token(headers: &[(String, String)], token: &str) -> bool {
+    headers
+        .iter()
+        .filter(|(k, _)| k.eq_ignore_ascii_case("connection"))
+        .flat_map(|(_, v)| v.split(','))
+        .any(|part| part.trim().eq_ignore_ascii_case(token))
+}
+
+/// RFC 9112 section 9.1 keep-alive rule: `close` always wins; HTTP/1.1 defaults
+/// to persistent unless `close` appears; HTTP/1.0 requires `keep-alive`.
+pub fn connection_should_keep_alive(version: &str, headers: &[(String, String)]) -> bool {
+    if connection_header_has_token(headers, "close") {
+        return false;
+    }
+    if version.eq_ignore_ascii_case("HTTP/1.0") {
+        connection_header_has_token(headers, "keep-alive")
+    } else {
+        true
+    }
+}
+
+pub fn request_wants_keep_alive(req: &HttpRequest) -> bool {
+    req.wants_keep_alive()
 }
 
 pub fn reason_phrase(status: u16) -> &'static str {
@@ -339,64 +399,17 @@ fn http_timeout_err(what: &str) -> PoolError {
         .with_retryable(true)
 }
 
-/// Reads one HTTP/1.1 request from `stream` bounded by `MAX_HEADER_BLOCK_BYTES`
-/// and `MAX_BODY_BYTES` (Content-Length framing only).
-///
-/// Framing smuggling guards: multiple `Content-Length` headers are refused;
-/// `Transfer-Encoding` combined with `Content-Length` (or any non-`identity`
-/// `Transfer-Encoding`) is refused with 400 `invalid_argument`.
-pub fn read_http_request(stream: &mut TcpStream) -> Result<HttpRequest, PoolError> {
-    stream
-        .set_read_timeout(Some(Duration::from_secs(10)))
-        .map_err(io_err_to_pool)?;
-    stream
-        .set_write_timeout(Some(Duration::from_secs(10)))
-        .map_err(io_err_to_pool)?;
+struct ParsedHttpHead {
+    method: String,
+    path: String,
+    query: Vec<(String, String)>,
+    headers: Vec<(String, String)>,
+    version: String,
+    content_length: usize,
+}
 
-    let mut buf: Vec<u8> = Vec::with_capacity(4096);
-    let (header_pos, terminator_len) = loop {
-        if let Some(found) = find_header_end(&buf) {
-            break found;
-        }
-        if buf.len() > MAX_HEADER_BLOCK_BYTES {
-            return Err(PoolError::new(
-                "payload_too_large",
-                format!("HTTP header block exceeds {MAX_HEADER_BLOCK_BYTES} bytes"),
-            ));
-        }
-        // Reject an overlong request line early even before headers complete.
-        let first_line_len = buf.iter().position(|&b| b == b'\n').unwrap_or(buf.len());
-        if first_line_len > 8192 {
-            return Err(PoolError::invalid_argument(
-                "HTTP request line exceeds 8192 bytes",
-            ));
-        }
-        let mut chunk = [0u8; 8192];
-        match stream.read(&mut chunk) {
-            Ok(0) => {
-                return Err(PoolError::invalid_argument(
-                    "unexpected EOF before end of HTTP headers",
-                ))
-            }
-            Ok(n) => buf.extend_from_slice(&chunk[..n]),
-            Err(ref e) if e.kind() == io::ErrorKind::Interrupted => continue,
-            Err(ref e)
-                if e.kind() == io::ErrorKind::WouldBlock || e.kind() == io::ErrorKind::TimedOut =>
-            {
-                return Err(http_timeout_err("headers"));
-            }
-            Err(e) => return Err(io_err_to_pool(e)),
-        }
-    };
-
-    if header_pos + terminator_len > MAX_HEADER_BLOCK_BYTES {
-        return Err(PoolError::new(
-            "payload_too_large",
-            format!("HTTP header block exceeds {MAX_HEADER_BLOCK_BYTES} bytes"),
-        ));
-    }
-
-    let header_text = std::str::from_utf8(&buf[..header_pos])
+fn parse_http_request_head(head_bytes: &[u8]) -> Result<ParsedHttpHead, PoolError> {
+    let header_text = std::str::from_utf8(head_bytes)
         .map_err(|_| PoolError::invalid_argument("HTTP header block is not valid UTF-8"))?;
     let mut lines: Vec<&str> = header_text
         .split('\n')
@@ -422,6 +435,7 @@ pub fn read_http_request(stream: &mut TcpStream) -> Result<HttpRequest, PoolErro
             req_parts[2]
         )));
     }
+    let version = req_parts[2].to_string();
     let method = req_parts[0].to_ascii_uppercase();
     if method.is_empty() || !method.bytes().all(is_header_name_byte) {
         return Err(PoolError::invalid_argument("invalid HTTP method token"));
@@ -520,33 +534,146 @@ pub fn read_http_request(stream: &mut TcpStream) -> Result<HttpRequest, PoolErro
         None => 0,
     };
 
-    let body_start = header_pos + terminator_len;
-    let available = buf.len().saturating_sub(body_start).min(content_length);
-    let mut body = Vec::with_capacity(content_length);
-    if available > 0 {
-        body.extend_from_slice(&buf[body_start..body_start + available]);
-    }
-    if available < content_length {
-        let prev_len = body.len();
-        body.resize(content_length, 0);
-        if let Err(e) = stream.read_exact(&mut body[prev_len..]) {
-            return Err(match e.kind() {
-                io::ErrorKind::UnexpectedEof => PoolError::invalid_argument(format!(
-                    "unexpected EOF in request body: expected {content_length} bytes"
-                )),
-                io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut => http_timeout_err("body"),
-                _ => io_err_to_pool(e),
-            });
-        }
-    }
-
-    Ok(HttpRequest {
+    Ok(ParsedHttpHead {
         method,
         path,
         query,
         headers,
-        body,
+        version,
+        content_length,
     })
+}
+
+/// Reads exactly ONE HTTP request from a persistent `BufRead` (typically a
+/// `BufReader<TcpStream>` shared across a keep-alive loop) and consumes from the
+/// reader EXACTLY its header block plus `Content-Length` body bytes. Any pipelined
+/// bytes already buffered inside `reader` remain there for the next call.
+pub fn try_read_http_request_buf<R: BufRead>(
+    reader: &mut R,
+) -> Result<Option<HttpRequest>, PoolError> {
+    try_read_http_request_buf_versioned(reader).map(|opt| opt.map(|(req, _)| req))
+}
+
+/// Same exact framing as [`try_read_http_request_buf`], also returning the
+/// validated HTTP version string (`HTTP/1.1` or `HTTP/1.0`) for keep-alive policy.
+pub fn try_read_http_request_buf_versioned<R: BufRead>(
+    reader: &mut R,
+) -> Result<Option<(HttpRequest, String)>, PoolError> {
+    let mut buf: Vec<u8> = Vec::with_capacity(4096);
+    loop {
+        let available = match reader.fill_buf() {
+            Ok(b) => b,
+            Err(ref e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(ref e)
+                if e.kind() == io::ErrorKind::WouldBlock || e.kind() == io::ErrorKind::TimedOut =>
+            {
+                return Err(http_timeout_err("headers"));
+            }
+            Err(e) => return Err(io_err_to_pool(e)),
+        };
+        if available.is_empty() {
+            if buf.is_empty() {
+                // Clean EOF at a request boundary (client closed keep-alive).
+                return Ok(None);
+            }
+            return Err(PoolError::invalid_argument(
+                "unexpected EOF before end of HTTP headers",
+            ));
+        }
+
+        // Search `buf + available` without consuming past the header terminator:
+        // `reader.consume` is called ONLY for exact header bytes, so body bytes
+        // and any pipelined next requests stay inside `reader` untouched.
+        let mut candidate = Vec::with_capacity(buf.len() + available.len());
+        candidate.extend_from_slice(&buf);
+        candidate.extend_from_slice(available);
+
+        if let Some((header_pos, terminator_len)) = find_header_end(&candidate) {
+            let head_total = header_pos + terminator_len;
+            if head_total > MAX_HEADER_BLOCK_BYTES {
+                return Err(PoolError::new(
+                    "payload_too_large",
+                    format!("HTTP header block exceeds {MAX_HEADER_BLOCK_BYTES} bytes"),
+                ));
+            }
+            let take_from_available = head_total.saturating_sub(buf.len());
+            buf.extend_from_slice(&available[..take_from_available]);
+            reader.consume(take_from_available);
+
+            let head = parse_http_request_head(&buf[..header_pos])?;
+            let mut body = vec![0u8; head.content_length];
+            if let Err(e) = reader.read_exact(&mut body) {
+                return Err(match e.kind() {
+                    io::ErrorKind::UnexpectedEof => PoolError::invalid_argument(format!(
+                        "unexpected EOF in request body: expected {} bytes",
+                        head.content_length
+                    )),
+                    io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut => http_timeout_err("body"),
+                    _ => io_err_to_pool(e),
+                });
+            }
+            return Ok(Some((
+                HttpRequest {
+                    method: head.method,
+                    path: head.path,
+                    query: head.query,
+                    headers: head.headers,
+                    body,
+                },
+                head.version,
+            )));
+        }
+
+        // Header terminator not found yet: all currently available bytes are
+        // part of the header block, so consume and append exactly them.
+        let consumed_len = available.len();
+        buf.extend_from_slice(available);
+        reader.consume(consumed_len);
+
+        if buf.len() > MAX_HEADER_BLOCK_BYTES {
+            return Err(PoolError::new(
+                "payload_too_large",
+                format!("HTTP header block exceeds {MAX_HEADER_BLOCK_BYTES} bytes"),
+            ));
+        }
+        // Reject an overlong request line early even before headers complete.
+        let first_line_len = buf.iter().position(|&b| b == b'\n').unwrap_or(buf.len());
+        if first_line_len > 8192 {
+            return Err(PoolError::invalid_argument(
+                "HTTP request line exceeds 8192 bytes",
+            ));
+        }
+    }
+}
+
+/// Reads one HTTP/1.1 request from a `BufRead` bounded by `MAX_HEADER_BLOCK_BYTES`
+/// and `MAX_BODY_BYTES` (Content-Length framing only). Clean EOF before any byte
+/// of the next request is an `invalid_argument` error (same as `read_http_request`);
+/// use [`try_read_http_request_buf`] for keep-alive loops that need `Ok(None)`.
+pub fn read_http_request_buf<R: BufRead>(reader: &mut R) -> Result<HttpRequest, PoolError> {
+    match try_read_http_request_buf(reader)? {
+        Some(req) => Ok(req),
+        None => Err(PoolError::invalid_argument(
+            "unexpected EOF before end of HTTP headers",
+        )),
+    }
+}
+
+/// Reads one HTTP/1.1 request from `stream` bounded by `MAX_HEADER_BLOCK_BYTES`
+/// and `MAX_BODY_BYTES` (Content-Length framing only).
+///
+/// Framing smuggling guards: multiple `Content-Length` headers are refused;
+/// `Transfer-Encoding` combined with `Content-Length` (or any non-`identity`
+/// `Transfer-Encoding`) is refused with 400 `invalid_argument`.
+pub fn read_http_request(stream: &mut TcpStream) -> Result<HttpRequest, PoolError> {
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .map_err(io_err_to_pool)?;
+    stream
+        .set_write_timeout(Some(Duration::from_secs(10)))
+        .map_err(io_err_to_pool)?;
+    let mut reader = BufReader::new(stream);
+    read_http_request_buf(&mut reader)
 }
 
 pub fn io_err_to_pool(err: io::Error) -> PoolError {

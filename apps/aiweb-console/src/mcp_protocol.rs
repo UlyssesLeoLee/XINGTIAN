@@ -15,7 +15,7 @@ use crate::mcp_tools::{
     tool_definitions, DEFAULT_PROTOCOL_VERSION, LATEST_PROTOCOL_VERSION, SERVER_NAME,
     SERVER_VERSION, SUPPORTED_PROTOCOL_VERSIONS,
 };
-use std::io::{self, BufRead, Read, Write};
+use std::io::{self, BufRead, Write};
 use std::net::TcpStream;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -640,42 +640,16 @@ fn find_subslice(haystack: &[u8], needle: &[u8]) -> Option<usize> {
     haystack.windows(needle.len()).position(|w| w == needle)
 }
 
-/// Self-contained HTTP/1.x Content-Length request reader for MCP Streamable HTTP.
-pub fn read_mcp_http_request(stream: &mut TcpStream) -> io::Result<HttpRequest> {
-    stream.set_read_timeout(Some(Duration::from_secs(15)))?;
-    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
-    let mut buf = Vec::with_capacity(4096);
-    let mut chunk = [0u8; 4096];
-    let (header_pos, delim_len) = loop {
-        if let Some(pos) = find_subslice(&buf, b"\r\n\r\n") {
-            break (pos, 4);
-        }
-        if let Some(pos) = find_subslice(&buf, b"\n\n") {
-            break (pos, 2);
-        }
-        if buf.len() > MAX_HTTP_HEADER_BYTES {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "HTTP header block exceeds 64 KiB",
-            ));
-        }
-        let n = stream.read(&mut chunk)?;
-        if n == 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "EOF before complete HTTP headers",
-            ));
-        }
-        buf.extend_from_slice(&chunk[..n]);
-    };
-    if header_pos > MAX_HTTP_HEADER_BYTES {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "HTTP header block exceeds 64 KiB",
-        ));
-    }
-    let header_end = header_pos + delim_len;
-    let header_text = std::str::from_utf8(&buf[..header_pos])
+struct McpHttpHead {
+    method: String,
+    path: String,
+    query: Vec<(String, String)>,
+    headers: Vec<(String, String)>,
+    body_len: usize,
+}
+
+fn parse_mcp_http_request_head(head_bytes: &[u8]) -> io::Result<McpHttpHead> {
+    let header_text = std::str::from_utf8(head_bytes)
         .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "non-UTF8 HTTP headers"))?;
     let normalized = header_text.replace("\r\n", "\n");
     let mut lines = normalized.split('\n');
@@ -765,29 +739,104 @@ pub fn read_mcp_http_request(stream: &mut TcpStream) -> io::Result<HttpRequest> 
         ));
     }
 
-    let already = buf.len() - header_end;
-    let mut body = Vec::with_capacity(body_len.min(already));
-    let take_now = already.min(body_len);
-    body.extend_from_slice(&buf[header_end..header_end + take_now]);
-    while body.len() < body_len {
-        let n = stream.read(&mut chunk)?;
-        if n == 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "EOF before complete HTTP body",
-            ));
-        }
-        let remaining = body_len - body.len();
-        body.extend_from_slice(&chunk[..n.min(remaining)]);
-    }
-
-    Ok(HttpRequest {
+    Ok(McpHttpHead {
         method: method.to_string(),
         path,
         query,
         headers,
-        body,
+        body_len,
     })
+}
+
+/// Reads exactly ONE MCP HTTP request from a persistent `BufRead` and consumes
+/// only its header bytes plus `Content-Length` body bytes, leaving any pipelined
+/// bytes in the reader for subsequent requests. Returns `Ok(None)` on clean EOF
+/// at a request boundary (before reading any byte of a next request).
+pub fn try_read_mcp_http_request_buffered<R: BufRead>(
+    reader: &mut R,
+) -> io::Result<Option<HttpRequest>> {
+    let mut buf = Vec::with_capacity(4096);
+    loop {
+        let available = reader.fill_buf()?;
+        if available.is_empty() {
+            if buf.is_empty() {
+                return Ok(None);
+            }
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "EOF before complete HTTP headers",
+            ));
+        }
+
+        let mut candidate = Vec::with_capacity(buf.len() + available.len());
+        candidate.extend_from_slice(&buf);
+        candidate.extend_from_slice(available);
+        let found = find_subslice(&candidate, b"\r\n\r\n")
+            .map(|pos| (pos, 4))
+            .or_else(|| find_subslice(&candidate, b"\n\n").map(|pos| (pos, 2)));
+
+        if let Some((header_pos, delim_len)) = found {
+            if header_pos > MAX_HTTP_HEADER_BYTES {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "HTTP header block exceeds 64 KiB",
+                ));
+            }
+            let header_end = header_pos + delim_len;
+            let take_from_available = header_end.saturating_sub(buf.len());
+            buf.extend_from_slice(&available[..take_from_available]);
+            reader.consume(take_from_available);
+
+            let head = parse_mcp_http_request_head(&buf[..header_pos])?;
+            let mut body = vec![0u8; head.body_len];
+            if let Err(e) = reader.read_exact(&mut body) {
+                if e.kind() == io::ErrorKind::UnexpectedEof {
+                    return Err(io::Error::new(
+                        io::ErrorKind::UnexpectedEof,
+                        "EOF before complete HTTP body",
+                    ));
+                }
+                return Err(e);
+            }
+            return Ok(Some(HttpRequest {
+                method: head.method,
+                path: head.path,
+                query: head.query,
+                headers: head.headers,
+                body,
+            }));
+        }
+
+        let consumed_len = available.len();
+        buf.extend_from_slice(available);
+        reader.consume(consumed_len);
+        if buf.len() > MAX_HTTP_HEADER_BYTES {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "HTTP header block exceeds 64 KiB",
+            ));
+        }
+    }
+}
+
+/// Exact-framed, non-overreading MCP HTTP request reader over a persistent
+/// `BufRead` (used by keep-alive loops and directly by single-request callers).
+pub fn read_mcp_http_request_buffered<R: BufRead>(reader: &mut R) -> io::Result<HttpRequest> {
+    match try_read_mcp_http_request_buffered(reader)? {
+        Some(req) => Ok(req),
+        None => Err(io::Error::new(
+            io::ErrorKind::UnexpectedEof,
+            "EOF before complete HTTP headers",
+        )),
+    }
+}
+
+/// Self-contained HTTP/1.x Content-Length request reader for MCP Streamable HTTP.
+pub fn read_mcp_http_request(stream: &mut TcpStream) -> io::Result<HttpRequest> {
+    stream.set_read_timeout(Some(Duration::from_secs(15)))?;
+    stream.set_write_timeout(Some(Duration::from_secs(10)))?;
+    let mut reader = io::BufReader::new(stream);
+    read_mcp_http_request_buffered(&mut reader)
 }
 
 fn write_stdio_json(out: &mut impl Write, value: &JsonValue) -> io::Result<()> {

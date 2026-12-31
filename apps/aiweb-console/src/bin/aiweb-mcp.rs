@@ -1,22 +1,26 @@
 //! `aiweb-mcp` executable: MCP stdio server by default, optional loopback Streamable HTTP.
 
-use aiweb_console::headless_http::HttpResponse;
-use aiweb_console::headless_json::{field, JsonValue};
+use aiweb_console::headless_http::{connection_header_has_token, HttpRequest, HttpResponse};
+use aiweb_console::headless_json::{field, parse_json, JsonValue};
 use aiweb_console::headless_pool::HeadlessPool;
 use aiweb_console::mcp_protocol::{
-    handle_mcp_http_other_method, handle_mcp_http_post, read_mcp_http_request, rpc_error,
-    run_stdio_server, McpSessionContext,
+    handle_mcp_http_other_method, handle_mcp_http_post, rpc_error, run_stdio_server,
+    try_read_mcp_http_request_buffered, McpSessionContext,
 };
 use aiweb_console::mcp_tools::PoolMcpExecutor;
 use std::collections::HashMap;
-use std::io::{self, Write};
+use std::io::{self, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 const DEFAULT_HTTP_PORT: u16 = 8788;
 const MAX_HTTP_CONNECTIONS: usize = 64;
+const MAX_MCP_REQUESTS_PER_CONNECTION: usize = 512;
+const FIRST_HTTP_READ_TIMEOUT_SECS: u64 = 15;
+const IDLE_MCP_KEEP_ALIVE_TIMEOUT_SECS: u64 = 10;
 
 fn print_help() {
     println!(
@@ -126,57 +130,118 @@ impl Drop for ConnectionPermit {
     }
 }
 
+fn request_is_initialize(req: &HttpRequest) -> bool {
+    req.method == "POST"
+        && std::str::from_utf8(&req.body)
+            .ok()
+            .and_then(|s| parse_json(s).ok())
+            .is_some_and(|v| v.get("method").and_then(JsonValue::as_str) == Some("initialize"))
+}
+
 fn serve_http_connection(
-    mut stream: TcpStream,
+    stream: TcpStream,
     executor: &PoolMcpExecutor,
     sessions: &Arc<Mutex<HashMap<String, McpSessionContext>>>,
     _permit: ConnectionPermit,
 ) {
-    let req = match read_mcp_http_request(&mut stream) {
-        Ok(r) => r,
-        Err(e) => {
-            let resp = rpc_error(
-                &JsonValue::Null,
-                -32600,
-                &format!("Invalid HTTP request: {e}"),
-                None,
-            );
-            let out = HttpResponse::json(400, &resp);
-            let _ = stream.write_all(&out.to_http_bytes());
-            let _ = stream.flush();
-            return;
+    // MCP Streamable HTTP is CLOSE-BY-DEFAULT for simple session-oriented POST
+    // clients that read to EOF without a `Connection` header. Only an explicit
+    // `keep-alive` token in `Connection` (and no `close` token) opts a request
+    // into persistent reuse; every response carries exact `Content-Length`.
+    let _ = stream.set_nodelay(true);
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
+    let mut reader = BufReader::new(stream);
+    let mut last_ctx: Option<McpSessionContext> = None;
+
+    for index in 0..MAX_MCP_REQUESTS_PER_CONNECTION {
+        let idle_secs = if index == 0 {
+            FIRST_HTTP_READ_TIMEOUT_SECS
+        } else {
+            IDLE_MCP_KEEP_ALIVE_TIMEOUT_SECS
+        };
+        if reader
+            .get_mut()
+            .set_read_timeout(Some(Duration::from_secs(idle_secs)))
+            .is_err()
+        {
+            break;
         }
-    };
-    let requested_session = req.header("mcp-session-id").map(str::to_string);
-    let mut ctx = {
-        let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-        requested_session
-            .as_ref()
-            .and_then(|key| map.get(key))
-            .cloned()
-            .unwrap_or_else(|| McpSessionContext {
+
+        let req = match try_read_mcp_http_request_buffered(&mut reader) {
+            Ok(Some(r)) => r,
+            Ok(None) => break, // clean EOF on idle keep-alive: close silently
+            Err(e) => {
+                if e.kind() != io::ErrorKind::WouldBlock && e.kind() != io::ErrorKind::TimedOut {
+                    let resp = rpc_error(
+                        &JsonValue::Null,
+                        -32600,
+                        &format!("Invalid HTTP request: {e}"),
+                        None,
+                    );
+                    let out = HttpResponse::json(400, &resp).with_keep_alive(false);
+                    let _ = reader.get_mut().write_all(&out.to_http_bytes());
+                    let _ = reader.get_mut().flush();
+                }
+                break;
+            }
+        };
+
+        let wants_keep_alive = connection_header_has_token(&req.headers, "keep-alive")
+            && !connection_header_has_token(&req.headers, "close");
+        let requested_session = req.header("mcp-session-id").map(str::to_string);
+        let is_initialize = request_is_initialize(&req);
+        let mut ctx = if let Some(key) = &requested_session {
+            let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
+            map.get(key).cloned().unwrap_or_else(|| McpSessionContext {
                 session_id: requested_session.clone(),
                 ..McpSessionContext::default()
             })
-    };
+        } else if is_initialize {
+            // A fresh initialize without an explicit session header starts a new
+            // session context and lets handle_mcp_http_post mint its session id.
+            McpSessionContext::default()
+        } else if let Some(base) = last_ctx.clone() {
+            // Carry the server-minted session context forward on this connection
+            // even if the client omits the mcp-session-id request header.
+            if let Some(sid) = &base.session_id {
+                let map = sessions.lock().unwrap_or_else(|e| e.into_inner());
+                map.get(sid).cloned().unwrap_or(base)
+            } else {
+                base
+            }
+        } else {
+            McpSessionContext::default()
+        };
 
-    let resp: HttpResponse = if req.method == "POST" {
-        handle_mcp_http_post(executor, &req, &mut ctx)
-    } else {
-        handle_mcp_http_other_method(&req)
-    };
+        let resp: HttpResponse = if req.method == "POST" {
+            handle_mcp_http_post(executor, &req, &mut ctx)
+        } else {
+            handle_mcp_http_other_method(&req)
+        };
 
-    {
-        let mut map = sessions.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(key) = requested_session.or_else(|| ctx.session_id.clone()) {
-            map.insert(key, ctx);
+        {
+            let mut map = sessions.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(key) = requested_session.or_else(|| ctx.session_id.clone()) {
+                map.insert(key, ctx.clone());
+            }
+        }
+        last_ctx = Some(ctx);
+
+        // Keep-alive only for well-framed non-error responses (200 and 202
+        // notifications with Content-Length: 0 included); parse/framing and
+        // 4xx/5xx errors are answered with Connection: close.
+        let keep_alive =
+            wants_keep_alive && resp.status < 400 && index + 1 < MAX_MCP_REQUESTS_PER_CONNECTION;
+        let out = resp.with_keep_alive(keep_alive);
+        if reader.get_mut().write_all(&out.to_http_bytes()).is_err()
+            || reader.get_mut().flush().is_err()
+        {
+            break;
+        }
+        if !keep_alive {
+            break;
         }
     }
-
-    if stream.write_all(&resp.to_http_bytes()).is_err() {
-        return;
-    }
-    let _ = stream.flush();
 }
 
 fn run_http(pool: HeadlessPool, port: u16) -> io::Result<()> {

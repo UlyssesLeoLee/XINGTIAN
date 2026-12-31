@@ -97,8 +97,18 @@ matrix. Each mutant is written as UTF-8 bytes and restored byte-for-byte in a
 `finally` block, followed by a green restored run. All mutations are attempted
 and the matrix is written with an auto-generated `note` reflecting the actual
 number of mutations measured. Output: tests/results/red_green_matrix.json
+
+Sharding (P19-05): `--shards N` distributes the 98 mutations over N independent
+git worktrees (detached at the caller's HEAD) and independent cargo target
+directories (`.mutation_target/s{k}` by default). All shard worktrees pass full
+`preflight_mutations` before any mutation runs; preflight errors exit with rc=2
+without modifying sources or writing the matrix. `--dry-run-plan` prints the
+deterministic LPT shard plan as JSON and exits rc=0 without touching anything.
+`--worktree-root` / `--target-root` override the parent directories of shard
+worktrees / cargo target dirs (used for isolated local runs and tests).
 """
-import json, os, pathlib, subprocess, sys, time
+import argparse, concurrent.futures, json, os, pathlib, subprocess, sys, time
+from dataclasses import dataclass
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 # Cross-platform relative layout: the isolated mutation worktree lives in a
@@ -1477,15 +1487,31 @@ def cargo_target_kind(unit_bin=False, unit_lib=False):
     return "--lib" if unit_lib else ("--bin" if unit_bin else "--test")
 
 
-def run_test(test, target=TEST, package="aiweb-core", unit_bin=False, unit_lib=False):
-    env = dict(os.environ)
-    env.update(ENV)
+@dataclass(frozen=True)
+class ShardContext:
+    """Immutable per-shard execution context (no shared global WT/ENV mutation)."""
+
+    wt: pathlib.Path
+    target_dir: pathlib.Path
+    branch: str = ""
+
+
+def run_test(test, target=TEST, package="aiweb-core", unit_bin=False, unit_lib=False,
+             ctx: ShardContext | None = None):
     kind = cargo_target_kind(unit_bin=unit_bin, unit_lib=unit_lib)
     cmd = ["cargo", "test", "-p", package, kind]
     if not unit_lib:
         cmd.append(target)
     cmd += ["--", "--exact", test]
-    p = subprocess.run(cmd, cwd=WT, env=env, capture_output=True, text=True)
+    if ctx is not None:
+        cwd = ctx.wt
+        env = dict(os.environ, CARGO_TARGET_DIR=str(ctx.target_dir))
+    else:
+        # Legacy module-level fallback for external callers overriding WT/ENV.
+        cwd = WT
+        env = dict(os.environ)
+        env.update(ENV)
+    p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
     return p.returncode, (p.stdout + p.stderr)
 
 
@@ -1500,7 +1526,7 @@ def classify(rc, output):
 
 
 def run_test_classified(test, target=TEST, package="aiweb-core", attempts=4, delay_s=1.5,
-                        unit_bin=False, unit_lib=False):
+                        unit_bin=False, unit_lib=False, ctx: ShardContext | None = None):
     """Run a test, retrying transient infrastructure errors.
 
     Returns (rc, kind, output, attempts_used). Any non-infra_error outcome is
@@ -1508,7 +1534,7 @@ def run_test_classified(test, target=TEST, package="aiweb-core", attempts=4, del
     """
     rc, kind, output = None, "infra_error", ""
     for attempt in range(1, attempts + 1):
-        rc, output = run_test(test, target, package, unit_bin, unit_lib)
+        rc, output = run_test(test, target, package, unit_bin, unit_lib, ctx=ctx)
         kind = classify(rc, output)
         if kind != "infra_error":
             return rc, kind, output, attempt
@@ -1527,8 +1553,14 @@ def _registered_worktrees(repo_root: pathlib.Path) -> list[pathlib.Path]:
     return out
 
 
-def sync_isolated_worktree(repo_root: pathlib.Path = ROOT, wt: pathlib.Path = WT) -> None:
-    """Re-create the isolated mutation worktree at repo_root's current HEAD."""
+def sync_isolated_worktree(repo_root: pathlib.Path = ROOT, wt: pathlib.Path = WT,
+                           branch: str = "", ref: str = "HEAD") -> None:
+    """Re-create the isolated mutation worktree at repo_root's ref (default HEAD).
+
+    By default uses a detached HEAD so shards never contend for or delete shared
+    branch names (such as `wp-redgreen-audit`); only an explicit non-empty
+    `branch` creates/deletes that specific temporary branch.
+    """
     wt_resolved = wt.resolve()
     registered = _registered_worktrees(repo_root)
     if wt_resolved in registered or os.path.normcase(str(wt_resolved)) in {
@@ -1537,21 +1569,24 @@ def sync_isolated_worktree(repo_root: pathlib.Path = ROOT, wt: pathlib.Path = WT
                        cwd=repo_root, capture_output=True, text=True, check=True)
     subprocess.run(["git", "worktree", "prune"],
                    cwd=repo_root, capture_output=True, text=True, check=True)
-    # Delete stale temporary branch if left over from an earlier run.
-    subprocess.run(["git", "branch", "-D", "wp-redgreen-audit"],
-                   cwd=repo_root, capture_output=True, text=True)
-    subprocess.run(["git", "worktree", "add", "-b", "wp-redgreen-audit",
-                    str(wt), "HEAD"], cwd=repo_root, check=True,
-                   capture_output=True, text=True)
+    if branch:
+        subprocess.run(["git", "branch", "-D", branch],
+                       cwd=repo_root, capture_output=True, text=True)
+        subprocess.run(["git", "worktree", "add", "-b", branch, str(wt), ref],
+                       cwd=repo_root, check=True, capture_output=True, text=True)
+    else:
+        subprocess.run(["git", "worktree", "add", "--detach", str(wt), ref],
+                       cwd=repo_root, check=True, capture_output=True, text=True)
 
 
-def run_one_mutation(m):
+def run_one_mutation(m, ctx: ShardContext | None = None):
     """Run green -> red -> byte-exact restore -> green restored for one mutation."""
     test_target = m.get("target", TEST)
     package = m.get("package", "aiweb-core")
     unit_bin = m.get("bin", False)
     unit_lib = m.get("lib", False)
-    path = WT / m["file"]
+    base_wt = ctx.wt if ctx is not None else WT
+    path = base_wt / m["file"]
     raw_bytes = path.read_bytes()
     text = read_normalized_source(raw_bytes)
     fixed_norm = m["fixed"].replace("\r\n", "\n")
@@ -1562,17 +1597,17 @@ def run_one_mutation(m):
 
     # GREEN baseline (fix present)
     green_rc, green_kind, green_out, green_n = run_test_classified(
-        m["test"], test_target, package, unit_bin=unit_bin, unit_lib=unit_lib)
+        m["test"], test_target, package, unit_bin=unit_bin, unit_lib=unit_lib, ctx=ctx)
     # RED (fix reverted); raw bytes are always restored in finally.
     try:
         path.write_bytes(mutated.encode("utf-8"))
         red_rc, red_kind, red_out, red_n = run_test_classified(
-            m["test"], test_target, package, unit_bin=unit_bin, unit_lib=unit_lib)
+            m["test"], test_target, package, unit_bin=unit_bin, unit_lib=unit_lib, ctx=ctx)
     finally:
         path.write_bytes(raw_bytes)
     # GREEN restored (only run after original bytes are back on disk)
     restored_rc, restored_kind, restored_out, restored_n = run_test_classified(
-        m["test"], test_target, package, unit_bin=unit_bin, unit_lib=unit_lib)
+        m["test"], test_target, package, unit_bin=unit_bin, unit_lib=unit_lib, ctx=ctx)
 
     # Red must be a real test assertion failure; infra errors never count.
     red_ok = red_kind == "test_failed"
@@ -1619,81 +1654,318 @@ def run_one_mutation(m):
     return entry, ok, logs
 
 
-def main():
-    try:
-        sync_isolated_worktree(ROOT, WT)
-    except subprocess.CalledProcessError as exc:
-        print(f"ERROR: failed to sync isolated worktree {WT} to HEAD: {exc}", file=sys.stderr)
-        if getattr(exc, "stderr", None):
-            print(exc.stderr, file=sys.stderr)
-        return 2
+# ---------------------------------------------------------------------------
+# P19-05 shard scheduling layer
+# ---------------------------------------------------------------------------
 
-    # Full preflight BEFORE running any test, writing any source, or touching matrix.
-    errors = preflight_mutations(WT, MUTATIONS)
-    if errors:
-        print(f"ERROR: red-green gate preflight failed with {len(errors)} error(s); "
-              f"no tests run, no sources modified, matrix NOT written:", file=sys.stderr)
-        for err in errors:
-            print(f"  - {err}", file=sys.stderr)
-        return 2
+# Static relative compile-cost weights by crate and cargo unit kind. Larger
+# crates and full-library unit-test harnesses cost more to build/run.
+_PACKAGE_WEIGHT = {
+    "aiweb-core": 12,
+    "aiweb-console": 18,
+    "aiweb-ego": 20,
+    "aiweb-headed": 14,
+}
 
-    results = []
-    all_ok = True
-    for m in MUTATIONS:
-        try:
-            entry, ok, logs = run_one_mutation(m)
-        except Exception as exc:
-            # Keep going through the rest of the list; never lose prior results.
-            all_ok = False
-            results.append({
-                "defect": m.get("defect", "<unknown>"),
-                "guard_test": m.get("test", ""),
-                "test_target": m.get("target", TEST),
-                "package": m.get("package", "aiweb-core"),
-                "cargo_mode": cargo_target_kind(unit_bin=m.get("bin", False),
-                                               unit_lib=m.get("lib", False)),
-                "green_baseline_rc": -1,
-                "red_mutant_rc": -1,
-                "green_restored_rc": -1,
-                "red": False,
-                "green": False,
-                "passed": False,
-                "red_classification": "infra_error",
-                "green_baseline_classification": "infra_error",
-                "green_restored_classification": "infra_error",
-                "attempts": {"green_baseline": 0, "red": 0, "green_restored": 0},
-            })
-            print(f"[FAIL] {m.get('defect')}: unexpected error: {exc}")
-            continue
-        all_ok = all_ok and ok
-        results.append(entry)
-        print(f"[{'PASS' if ok else 'FAIL'}] {m['defect']}: package={entry['package']} "
-              f"target={entry['test_target']} "
-              f"red={entry['red']} (rc={entry['red_mutant_rc']}, {entry['red_classification']}, "
-              f"attempts={entry['attempts']['red']}) "
-              f"green={entry['green']} (rc={entry['green_baseline_rc']}/{entry['green_restored_rc']}, "
-              f"{entry['green_baseline_classification']}/{entry['green_restored_classification']}, "
-              f"attempts={entry['attempts']['green_baseline']}/{entry['attempts']['green_restored']})")
-        for line in logs:
-            print(line)
 
-    matrix_all_ok = bool(all_ok and len(results) == len(MUTATIONS))
-    matrix = {
-        "document_id": "AIPWE-REDGREEN-001",
-        "date": "2026-12-19",
-        "method": "mutation testing in isolated worktree; revert fix => red, restore fix => green",
-        "classification": "red requires test_failed assertion failure; build/link/infra errors are retried and never counted as red or green",
-        "mutations": results,
-        "all_passed": matrix_all_ok,
-        "note": "fixture-level only; not browser/sandbox/security evidence"
-                + f"; generated end-to-end by run_red_green_gate.py over {len(MUTATIONS)} mutations "
-                  "in isolated worktree at current HEAD (all entries measured by run_test_classified "
-                  "in this run; no manual JSON edits)",
+def estimate_mutation_weight(m) -> int:
+    """Deterministic static weight used by LPT bin packing (pure, no I/O)."""
+    w = _PACKAGE_WEIGHT.get(m.get("package", "aiweb-core"), 12)
+    if m.get("lib", False):
+        w += 8
+    elif m.get("bin", False):
+        w += 4
+    # Small deterministic tie-spreader derived from target name length so
+    # distinct regression binaries interleave across shards.
+    w += len(m.get("target", TEST)) % 5
+    return w
+
+
+def assign_shards(mutations, n: int) -> list[list[int]]:
+    """Greedy LPT (longest processing time first) bin packing into `n` shards.
+
+    Pure and deterministic: sorts by (-weight, original_index), assigns each item
+    to the shard with minimum (cumulative_weight, shard_index), then returns each
+    shard's indices sorted ascending. `n == 1` returns `[list(range(len))]`.
+    """
+    if n < 1:
+        raise ValueError(f"shards must be >= 1, got {n}")
+    if n == 1:
+        return [list(range(len(mutations)))]
+    weights = [estimate_mutation_weight(m) for m in mutations]
+    order = sorted(range(len(mutations)), key=lambda i: (-weights[i], i))
+    loads = [0] * n
+    buckets = [[] for _ in range(n)]
+    for i in order:
+        k = min(range(n), key=lambda j: (loads[j], j))
+        buckets[k].append(i)
+        loads[k] += weights[i]
+    for b in buckets:
+        b.sort()
+    return buckets
+
+
+def shard_paths(shards: int, k: int, worktree_root=None, target_root=None):
+    """Return (worktree_path, target_dir) for shard k of `shards` shards."""
+    if worktree_root is None and shards == 1:
+        wt_path = WT
+    else:
+        wt_root = pathlib.Path(worktree_root).resolve() if worktree_root is not None \
+            else WT.parent
+        wt_path = wt_root / (WT.name if shards == 1 else f"{WT.name}_s{k}")
+    if target_root is None and shards == 1:
+        target_dir = ROOT / ".mutation_target"
+    else:
+        t_root = pathlib.Path(target_root).resolve() if target_root is not None \
+            else (ROOT / ".mutation_target")
+        target_dir = t_root / f"s{k}"
+    return wt_path, target_dir
+
+
+def build_shard_plan(mutations, shards: int, worktree_root=None, target_root=None) -> dict:
+    """Pure read-only shard plan JSON structure."""
+    buckets = assign_shards(mutations, shards)
+    shard_objs = []
+    for k, indices in enumerate(buckets):
+        wt_path, target_dir = shard_paths(shards, k, worktree_root, target_root)
+        shard_objs.append({
+            "shard": k,
+            "indices": indices,
+            "names": [mutations[i]["defect"] for i in indices],
+            "worktree": str(wt_path),
+            "target_dir": str(target_dir),
+            "weight": sum(estimate_mutation_weight(mutations[i]) for i in indices),
+            "count": len(indices),
+        })
+    return {
+        "shards": shard_objs,
+        "num_shards": shards,
+        "shard_count": shards,
+        "total": len(mutations),
+        "total_mutations": len(mutations),
+        "mutation_order": [m["defect"] for m in mutations],
     }
-    out = ROOT / "tests/results/red_green_matrix.json"
-    out.write_text(json.dumps(matrix, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
-    print(f"\nMatrix written to {out.relative_to(ROOT)}")
-    return 0 if matrix_all_ok else 1
+
+
+def _error_entry(m):
+    return {
+        "defect": m.get("defect", "<unknown>"),
+        "guard_test": m.get("test", ""),
+        "test_target": m.get("target", TEST),
+        "package": m.get("package", "aiweb-core"),
+        "cargo_mode": cargo_target_kind(unit_bin=m.get("bin", False),
+                                       unit_lib=m.get("lib", False)),
+        "green_baseline_rc": -1,
+        "red_mutant_rc": -1,
+        "green_restored_rc": -1,
+        "red": False,
+        "green": False,
+        "passed": False,
+        "red_classification": "infra_error",
+        "green_baseline_classification": "infra_error",
+        "green_restored_classification": "infra_error",
+        "attempts": {"green_baseline": 0, "red": 0, "green_restored": 0},
+    }
+
+
+def _format_item_lines(m, entry, ok, logs, exc_msg=None):
+    lines = []
+    if exc_msg is not None:
+        lines.append(f"[FAIL] {m.get('defect')}: unexpected error: {exc_msg}")
+        return lines
+    lines.append(f"[{'PASS' if ok else 'FAIL'}] {m['defect']}: package={entry['package']} "
+                 f"target={entry['test_target']} "
+                 f"red={entry['red']} (rc={entry['red_mutant_rc']}, {entry['red_classification']}, "
+                 f"attempts={entry['attempts']['red']}) "
+                 f"green={entry['green']} (rc={entry['green_baseline_rc']}/{entry['green_restored_rc']}, "
+                 f"{entry['green_baseline_classification']}/{entry['green_restored_classification']}, "
+                 f"attempts={entry['attempts']['green_baseline']}/{entry['attempts']['green_restored']})")
+    lines.extend(logs)
+    return lines
+
+
+def _run_shard_worker(positions, mutations, ctx):
+    """Run one shard's items serially (by ascending position) inside its context.
+
+    Returns list of (position, entry, ok, lines) tuples. Never touches rg.WT or
+    rg.ENV globals. Source bytes of each item are restored in run_one_mutation's
+    finally block; a final best-effort worktree status check is left to cleanup.
+    """
+    out = []
+    for pos in positions:
+        m = mutations[pos]
+        try:
+            entry, ok, logs = run_one_mutation(m, ctx=ctx)
+            lines = _format_item_lines(m, entry, ok, logs)
+        except Exception as exc:
+            entry, ok = _error_entry(m), False
+            lines = _format_item_lines(m, entry, ok, [], exc_msg=str(exc))
+        out.append((pos, entry, ok, lines))
+    return out
+
+
+def _remove_worktree_safely(repo_root: pathlib.Path, wt: pathlib.Path) -> None:
+    """Remove ONLY the exact shard worktree path we created (never user paths)."""
+    try:
+        registered = _registered_worktrees(repo_root)
+        if wt.resolve() in {p.resolve() for p in registered}:
+            subprocess.run(["git", "worktree", "remove", "--force", str(wt)],
+                           cwd=repo_root, capture_output=True, text=True)
+        subprocess.run(["git", "worktree", "prune"],
+                       cwd=repo_root, capture_output=True, text=True)
+    except Exception as exc:  # cleanup must never mask the real gate result
+        print(f"WARNING: shard worktree cleanup for {wt} reported: {exc}", file=sys.stderr)
+
+
+def run_mutations_with_shards(mutations_or_indices=None, shards=1,
+                              worktree_root=None, target_root=None,
+                              matrix_path=None, *, indices=None, repo_root=ROOT):
+    """Sync shard worktrees, run full preflight, then execute mutations.
+
+    `mutations_or_indices` may be a list of mutation dicts (default MUTATIONS) or
+    a list of int indices into MUTATIONS (also settable via `indices=`). Returns
+    `(rc, matrix_dict_or_None)`; matrix is written to `matrix_path` (default
+    `<repo_root>/tests/results/red_green_matrix.json`) only when preflight passed
+    and all mutations ran. `matrix["mutations"]` is always ordered by the input
+    sequence (for full MUTATIONS this is original global order 0..97).
+    """
+    if shards < 1:
+        raise ValueError(f"--shards must be >= 1, got {shards}")
+    repo_root = pathlib.Path(repo_root)
+    if indices is not None:
+        mutations = [MUTATIONS[i] for i in indices]
+    elif mutations_or_indices is None:
+        mutations = list(MUTATIONS)
+    elif len(mutations_or_indices) > 0 and isinstance(mutations_or_indices[0], int):
+        mutations = [MUTATIONS[i] for i in mutations_or_indices]
+    else:
+        mutations = list(mutations_or_indices)
+
+    plan = build_shard_plan(mutations, shards, worktree_root, target_root)
+    contexts = [
+        ShardContext(wt=pathlib.Path(s["worktree"]),
+                     target_dir=pathlib.Path(s["target_dir"]),
+                     branch="")
+        for s in plan["shards"]
+    ]
+    # Default --shards 1 keeps the legacy `mutation` worktree after the run;
+    # parallel shards and custom worktree roots are cleaned up afterwards.
+    cleanup_wts = shards > 1 or worktree_root is not None
+
+    head_p = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo_root,
+                            capture_output=True, text=True, check=True)
+    head_sha = head_p.stdout.strip()
+    synced = []
+    try:
+        try:
+            for ctx in contexts:
+                sync_isolated_worktree(repo_root, ctx.wt, branch="", ref=head_sha)
+                synced.append(ctx)
+        except subprocess.CalledProcessError as exc:
+            print(f"ERROR: failed to sync isolated shard worktree to HEAD {head_sha}: {exc}",
+                  file=sys.stderr)
+            if getattr(exc, "stderr", None):
+                print(exc.stderr, file=sys.stderr)
+            return 2, None
+
+        # Full preflight on EVERY shard worktree before running any mutation.
+        errors = []
+        for k, ctx in enumerate(contexts):
+            for err in preflight_mutations(ctx.wt, mutations):
+                errors.append(f"shard {k}: {err}")
+        if errors:
+            print(f"ERROR: red-green gate preflight failed with {len(errors)} error(s); "
+                  f"no tests run, no sources modified, matrix NOT written:", file=sys.stderr)
+            for err in errors:
+                print(f"  - {err}", file=sys.stderr)
+            return 2, None
+
+        total = len(mutations)
+        results = [None] * total
+        all_ok = True
+        if shards == 1:
+            for pos, entry, ok, lines in _run_shard_worker(
+                    list(range(total)), mutations, contexts[0]):
+                all_ok = all_ok and ok
+                results[pos] = entry
+                for line in lines:
+                    print(line, flush=True)
+        else:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=shards) as pool:
+                futures = []
+                for k, s in enumerate(plan["shards"]):
+                    if s["indices"]:
+                        print(f"[shard {k}] running {len(s['indices'])} mutations in "
+                              f"{contexts[k].wt} (target {contexts[k].target_dir})", flush=True)
+                    futures.append(pool.submit(_run_shard_worker, s["indices"],
+                                               mutations, contexts[k]))
+                for fut in futures:
+                    for pos, entry, ok, lines in fut.result():
+                        all_ok = all_ok and ok
+                        results[pos] = entry
+                        for line in lines:
+                            print(line, flush=True)
+
+        matrix_all_ok = bool(all_ok and all(r is not None for r in results)
+                             and len(results) == len(mutations))
+        matrix = {
+            "document_id": "AIPWE-REDGREEN-001",
+            "date": "2026-12-19",
+            "method": "mutation testing in isolated worktree; revert fix => red, restore fix => green",
+            "classification": "red requires test_failed assertion failure; build/link/infra errors are retried and never counted as red or green",
+            "mutations": results,
+            "all_passed": matrix_all_ok,
+            "note": "fixture-level only; not browser/sandbox/security evidence"
+                    + f"; generated end-to-end by run_red_green_gate.py over {len(mutations)} mutations "
+                      "in isolated worktree at current HEAD (all entries measured by run_test_classified "
+                      "in this run; no manual JSON edits)",
+        }
+        out = pathlib.Path(matrix_path) if matrix_path is not None \
+            else (repo_root / "tests/results/red_green_matrix.json")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(matrix, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
+        try:
+            label = out.relative_to(repo_root)
+        except ValueError:
+            label = out
+        print(f"\nMatrix written to {label}")
+        return (0 if matrix_all_ok else 1), matrix
+    finally:
+        if cleanup_wts:
+            for ctx in synced:
+                _remove_worktree_safely(repo_root, ctx.wt)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Red-green mutation gate with cross-worktree shard parallelism.")
+    parser.add_argument("--shards", type=int, default=1,
+                        help="number of parallel shards (default 1, must be >= 1)")
+    parser.add_argument("--dry-run-plan", action="store_true",
+                        help="print deterministic shard plan JSON and exit 0 read-only")
+    parser.add_argument("--worktree-root", default=None,
+                        help="parent directory for shard worktrees (default: sibling of repo)")
+    parser.add_argument("--target-root", default=None,
+                        help="parent directory for shard CARGO_TARGET_DIR (default: .mutation_target)")
+    args = parser.parse_args(argv)
+
+    if args.shards < 1:
+        print(f"ERROR: --shards must be an integer >= 1, got {args.shards} "
+              "(no sources, matrix or worktrees touched)", file=sys.stderr)
+        return 2
+
+    worktree_root = pathlib.Path(args.worktree_root).resolve() if args.worktree_root else None
+    target_root = pathlib.Path(args.target_root).resolve() if args.target_root else None
+
+    if args.dry_run_plan:
+        plan = build_shard_plan(MUTATIONS, args.shards, worktree_root, target_root)
+        print(json.dumps(plan, ensure_ascii=False, indent=2))
+        return 0
+
+    rc, _ = run_mutations_with_shards(
+        MUTATIONS, args.shards, worktree_root=worktree_root, target_root=target_root,
+        matrix_path=ROOT / "tests/results/red_green_matrix.json", repo_root=ROOT)
+    return rc
 
 
 if __name__ == "__main__":

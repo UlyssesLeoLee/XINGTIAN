@@ -19,6 +19,7 @@ pub mod session;
 pub mod trace;
 pub mod transcript;
 pub mod ui;
+pub mod ui_sections;
 
 // Headless automation API modules.
 pub mod headless_api;

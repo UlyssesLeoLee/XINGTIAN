@@ -16,6 +16,7 @@ pub mod scene3d;
 pub mod toon_chrome;
 pub mod win32;
 pub mod window;
+pub mod window_input_rules;
 pub mod workspace;
 
 const HELP_TEXT: &str = "\

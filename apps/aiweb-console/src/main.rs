@@ -5,20 +5,11 @@
 //! this binary itself is a fixture panel, NOT a browser engine, NOT a security
 //! boundary and NOT a sandbox/network/DOM/JS acceptance artifact.
 //!
-//! Scope clarification: the library target `aiweb_console` in the SAME package
-//! (see `src/lib.rs`) additionally hosts the P15 native HTML/CSS-subset headless
-//! pool, REST/WebDriver and MCP surfaces. Its `mod` declarations below are kept
-//! for the binary unit-test target used by the official red-green gate (#55/#59/#60).
+//! P18-04 S2: module tree now links the shared `aiweb_console` library target
+//! instead of re-declaring `mod` copies for `--bin` unit tests; console `ui`
+//! unit tests run under `--lib` in the red-green gate (`"lib": true`).
 
-mod api;
-mod contract;
-mod http;
-mod scenarios;
-mod session;
-mod trace;
-mod transcript;
-mod ui;
-
+use aiweb_console::{api, http};
 use std::env;
 use std::io::Write;
 use std::net::TcpListener;

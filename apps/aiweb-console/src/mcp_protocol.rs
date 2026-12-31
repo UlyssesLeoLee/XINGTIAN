@@ -1273,10 +1273,7 @@ mod tests {
             &[("Mcp-Method", "tools/list")],
         );
         assert_eq!(mismatch.status, 400);
-        assert_eq!(
-            String::from_utf8_lossy(&mismatch.body).contains("Mcp-Method header mismatch"),
-            true
-        );
+        assert!(String::from_utf8_lossy(&mismatch.body).contains("Mcp-Method header mismatch"));
         let matching = http_post(
             &exec,
             r#"{"jsonrpc":"2.0","id":1,"method":"ping"}"#,

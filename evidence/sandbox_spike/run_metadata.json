@@ -1,0 +1,11 @@
+{
+  "id": 53055095107,
+  "name": "Linux Sandbox Environment Spike (manual and sandbox-spike branches)",
+  "head_branch": "sandbox-spike/run-20261231",
+  "head_sha": "1c24e26fcea6ecfc6f4ef1da1bef5a401c932d6e",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-12-31T23:24:47Z",
+  "updated_at": "2026-12-31T23:24:57Z",
+  "html_url": "https://github.com/UlyssesLeoLee/XINGTIAN/actions/runs/53055095107"
+}

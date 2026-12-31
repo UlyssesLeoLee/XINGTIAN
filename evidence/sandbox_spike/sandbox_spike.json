@@ -1,0 +1,47 @@
+{
+  "probe": "linux_sandbox_spike",
+  "platform": {
+    "uname_s": "Linux",
+    "kernel_version": "7.0.0-1020-azure",
+    "machine_arch": "x86_64",
+    "os_pretty_name": "Ubuntu 24.04.5 LTS"
+  },
+  "skipped_non_linux": false,
+  "toolchain": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)"
+  },
+  "user_namespace": {
+    "probe_command": "unshare -Urn true",
+    "rc": 1,
+    "available": false
+  },
+  "user_namespace_available": false,
+  "cgroup_v2": {
+    "cgroup_controllers_exists": true,
+    "controllers": [
+      "cpuset",
+      "cpu",
+      "io",
+      "memory",
+      "hugetlb",
+      "pids",
+      "rdma",
+      "misc",
+      "dmem"
+    ],
+    "delegated_writable_mkdir_test": false,
+    "delegated_test_dir": null
+  },
+  "cgroup_v2_available": true,
+  "cgroup_delegated_writable": false,
+  "seccomp": {
+    "compiler": "/usr/bin/cc",
+    "compile_rc": 0,
+    "probe_run_rc": 0,
+    "prctl_no_new_privs_and_filter_allow_all_child_only": true
+  },
+  "seccomp_available": true,
+  "sandbox_spike_feasibility": "partial_primitives_seccomp_only_userns_or_delegation_restricted",
+  "note": "spike probe only, NOT sandbox acceptance"
+}

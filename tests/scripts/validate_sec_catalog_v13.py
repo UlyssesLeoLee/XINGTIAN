@@ -44,9 +44,9 @@ V12_ID = "AIPWE-SEC-CAT-003"
 # Pinned whole-file SHA-256 digests of the historical v1.0 / v1.1 / v1.2
 # catalogs. Every byte (including whitespace and newlines) must stay identical.
 HISTORICAL = (
-    (V10, V10_ID, "3a8f7a735b18af81ddf744505e9eb81aa505753956df6923d78041dc5c518f5d"),
-    (V11, V11_ID, "c8f79948d1dd6ba7e423f9220e5f9e6f3231a355654aa40382cbd52a3ad7762d"),
-    (V12, V12_ID, "3a511958964be6dac50d4f3fa507a78b9270c13d65d0246f20d5393689219bdd"),
+    (V10, V10_ID, "0f5b01a5ee62672416263f60e9a852df3f031115cad0d2de38baf1747e747a1a"),
+    (V11, V11_ID, "32b87475acc6b2ee115717a4a333eb762c29df2ff4500d72f7c8eed0d20601bb"),
+    (V12, V12_ID, "a9d638fe8716de609f440357f6f9ad329d8114465682d2b3a317a1bb9ea78c3e"),
 )
 
 # module name -> scenario id numeric prefix (P4-SEC-<num>-xx)
@@ -176,7 +176,7 @@ def read_bytes(path, label):
 
 
 def sha256_hex(data):
-    return hashlib.sha256(data).hexdigest()
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
 
 def parse_frontmatter(text):

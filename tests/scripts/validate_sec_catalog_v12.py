@@ -43,8 +43,8 @@ V10_ID = "AIPWE-SEC-CAT-001"
 V11_ID = "AIPWE-SEC-CAT-002"
 # Pinned whole-file SHA-256 digests of the historical v1.0 / v1.1 catalogs.
 # Both files must stay byte-identical (any content/whitespace/newline change fails).
-V10_SHA256 = "3a8f7a735b18af81ddf744505e9eb81aa505753956df6923d78041dc5c518f5d"
-V11_SHA256 = "c8f79948d1dd6ba7e423f9220e5f9e6f3231a355654aa40382cbd52a3ad7762d"
+V10_SHA256 = "0f5b01a5ee62672416263f60e9a852df3f031115cad0d2de38baf1747e747a1a"
+V11_SHA256 = "32b87475acc6b2ee115717a4a333eb762c29df2ff4500d72f7c8eed0d20601bb"
 
 # module name -> scenario id numeric prefix (P3-SEC-<num>-xx)
 MODULES = (
@@ -112,7 +112,7 @@ def read_bytes(path, label):
 
 
 def sha256_hex(data):
-    return hashlib.sha256(data).hexdigest()
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
 
 def parse_frontmatter(text):

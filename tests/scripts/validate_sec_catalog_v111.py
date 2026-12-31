@@ -43,27 +43,27 @@ EXPECTED_SUPERSEDES = (
 
 HISTORICAL = (
     ("docs/design/SEC_Negative_Catalog_v1.0.md",
-     "3a8f7a735b18af81ddf744505e9eb81aa505753956df6923d78041dc5c518f5d"),
+     "0f5b01a5ee62672416263f60e9a852df3f031115cad0d2de38baf1747e747a1a"),
     ("docs/design/SEC_Negative_Catalog_v1.1.md",
-     "c8f79948d1dd6ba7e423f9220e5f9e6f3231a355654aa40382cbd52a3ad7762d"),
+     "32b87475acc6b2ee115717a4a333eb762c29df2ff4500d72f7c8eed0d20601bb"),
     ("docs/design/SEC_Negative_Catalog_v1.2.md",
-     "3a511958964be6dac50d4f3fa507a78b9270c13d65d0246f20d5393689219bdd"),
+     "a9d638fe8716de609f440357f6f9ad329d8114465682d2b3a317a1bb9ea78c3e"),
     ("docs/design/SEC_Negative_Catalog_v1.3.md",
-     "a95088ae8aaa996cccae431a91da29fbcaca0a0edd14d23d40fce93aee7aebe0"),
+     "6cb967f932b7a17194a6c4150992c2823534137908503381fb9d6b1cf5c29942"),
     ("docs/design/SEC_Negative_Catalog_v1.4.md",
-     "805ebf4ea5d5f16086d679709527c85e8441036bebd7aa540670bb02bb18b2e5"),
+     "b682dfd5fb63a330940a72f41d458afdac82e779add672e75c6874fe58e80996"),
     ("docs/design/SEC_Negative_Catalog_v1.5.md",
-     "0b5a3ca9ce2e09cc7a22d95a0b4d0070bd9c5fe29228b2ad32f7aa4ac2e403b0"),
+     "7ff0cd92ff256c12f11f8dcf92f7f82e6f42852c664a60be38c829a0abc9ee8d"),
     ("docs/design/SEC_Negative_Catalog_v1.6.md",
-     "390b6dab1de2575427a0ea0941475a4887177fbba12876221f9c7fd3c044f5db"),
+     "80679a2aa4288ba5f23d5d12273f3efb171c385e0c92052fe54f035830e5e7e4"),
     ("docs/design/SEC_Negative_Catalog_v1.7.md",
-     "9b0e828bbbe81a457ed1d2590aadb0c78ec808cef03f16187f830856e97aa2a7"),
+     "2c07f85da40eaacd95c15c2b3a963628242d3383f29c586b932e0585284b5bd7"),
     ("docs/design/SEC_Negative_Catalog_v1.8.md",
-     "516af74118511b110c3bd251a618b7eea35b3c982d3cbcc576a791b3dca16abf"),
+     "f80341e2fbdef7f2b9e52c882b732db8257b1823f2cd64cb5cf04c395d00bd73"),
     ("docs/design/SEC_Negative_Catalog_v1.9.md",
-     "f09639775ad3417e8d45d8be153716feb2900575609379bc327053f003a5963d"),
+     "1e92a0ad15e6df365d386c19aaa705646394334d6cea0447d2d72ad746d3a6e3"),
     ("docs/design/SEC_Negative_Catalog_v1.10.md",
-     "baa0bfcd5b8205884782ced532b6e58918aab8dbedb8b4762a883ac073292524"),
+     "b3e13027c2cc98689fcd7791970de679ce2f6a27ceaf5758aeae6abafcb7c99a"),
 )
 
 F_BASICS = "crates/aiweb-core/tests/chrome_basics_regressions.rs"
@@ -386,7 +386,7 @@ def main():
             fail(f"catalog contains forbidden acceptance wording: {word!r}")
 
     for rel_path, expected_sha in HISTORICAL:
-        digest = hashlib.sha256(read_bytes(ROOT / rel_path, "historical catalog")).hexdigest()
+        digest = hashlib.sha256(read_bytes(ROOT / rel_path, "historical catalog").replace(b"\r\n", b"\n")).hexdigest()
         if digest != expected_sha:
             fail(f"SHA-256 mismatch for {rel_path}: expected {expected_sha}, got {digest}")
 

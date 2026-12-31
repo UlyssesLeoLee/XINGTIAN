@@ -6,6 +6,13 @@
 //! - Stateless era (`2026-07-28`): `server/discover`, `_meta` protocol version,
 //!   `resultType`/`ttlMs`/`cacheScope` list metadata, `Mcp-Method` header check,
 //!   resource-not-found mapped to `-32602`.
+//!
+//! `tools/list` pagination policy: the advertised tool catalog is small (fixed 31
+//! tools) and is NEVER paginated — `tools/list` always returns the full catalog
+//! (`resultType: "complete"`, no `nextCursor`). A non-empty `params.cursor`
+//! (non-empty string or any other non-null/non-empty-string value) is rejected
+//! with JSON-RPC `-32602` Invalid params; omitting `cursor` or passing `""` returns
+//! the full list. Other unknown params fields are ignored and never rejected here.
 
 use crate::headless_http::{HttpRequest, HttpResponse};
 use crate::headless_json::{field, parse_json, JsonValue};
@@ -182,7 +189,7 @@ pub fn handle_json_rpc_message(
                 JSONRPC_INVALID_PARAMS,
                 "Invalid params: params must be an object",
                 None,
-            ))
+            ));
         }
     };
 
@@ -246,6 +253,24 @@ pub fn handle_json_rpc_message(
         )),
         "ping" => Some(rpc_result(&response_id, JsonValue::obj(Vec::new()))),
         "tools/list" => {
+            // Small fixed catalog: never paginated, always returns the full list.
+            // Only omitted/null cursor or empty string cursor is accepted; any
+            // non-empty (or non-string non-null) cursor is an invalid param.
+            if let Some(cursor) = params.and_then(|p| p.get("cursor")) {
+                let allowed = matches!(cursor, JsonValue::Null)
+                    || matches!(cursor, JsonValue::String(s) if s.is_empty());
+                if !allowed {
+                    return Some(rpc_error(
+                        &response_id,
+                        JSONRPC_INVALID_PARAMS,
+                        "Invalid params: tools/list does not support non-empty pagination cursors because the 31-tool catalog is small and always returned in full (omit cursor or pass cursor='')",
+                        Some(JsonValue::obj(vec![
+                            field("parameter", JsonValue::str("cursor")),
+                            field("pagination_supported", JsonValue::Bool(false)),
+                        ])),
+                    ));
+                }
+            }
             if let Some(v) = meta_version {
                 ctx.protocol_version = v.to_string();
             }
@@ -279,7 +304,7 @@ pub fn handle_json_rpc_message(
                         JSONRPC_INVALID_PARAMS,
                         "Invalid params: arguments must be an object",
                         None,
-                    ))
+                    ));
                 }
             };
             let result = executor.execute_tool(name, &args);
@@ -358,7 +383,7 @@ pub fn handle_json_rpc_message(
                         JSONRPC_INVALID_PARAMS,
                         "Invalid params: arguments must be an object",
                         None,
-                    ))
+                    ));
                 }
             };
             match executor.get_prompt(name, &args) {
@@ -1082,6 +1107,80 @@ mod tests {
             lr.get("cacheScope").and_then(JsonValue::as_str),
             Some("private")
         );
+    }
+
+    #[test]
+    fn tools_list_cursor_policy_rejects_nonempty_and_ignores_other_params() {
+        let exec = |_name: &str, _args: &JsonValue| JsonValue::obj(vec![]);
+        let mut ctx = McpSessionContext::default();
+
+        for (i, bad_cursor) in [
+            JsonValue::str("abc"),
+            JsonValue::str(" "),
+            JsonValue::num_i64(0),
+            JsonValue::Bool(false),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let resp = handle_json_rpc_message(
+                &exec,
+                &sample_request(
+                    "tools/list",
+                    JsonValue::obj(vec![field("cursor", bad_cursor)]),
+                    200 + i as i64,
+                ),
+                &mut ctx,
+            )
+            .unwrap();
+            assert_eq!(
+                resp.get("error")
+                    .and_then(|e| e.get("code"))
+                    .and_then(JsonValue::as_i64),
+                Some(JSONRPC_INVALID_PARAMS)
+            );
+            assert!(resp.get("result").is_none());
+            let msg = resp
+                .get("error")
+                .and_then(|e| e.get("message"))
+                .and_then(JsonValue::as_str)
+                .unwrap_or("");
+            assert!(msg.contains("cursor") && msg.contains("Invalid params"));
+        }
+
+        for params in [
+            None,
+            Some(JsonValue::obj(vec![])),
+            Some(JsonValue::obj(vec![field("cursor", JsonValue::str(""))])),
+            Some(JsonValue::obj(vec![field("cursor", JsonValue::Null)])),
+            Some(JsonValue::obj(vec![
+                field("cursor", JsonValue::str("")),
+                field("unknown_future_param", JsonValue::Bool(true)),
+            ])),
+        ] {
+            let mut req = JsonValue::obj(vec![
+                field("jsonrpc", JsonValue::str("2.0")),
+                field("id", JsonValue::num_u64(300)),
+                field("method", JsonValue::str("tools/list")),
+            ]);
+            if let Some(p) = params {
+                req = JsonValue::obj(vec![
+                    field("jsonrpc", JsonValue::str("2.0")),
+                    field("id", JsonValue::num_u64(300)),
+                    field("method", JsonValue::str("tools/list")),
+                    field("params", p),
+                ]);
+            }
+            let resp = handle_json_rpc_message(&exec, &req, &mut ctx).unwrap();
+            assert!(resp.get("error").is_none(), "{resp}");
+            let result = resp.get("result").unwrap();
+            assert_eq!(result.get("tools").unwrap().as_array().unwrap().len(), 31);
+            assert!(result.get("nextCursor").is_none());
+            assert_eq!(
+                result.get("resultType").and_then(JsonValue::as_str),
+                Some("complete")
+            );
+        }
     }
 
     #[test]

@@ -23,6 +23,7 @@ struct Config {
     json_out: Option<String>,
     soak_secs: u64,
     out: Option<String>,
+    admission_permits: usize,
 }
 
 impl Default for Config {
@@ -34,6 +35,7 @@ impl Default for Config {
             json_out: None,
             soak_secs: 0,
             out: None,
+            admission_permits: 16,
         }
     }
 }
@@ -70,6 +72,18 @@ fn parse_config() -> Result<Option<Config>, String> {
             "--out" => {
                 cfg.out = Some(args.next().ok_or("--out requires a path")?);
             }
+            "--admission-permits" => {
+                let raw = args
+                    .next()
+                    .ok_or("--admission-permits requires a positive integer")?;
+                let n: usize = raw
+                    .parse()
+                    .map_err(|_| format!("invalid --admission-permits '{raw}'"))?;
+                if n == 0 {
+                    return Err("--admission-permits must be a positive integer >= 1".to_string());
+                }
+                cfg.admission_permits = n;
+            }
             other => return Err(format!("unknown argument '{other}'")),
         }
     }
@@ -98,7 +112,8 @@ fn main() -> ExitCode {
         Ok(None) => {
             println!(
                 "perf_harness --scenario <all|l1_pool_nav_extract|l2_http_mixed|l3_long_short_mix|session_churn> \
-                 --rounds <N>=5 --seed <u64>=20261231 --json-out <path> --soak-secs <N>=0 --out <soak_path>"
+                 --rounds <N>=5 --seed <u64>=20261231 --json-out <path> --soak-secs <N>=0 --out <soak_path> \
+                 --admission-permits <N>=16 (overload admission A/B comparison permit count; other AdmissionConfig fields stay default)"
             );
             return ExitCode::SUCCESS;
         }
@@ -147,6 +162,7 @@ fn main() -> ExitCode {
             cfg.rounds,
             cfg.seed,
             TASK_SET_SHA256,
+            cfg.admission_permits,
         ));
     }
     let root = JsonValue::Object(vec![

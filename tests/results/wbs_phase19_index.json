@@ -1,0 +1,125 @@
+{
+  "project": "AIPWE",
+  "document_id": "AIPWE-WBS-PHASE19-001",
+  "version": "1.0.0",
+  "date": "2026-12-31",
+  "parent_document": "AIPWE-WBS-001 v1.0",
+  "predecessor_document": "AIPWE-WBS-P18-001 v1.0",
+  "status_semantics": "completion means deliverable exists and is reproducibly executable at fixture/bounded-subset scope; in_progress means authorized work is NOT yet accepted complete; neither is public internet access, HTTPS/TLS support, JavaScript execution, full WebDriver conformance, Chromium/WebKit/Gecko or Chrome compatibility, OS sandbox, security acceptance, durable audit evidence, ADR/DEC signature, or release-gate pass",
+  "mapping_note": "Phase 19 formal WBS contains five formal WPs: WebDriver static gap-fill (tag name/enabled/selected/element screenshot), HttpFetcher tighten-only policy hook chain, bounded session state export/import (pool op 31->33, MCP tools remain 31), local performance/soak and paired A/B runs (initially in_progress because full 2h exclusive soak and formal >=5-round A/B are not yet executed), and cross-worktree gate sharding (--shards). Route B/C ADR preparation is tracked as an unsigned design document without an independent formal WP number.",
+  "not_in_scope": [
+    "public internet egress (EgressPolicy::LoopbackOnly stays default; https:// refused pre-socket with https_tls_unsupported_pure_std and never downgraded)",
+    "JavaScript execution, browser_evaluate or WebDriver /execute/*, form action POST, file upload, JS input/change event dispatch",
+    "full HTML5 enabled/selected state machine (ancestor fieldset/optgroup disabled and live option selectedness not modeled)",
+    "exporting cookies, passwords or credentials, or exposing export_session_state/import_session_state as MCP tools",
+    "relaxing built-in egress/HTTPS/redirect/DNS loopback checks through extra policy hooks",
+    "claiming a full 2h exclusive-machine soak, 30min formal calibration, or >=5-round exclusive paired A/B as completed before actual runs",
+    "Chromium/WebKit/Gecko compatibility, real OS sandbox, durable audit evidence, or release-gate pass"
+  ],
+  "gates": [
+    {
+      "id": "G-P19-1",
+      "name": "WebDriver tag name/enabled/selected/元素截图与只收紧策略钩子链在回环受限夹具下可复现",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P19-2",
+      "name": "有界会话状态导出/恢复保持敏感字段不导出、不上架 MCP 且服从 egress 与 handoff epoch 围栏",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P19-3",
+      "name": "独占机器墙钟 soak 与预注册本地配对 A/B 实跑（未跑满计划墙钟与轮次前保持未达成）",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P19-4",
+      "name": "阶段出关评审（门禁分片加速不代表出关；JS/HTTPS/OS 沙箱/持久审计/56 项真实执行/安全验收均不在本轮）",
+      "achieved": false,
+      "evidence_file": null
+    }
+  ],
+  "work_packages": [
+    {
+      "id": "P19-01",
+      "name": "WebDriver tag name 白名单、enabled/selected 与元素截图 element_ref 裁剪",
+      "track": "WEBDRIVER_STATIC_SUBSET_GAP_FILL",
+      "parent_wps": ["WP-6.03", "WP-4.06", "WP-4.05"],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": ["DEC-03"],
+      "owner_role": "webdriver-subset-dev",
+      "exit_evidence": [
+        "apps/aiweb-console/src/webdriver_compat.rs",
+        "apps/aiweb-console/tests/p19_webdriver_tests.rs",
+        "evidence/execution_2026-12-31_p19_webdriver.md"
+      ]
+    },
+    {
+      "id": "P19-02",
+      "name": "HttpFetcher 只许收紧的额外策略钩子链（不可短路内置安全闸）",
+      "track": "HTTP_FETCHER_TIGHTEN_ONLY_POLICY_HOOKS",
+      "parent_wps": ["WP-3.05", "WP-2.05"],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": ["DEC-09", "ADR-DD-003"],
+      "owner_role": "core-http-policy-dev",
+      "exit_evidence": [
+        "crates/aiweb-core/src/http_client.rs",
+        "crates/aiweb-core/tests/p19_fetch_policy_tests.rs",
+        "evidence/execution_2026-12-31_p19_fetch_policy.md"
+      ]
+    },
+    {
+      "id": "P19-03",
+      "name": "有界会话状态导出/恢复（池 op 31→33、REST 暴露、MCP 不上架）",
+      "track": "BOUNDED_SESSION_STATE_EXPORT_IMPORT",
+      "parent_wps": ["WP-3.01", "WP-3.06", "WP-4.01"],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": ["DEC-03", "DD-018"],
+      "owner_role": "session-state-dev",
+      "exit_evidence": [
+        "apps/aiweb-console/src/headless_pool/ops_state_io.rs",
+        "apps/aiweb-console/tests/p19_state_io_tests.rs",
+        "evidence/execution_2026-12-31_p19_state_io.md"
+      ]
+    },
+    {
+      "id": "P19-04",
+      "name": "性能/稳定性实跑与本地配对 A/B（独占机器墙钟 soak 与预注册对比）",
+      "track": "LOCAL_SOAK_AND_PREREGISTERED_PAIRED_AB",
+      "parent_wps": ["WP-7.05", "WP-7.02", "WP-5.03"],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": ["DEC-07", "ADR-RED-006"],
+      "owner_role": "perf-benchmark-runner",
+      "exit_evidence": [
+        "apps/aiweb-console/examples/perf_harness/main.rs",
+        "apps/aiweb-console/src/perf_stats.rs",
+        "docs/assessment/p18-local-perf-preregistration.json",
+        "evidence/execution_2026-12-31_p19_perf_ab_status.md"
+      ]
+    },
+    {
+      "id": "P19-05",
+      "name": "红绿门禁 --shards 跨 worktree 分片并行、--dry-run-plan 与 preflight rc=2 拦截",
+      "track": "RED_GREEN_GATE_CROSS_WORKTREE_SHARDING",
+      "parent_wps": ["WP-7.01", "WP-7.06", "WP-8.01"],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": ["DEC-12"],
+      "owner_role": "ci-gate-runner-dev",
+      "exit_evidence": [
+        "tests/scripts/run_red_green_gate.py",
+        ".github/workflows/ci.yml",
+        "apps/aiweb-console/tests/p19_gate_runner_contract_tests.rs",
+        "evidence/execution_2026-12-31_p19_gate_shards.md"
+      ]
+    }
+  ],
+  "notes": "P19 formal WBS initial closeout state: P19-01/P19-02/P19-03/P19-05 fixture_tests_passed (scope=fixture_only), P19-04 in_progress (scope=fixture_only) because the full 2h exclusive soak (and full formal exclusive-machine soak/A/B suite) has NOT been executed; main session may run bounded engineering calibration soak and >=5 paired A/B rounds and record them honestly without claiming 2h completion. Route B/C ADR preparation document is DRAFT_PENDING_SIGNATURE and tracked outside formal WP IDs. G-P19-1..4 remain achieved=false with evidence_file=null; contract enforced by p19_docs_contract_tests.rs; 27 validators, 98 mutation items and 56 未执行 cases unchanged."
+}

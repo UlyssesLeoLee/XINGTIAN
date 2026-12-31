@@ -1,9 +1,14 @@
 //! AIWEB fixture console: a localhost-only control panel for AI invocation.
 //!
-//! Controlled in-process fixture only. This is NOT a browser engine, NOT a
-//! headless-browser implementation, NOT a security boundary and NOT a
-//! sandbox/network/DOM/JS acceptance artifact. It serves a static embedded
-//! HTML page and a small JSON API over 127.0.0.1 using only the Rust stdlib.
+//! Legacy P5-P9 fixture control-panel binary (`aiweb-console`). It serves a static
+//! embedded HTML page and fixture JSON API over 127.0.0.1 using only the Rust stdlib;
+//! this binary itself is a fixture panel, NOT a browser engine, NOT a security
+//! boundary and NOT a sandbox/network/DOM/JS acceptance artifact.
+//!
+//! Scope clarification: the library target `aiweb_console` in the SAME package
+//! (see `src/lib.rs`) additionally hosts the P15 native HTML/CSS-subset headless
+//! pool, REST/WebDriver and MCP surfaces. Its `mod` declarations below are kept
+//! for the binary unit-test target used by the official red-green gate (#55/#59/#60).
 
 mod api;
 mod contract;

@@ -4,7 +4,7 @@ use super::pool::HeadlessPool;
 use super::session::{
     push_session_event, session_not_found, session_summary_json, tab_summary_json,
 };
-use super::util::{make_browser_session, opt_str, viewport_dims};
+use super::util::{make_browser_session, opt_bool, opt_str, viewport_dims};
 use super::value_util::opt_u64;
 use crate::headless_json::{field, JsonValue};
 
@@ -109,6 +109,7 @@ impl HeadlessPool {
             let initial_url = opt_str(args, "initial_url")?
                 .or(opt_str(args, "url")?)
                 .map(str::to_string);
+            let activate = opt_bool(args, "activate")?.unwrap_or(true);
             // Capacity check and insertion happen atomically under this session lock.
             if entry.tabs.len() >= MAX_TABS_PER_SESSION {
                 return Err(PoolError::new(
@@ -120,12 +121,13 @@ impl HeadlessPool {
                 ));
             }
             // Construct the session before mutating the tab vector.
-            let browser = make_browser_session(vw, vh, initial_url.as_deref())?;
+            let browser = make_browser_session(vw, vh, initial_url.as_deref(), &entry.transport)?;
             // Lock-free global monotonic tab id counter: never acquires the directory mutex.
             let tab_id = self.alloc_tab_id();
             let label = opt_str(args, "label")?
                 .map(str::to_string)
                 .unwrap_or_else(|| format!("Tab {tab_id}"));
+            let new_idx = entry.tabs.len();
             entry.tabs.push(super::session::TabEntry {
                 tab_id,
                 session: browser,
@@ -133,12 +135,14 @@ impl HeadlessPool {
                 viewport_height: vh,
                 label,
             });
-            entry.active_tab = entry.tabs.len() - 1;
+            if activate {
+                entry.active_tab = new_idx;
+            }
             push_session_event(entry, "tab_new", &format!("opened tab {tab_id}"), tab_id);
             Ok(tab_summary_json(
-                &entry.tabs[entry.active_tab],
+                &entry.tabs[new_idx],
                 &entry.id,
-                true,
+                entry.active_tab == new_idx,
             ))
         })
     }
@@ -171,7 +175,7 @@ impl HeadlessPool {
                     entry.tabs[idx].viewport_height,
                 );
                 // Prepare replacement about:home tab before removing the last tab.
-                let browser = make_browser_session(vw, vh, Some("about:home"))?;
+                let browser = make_browser_session(vw, vh, Some("about:home"), &entry.transport)?;
                 let new_id = self.alloc_tab_id();
                 let closed_tab_id = entry.tabs[idx].tab_id;
                 entry.tabs.clear();

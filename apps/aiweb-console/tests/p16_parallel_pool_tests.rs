@@ -119,7 +119,7 @@ fn handle_fixture_conn(mut stream: TcpStream, slow_tx: Option<mpsc::Sender<()>>)
     let mut extra_headers = String::new();
     let body = if let Some(rest) = path.strip_prefix("/cookie/set/") {
         let val = rest.trim_matches(|c: char| !c.is_alphanumeric() && c != '_' && c != '-');
-        extra_headers.push_str(&format!("Set-Cookie: sid={val}\r\n"));
+        extra_headers.push_str(&format!("Set-Cookie: sid={val}; Path=/\r\n"));
         format!("<html><head><title>Cookie {val}</title></head><body><p>cookie set {val}</p></body></html>")
     } else if path.starts_with("/cookie/echo") {
         format!(
@@ -317,11 +317,12 @@ fn long_wait_in_session_a_does_not_block_session_b_or_session_list() {
 }
 
 #[test]
-fn parallel_four_sessions_and_per_tab_cookie_isolation() {
+fn parallel_four_sessions_and_session_cookie_sharing() {
     let site = FixtureServer::start();
     let pool = HeadlessPool::new();
-    // Cookies live in each tab's own HttpFetcher instance (per-tab jar, NOT a shared
-    // browser-profile cookie store). Session 0..3 tab 0 each gets a distinct cookie.
+    // Cookies live in each session's shared cookie jar: tabs within one session share
+    // cookies, while different sessions keep isolated jars. Session 0..3 tab 0 each
+    // gets a distinct cookie.
     for s in 0..4 {
         let sid = format!("par_{s}");
         pool.execute(
@@ -394,7 +395,7 @@ fn parallel_four_sessions_and_per_tab_cookie_isolation() {
         }
     }
 
-    // Verify per-tab (not shared-profile) cookie model on a brand new tab in session par_0.
+    // Verify session-level cookie jar sharing on a brand new tab in session par_0.
     pool.execute("tab_new", &sid_args("par_0")).unwrap();
     pool.execute(
         "navigate",
@@ -407,8 +408,8 @@ fn parallel_four_sessions_and_per_tab_cookie_isolation() {
     let snap_new_tab = pool.execute("snapshot", &sid_args("par_0")).unwrap();
     let text_new = jstr(&snap_new_tab, "text");
     assert!(
-        !text_new.contains("sid=secret0"),
-        "new tab owns a fresh HttpFetcher cookie jar, got: {text_new}"
+        text_new.contains("sid=secret0") && !text_new.contains("sid=secret1"),
+        "new tab in session par_0 must share session cookies without cross-session leak, got: {text_new}"
     );
 }
 

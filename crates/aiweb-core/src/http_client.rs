@@ -6,22 +6,54 @@
 //!   there is never an HTTPS-to-HTTP downgrade.
 //! - Default public internet egress is **closed**: `EgressPolicy::default()` is
 //!   `EgressPolicy::LoopbackOnly`, which rejects non-loopback hosts before DNS resolution
-//!   or connection, including on redirect hops. This is not a full SSRF sandbox (e.g. DNS
-//!   rebinding or OS proxy settings are out of scope).
-//! - No compression (only `identity` `Content-Encoding` is accepted), no HTTP/2, no
-//!   persistent connections (`Connection: close`), minimal per-host cookie jar without
-//!   domain/path/secure attribute isolation, and no claim of browser compatibility or
-//!   sandbox/security acceptance. `about:` URLs are left to the browser session layer.
+//!   or connection, including on every redirect hop. This is not a full SSRF sandbox
+//!   (e.g. DNS rebinding or OS proxy settings are out of scope).
+//! - No compression (only `identity` `Content-Encoding` is accepted), no HTTP/2, bounded
+//!   per-origin idle HTTP/1.1 keep-alive connection pool, RFC 6265-subset cookie jar
+//!   (`cookie_jar` module; no Public Suffix List, Secure cookies never sent over plaintext
+//!   HTTP), and no claim of browser compatibility or sandbox/security acceptance.
+//!   `about:` URLs are left to the browser session layer.
+//!
+//! Transport safety rules:
+//! - Only responses whose bodies were completely read via length-delimited framing
+//!   (`Content-Length` or chunked) with no unread buffered bytes and no `Connection: close`
+//!   token (case-insensitive, comma-separated) are returned to the idle pool. EOF-delimited
+//!   bodies and `Connection: close` responses are never pooled.
+//! - Idle pooled connections are bounded per origin and expire after `pool_idle_timeout_ms`.
+//! - A stale pooled connection that fails before **any** response byte arrives (or fails
+//!   request write on that pooled socket) is retried at most once on a fresh TCP connection.
+//!   Errors after any response byte, and failures on fresh connections, are never retried.
+//! - Multiple `Content-Length` headers or comma-joined `Content-Length` values are always
+//!   rejected (`invalid_http_response`). `Transfer-Encoding` + `Content-Length` together
+//!   are always rejected (`invalid_http_response`) to prevent request/response smuggling.
+//! - `timeout_ms` is a total wall-clock budget across connect + read for `fetch` (including
+//!   redirects), not merely a per-read timeout.
 
-use std::collections::BTreeMap;
+use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
-use std::sync::Mutex;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use crate::cookie_jar::{lock_cookie_jar, CookieJar, SharedCookieJar};
 use crate::url::Url;
 
-type HeaderBlock = (u16, String, Vec<(String, String)>);
+const DEFAULT_MAX_IDLE_PER_ORIGIN: usize = 8;
+const DEFAULT_POOL_IDLE_TIMEOUT_MS: u64 = 30_000;
+const MAX_TOTAL_IDLE_CONNECTIONS: usize = 64;
+const MAX_STALE_RETRIES: usize = 1;
+
+struct ParsedHead {
+    http11: bool,
+    status: u16,
+    reason: String,
+    headers: Vec<(String, String)>,
+}
+
+struct PooledConnection {
+    stream: TcpStream,
+    returned_at: Instant,
+}
 
 /// Outbound network policy for HTTP fetches. Defaults to loopback-only (egress closed).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -29,6 +61,71 @@ pub enum EgressPolicy {
     #[default]
     LoopbackOnly,
     AllowAll,
+}
+
+/// Per-origin idle TCP connection pool shared via `Arc` within a session transport context.
+pub struct ConnectionPool {
+    idle: Mutex<HashMap<String, Vec<PooledConnection>>>,
+}
+
+impl Default for ConnectionPool {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ConnectionPool {
+    pub fn new() -> Self {
+        Self {
+            idle: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn take_idle(&self, origin: &str, idle_timeout: Duration) -> Option<TcpStream> {
+        let mut map = self.idle.lock().unwrap_or_else(|e| e.into_inner());
+        let list = map.get_mut(origin)?;
+        let now = Instant::now();
+        while let Some(p) = list.pop() {
+            if now.saturating_duration_since(p.returned_at) <= idle_timeout {
+                return Some(p.stream);
+            }
+        }
+        None
+    }
+
+    fn put_idle(
+        &self,
+        origin: String,
+        stream: TcpStream,
+        max_per_origin: usize,
+        idle_timeout: Duration,
+    ) {
+        if max_per_origin == 0 {
+            return;
+        }
+        let now = Instant::now();
+        let mut map = self.idle.lock().unwrap_or_else(|e| e.into_inner());
+        for list in map.values_mut() {
+            list.retain(|p| now.saturating_duration_since(p.returned_at) <= idle_timeout);
+        }
+        map.retain(|_, list| !list.is_empty());
+        if map.values().map(Vec::len).sum::<usize>() >= MAX_TOTAL_IDLE_CONNECTIONS {
+            return;
+        }
+        let list = map.entry(origin).or_default();
+        if list.len() >= max_per_origin {
+            return;
+        }
+        list.push(PooledConnection {
+            stream,
+            returned_at: now,
+        });
+    }
+
+    fn total_idle(&self) -> usize {
+        let map = self.idle.lock().unwrap_or_else(|e| e.into_inner());
+        map.values().map(Vec::len).sum()
+    }
 }
 
 /// HTTP response (or synthetic response for `file://` loads).
@@ -77,13 +174,33 @@ impl<F: Fn(&Url) -> Result<FetchResponse, String> + Send> PageFetcher for F {
 }
 
 /// Pure-`std` loopback-guarded HTTP/1.1 and `file://` fetcher.
+/// Cloning shares the cookie jar and connection pool (`Arc`), copying config fields.
 pub struct HttpFetcher {
     pub policy: EgressPolicy,
     pub max_body_bytes: usize,
     pub max_header_bytes: usize,
     pub max_redirects: usize,
     pub timeout_ms: u64,
-    cookies: Mutex<BTreeMap<String, BTreeMap<String, String>>>,
+    pub max_idle_per_origin: usize,
+    pub pool_idle_timeout_ms: u64,
+    cookies: SharedCookieJar,
+    pool: Arc<ConnectionPool>,
+}
+
+impl Clone for HttpFetcher {
+    fn clone(&self) -> Self {
+        Self {
+            policy: self.policy,
+            max_body_bytes: self.max_body_bytes,
+            max_header_bytes: self.max_header_bytes,
+            max_redirects: self.max_redirects,
+            timeout_ms: self.timeout_ms,
+            max_idle_per_origin: self.max_idle_per_origin,
+            pool_idle_timeout_ms: self.pool_idle_timeout_ms,
+            cookies: Arc::clone(&self.cookies),
+            pool: Arc::clone(&self.pool),
+        }
+    }
 }
 
 impl Default for HttpFetcher {
@@ -94,7 +211,10 @@ impl Default for HttpFetcher {
             max_header_bytes: 64 * 1024,
             max_redirects: 5,
             timeout_ms: 5000,
-            cookies: Mutex::new(BTreeMap::new()),
+            max_idle_per_origin: DEFAULT_MAX_IDLE_PER_ORIGIN,
+            pool_idle_timeout_ms: DEFAULT_POOL_IDLE_TIMEOUT_MS,
+            cookies: Arc::new(Mutex::new(CookieJar::new())),
+            pool: Arc::new(ConnectionPool::new()),
         }
     }
 }
@@ -105,6 +225,35 @@ impl HttpFetcher {
             policy,
             ..Self::default()
         }
+    }
+
+    pub fn with_shared_cookie_jar(cookies: SharedCookieJar) -> Self {
+        Self {
+            cookies,
+            ..Self::default()
+        }
+    }
+
+    pub fn with_shared_context(cookies: SharedCookieJar, pool: Arc<ConnectionPool>) -> Self {
+        Self {
+            cookies,
+            pool,
+            ..Self::default()
+        }
+    }
+
+    pub fn cookie_jar(&self) -> SharedCookieJar {
+        Arc::clone(&self.cookies)
+    }
+
+    /// Point this fetcher at another fetcher's session cookie jar and connection pool.
+    pub fn share_session_transport(&mut self, other: &HttpFetcher) {
+        self.cookies = Arc::clone(&other.cookies);
+        self.pool = Arc::clone(&other.pool);
+    }
+
+    pub fn pooled_idle_connections(&self) -> usize {
+        self.pool.total_idle()
     }
 
     fn check_policy(&self, url: &Url) -> Result<(), String> {
@@ -120,35 +269,23 @@ impl HttpFetcher {
         Ok(())
     }
 
-    fn store_cookies(&self, host: &str, headers: &[(String, String)]) {
-        let mut jar = self.cookies.lock().unwrap_or_else(|e| e.into_inner());
-        let entry = jar.entry(host.to_ascii_lowercase()).or_default();
+    fn store_cookies(&self, url: &Url, headers: &[(String, String)]) {
+        let now = epoch_now_ms();
+        let req_path = if url.path.is_empty() { "/" } else { &url.path };
+        let mut jar = lock_cookie_jar(&self.cookies);
         for (name, value) in headers {
             if name == "set-cookie" {
-                let pair = value.split(';').next().unwrap_or("");
-                if let Some((k, v)) = pair.split_once('=') {
-                    let k = k.trim();
-                    let v = v.trim();
-                    if !k.is_empty() {
-                        entry.insert(k.to_string(), v.to_string());
-                    }
-                }
+                jar.store_from_header(value, &url.host, req_path, now);
             }
         }
     }
 
-    fn cookie_header(&self, host: &str) -> Option<String> {
-        let jar = self.cookies.lock().unwrap_or_else(|e| e.into_inner());
-        let map = jar.get(&host.to_ascii_lowercase())?;
-        if map.is_empty() {
-            return None;
-        }
-        Some(
-            map.iter()
-                .map(|(k, v)| format!("{k}={v}"))
-                .collect::<Vec<_>>()
-                .join("; "),
-        )
+    fn cookie_header(&self, url: &Url) -> Option<String> {
+        let now = epoch_now_ms();
+        let is_secure = url.scheme == "https";
+        let req_path = if url.path.is_empty() { "/" } else { &url.path };
+        let jar = lock_cookie_jar(&self.cookies);
+        jar.cookie_header(&url.host, req_path, is_secure, now)
     }
 
     /// Decode `%XX` sequences in a `file://` URL path into a UTF-8 string. Invalid escapes fail closed.
@@ -248,11 +385,7 @@ impl HttpFetcher {
         })
     }
 
-    fn fetch_http_once(&self, url: &Url) -> Result<FetchResponse, String> {
-        if request_target_has_unsafe_chars(url) {
-            return Err("http_request_unsafe_characters".to_string());
-        }
-        self.check_policy(url)?;
+    fn connect_tcp(&self, url: &Url, deadline: Instant) -> Result<TcpStream, String> {
         let port = url.effective_port().unwrap_or(80);
         let addr_string = if url.host.contains(':') {
             format!("[{}]:{port}", url.host)
@@ -270,11 +403,11 @@ impl HttpFetcher {
         if addrs.is_empty() {
             return Err(format!("no_socket_addresses_for_host: {addr_string}"));
         }
-        let connect_timeout = Duration::from_millis(self.timeout_ms.clamp(1, 3000));
-        let io_timeout = Duration::from_millis(self.timeout_ms.max(1));
         let mut last_err = String::new();
         let mut connected: Option<TcpStream> = None;
         for addr in &addrs {
+            let rem = remaining_budget(deadline)?;
+            let connect_timeout = Duration::from_millis(rem.as_millis().clamp(1, 3000) as u64);
             match TcpStream::connect_timeout(addr, connect_timeout) {
                 Ok(s) => {
                     connected = Some(s);
@@ -285,13 +418,18 @@ impl HttpFetcher {
         }
         let stream =
             connected.ok_or_else(|| format!("tcp_connect_failed ({addr_string}): {last_err}"))?;
+        let io_timeout = remaining_budget(deadline)?;
         stream
             .set_read_timeout(Some(io_timeout))
             .map_err(|e| format!("set_read_timeout_failed: {e}"))?;
         stream
             .set_write_timeout(Some(io_timeout))
             .map_err(|e| format!("set_write_timeout_failed: {e}"))?;
+        let _ = stream.set_nodelay(true);
+        Ok(stream)
+    }
 
+    fn build_request(&self, url: &Url) -> String {
         let mut target = if url.path.is_empty() {
             "/".to_string()
         } else {
@@ -302,92 +440,250 @@ impl HttpFetcher {
             target.push_str(q);
         }
         let mut req = format!(
-            "GET {target} HTTP/1.1\r\nHost: {}\r\nUser-Agent: XingtianStdHttp/1.0\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n",
+            "GET {target} HTTP/1.1\r\nHost: {}\r\nUser-Agent: XingtianStdHttp/1.0\r\nAccept: */*\r\nAccept-Encoding: identity\r\nConnection: keep-alive\r\n",
             url.authority()
         );
-        if let Some(c) = self.cookie_header(&url.host) {
+        if let Some(c) = self.cookie_header(url) {
             req.push_str(&format!("Cookie: {c}\r\n"));
         }
         req.push_str("\r\n");
+        req
+    }
 
-        let mut writer_stream = stream
-            .try_clone()
-            .map_err(|e| format!("stream_clone_failed: {e}"))?;
-        writer_stream
-            .write_all(req.as_bytes())
-            .map_err(|e| format!("request_write_failed: {e}"))?;
-        writer_stream
-            .flush()
-            .map_err(|e| format!("request_flush_failed: {e}"))?;
-        drop(writer_stream);
+    fn fetch_http_once(&self, url: &Url, deadline: Instant) -> Result<FetchResponse, String> {
+        if request_target_has_unsafe_chars(url) {
+            return Err("http_request_unsafe_characters".to_string());
+        }
+        self.check_policy(url)?;
+        let port = url.effective_port().unwrap_or(80);
+        let origin_key = format!("{}:{}:{port}", url.scheme, url.host.to_ascii_lowercase());
+        let idle_timeout = Duration::from_millis(self.pool_idle_timeout_ms.max(1));
 
-        let mut reader = BufReader::new(stream);
+        for attempt in 0..=MAX_STALE_RETRIES {
+            let pooled = if attempt == 0 {
+                self.pool.take_idle(&origin_key, idle_timeout)
+            } else {
+                None
+            };
+            let reused = pooled.is_some();
+            let stream = match pooled {
+                Some(s) => s,
+                None => self.connect_tcp(url, deadline)?,
+            };
+            let (result, reusable_stream, saw_response_bytes) =
+                self.exchange_on_stream(url, deadline, stream);
+            if let Some(s) = reusable_stream {
+                self.pool.put_idle(
+                    origin_key.clone(),
+                    s,
+                    self.max_idle_per_origin,
+                    idle_timeout,
+                );
+            }
+            match result {
+                Ok(resp) => return Ok(resp),
+                Err(e) => {
+                    // Only a pooled connection that produced zero response bytes may
+                    // be retried once on a fresh socket (never after partial response,
+                    // never more than MAX_STALE_RETRIES, never endlessly on fresh sockets).
+                    if reused && !saw_response_bytes && attempt < MAX_STALE_RETRIES {
+                        continue;
+                    }
+                    return Err(e);
+                }
+            }
+        }
+        Err("http_total_deadline_exceeded".to_string())
+    }
+
+    fn exchange_on_stream(
+        &self,
+        url: &Url,
+        deadline: Instant,
+        mut stream: TcpStream,
+    ) -> (Result<FetchResponse, String>, Option<TcpStream>, bool) {
+        let req = self.build_request(url);
+        let write_res = (|| -> Result<(), String> {
+            stream
+                .set_write_timeout(Some(remaining_budget(deadline)?))
+                .map_err(|e| format!("set_write_timeout_failed: {e}"))?;
+            stream
+                .write_all(req.as_bytes())
+                .map_err(|e| format!("request_write_failed: {e}"))?;
+            stream
+                .flush()
+                .map_err(|e| format!("request_flush_failed: {e}"))
+        })();
+        if let Err(e) = write_res {
+            return (Err(e), None, false);
+        }
+
+        let mut reader = BufReader::new(CountingStream::new(stream));
         let mut header_bytes_total = 0usize;
         let max_line = self.max_header_bytes.max(256);
         let mut interim_blocks = 0;
-        let (status, reason, headers) = loop {
-            let (status, reason, hdrs) =
-                self.read_header_block(&mut reader, &mut header_bytes_total, max_line)?;
-            if (100..200).contains(&status) && status != 101 {
-                interim_blocks += 1;
-                if interim_blocks > 4 {
-                    return Err("too_many_interim_responses".to_string());
-                }
-                continue;
+        let head = loop {
+            if let Err(e) = apply_read_timeout(&reader, deadline) {
+                let saw = reader.get_ref().bytes_read > 0;
+                return (Err(e), None, saw);
             }
-            break (status, reason, hdrs);
+            match self.read_header_block(&mut reader, &mut header_bytes_total, max_line) {
+                Ok(h) => {
+                    if (100..200).contains(&h.status) && h.status != 101 {
+                        interim_blocks += 1;
+                        if interim_blocks > 4 {
+                            let saw = reader.get_ref().bytes_read > 0;
+                            return (Err("too_many_interim_responses".to_string()), None, saw);
+                        }
+                        continue;
+                    }
+                    break h;
+                }
+                Err(e) => {
+                    let saw = reader.get_ref().bytes_read > 0;
+                    return (Err(e), None, saw);
+                }
+            }
         };
+        let saw_response_bytes = reader.get_ref().bytes_read > 0;
 
-        if let Some(enc) = header_value(&headers, "content-encoding") {
+        if let Some(enc) = header_value(&head.headers, "content-encoding") {
             if !enc.trim().eq_ignore_ascii_case("identity") && !enc.trim().is_empty() {
-                return Err(format!("unsupported_content_encoding: {enc}"));
+                return (
+                    Err(format!("unsupported_content_encoding: {enc}")),
+                    None,
+                    saw_response_bytes,
+                );
             }
         }
 
-        let body = if let Some(cl) = header_value(&headers, "content-length") {
-            let s = cl.trim();
+        let cl_values: Vec<String> = head
+            .headers
+            .iter()
+            .filter(|(k, _)| k == "content-length")
+            .map(|(_, v)| v.clone())
+            .collect();
+        let te_values: Vec<String> = head
+            .headers
+            .iter()
+            .filter(|(k, _)| k == "transfer-encoding")
+            .map(|(_, v)| v.clone())
+            .collect();
+        let has_cl = !cl_values.is_empty();
+        let has_te = !te_values.is_empty();
+
+        // TE+CL must be rejected outright (never TE-first or CL-first silently).
+        if has_te && has_cl {
+            return (
+                Err(
+                    "invalid_http_response: both Transfer-Encoding and Content-Length present"
+                        .to_string(),
+                ),
+                None,
+                saw_response_bytes,
+            );
+        }
+        if cl_values.len() > 1 || cl_values.iter().any(|v| v.contains(',')) {
+            return (
+                Err(
+                    "invalid_http_response: multiple or comma-separated Content-Length values"
+                        .to_string(),
+                ),
+                None,
+                saw_response_bytes,
+            );
+        }
+
+        let bodyless_status = head.status == 101 || head.status == 204 || head.status == 304;
+        let (body_result, length_delimited): (Result<Vec<u8>, String>, bool) = if bodyless_status {
+            (Ok(Vec::new()), head.status != 101)
+        } else if has_cl {
+            let s = cl_values[0].trim();
             if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
-                return Err(format!("invalid_content_length: '{s}'"));
+                return (
+                    Err(format!("invalid_content_length: '{s}'")),
+                    None,
+                    saw_response_bytes,
+                );
             }
-            let len: usize = s
-                .parse()
-                .map_err(|_| format!("content_length_out_of_range: '{s}'"))?;
+            let len: usize = match s.parse() {
+                Ok(n) => n,
+                Err(_) => {
+                    return (
+                        Err(format!("content_length_out_of_range: '{s}'")),
+                        None,
+                        saw_response_bytes,
+                    );
+                }
+            };
             if len > self.max_body_bytes {
-                return Err(format!(
-                    "body_too_large: content-length {len} exceeds max {}",
-                    self.max_body_bytes
-                ));
+                return (
+                    Err(format!(
+                        "body_too_large: content-length {len} exceeds max {}",
+                        self.max_body_bytes
+                    )),
+                    None,
+                    saw_response_bytes,
+                );
             }
             let mut buf = vec![0u8; len];
-            reader
-                .read_exact(&mut buf)
-                .map_err(|_| "body_truncated: eof before content-length reached".to_string())?;
-            buf
-        } else if let Some(te) = header_value(&headers, "transfer-encoding") {
+            let r = self.read_fixed_body(&mut reader, &mut buf, deadline);
+            (r.map(|_| buf), true)
+        } else if has_te {
+            let te = te_values.join(",");
             if te.to_ascii_lowercase().contains("chunked") {
-                self.read_chunked_body(&mut reader)?
+                (self.read_chunked_body(&mut reader, deadline), true)
             } else {
-                self.read_eof_body(&mut reader)?
+                (self.read_eof_body(&mut reader, deadline), false)
             }
         } else {
-            self.read_eof_body(&mut reader)?
+            (self.read_eof_body(&mut reader, deadline), false)
         };
 
-        Ok(FetchResponse {
-            final_url: url.to_url_string(),
-            status,
-            reason,
-            headers,
-            body,
-        })
+        let body = match body_result {
+            Ok(b) => b,
+            Err(e) => return (Err(e), None, reader.get_ref().bytes_read > 0),
+        };
+
+        let close_tok = connection_has_token(&head.headers, "close");
+        let keep_alive_tok = connection_has_token(&head.headers, "keep-alive");
+        let keep_alive = (head.http11 || keep_alive_tok) && !close_tok;
+        let can_reuse = length_delimited && keep_alive;
+        let buffer_empty = reader.buffer().is_empty();
+        let within_deadline = deadline.checked_duration_since(Instant::now()).is_some();
+        let stream_out = if can_reuse && buffer_empty && within_deadline {
+            Some(reader.into_inner().into_inner())
+        } else {
+            None
+        };
+
+        if !within_deadline {
+            return (
+                Err("http_total_deadline_exceeded".to_string()),
+                stream_out,
+                saw_response_bytes,
+            );
+        }
+
+        (
+            Ok(FetchResponse {
+                final_url: url.to_url_string(),
+                status: head.status,
+                reason: head.reason,
+                headers: head.headers,
+                body,
+            }),
+            stream_out,
+            saw_response_bytes,
+        )
     }
 
     fn read_header_block(
         &self,
-        reader: &mut BufReader<TcpStream>,
+        reader: &mut BufReader<CountingStream>,
         header_bytes_total: &mut usize,
         max_line: usize,
-    ) -> Result<HeaderBlock, String> {
+    ) -> Result<ParsedHead, String> {
         let status_line =
             read_line_bounded(reader, max_line, header_bytes_total, self.max_header_bytes)?;
         if status_line.is_empty() {
@@ -402,6 +698,7 @@ impl HttpFetcher {
         if !version.starts_with("HTTP/") {
             return Err(format!("not_an_http_response: '{version}'"));
         }
+        let http11 = !version.eq_ignore_ascii_case("HTTP/1.0");
         let (code_str, reason_str) = match rest.split_once(' ') {
             Some((c, r)) => (c, r.trim()),
             None => (rest.trim(), ""),
@@ -430,22 +727,62 @@ impl HttpFetcher {
                 .ok_or_else(|| format!("malformed_header_line: '{text}'"))?;
             headers.push((name.trim().to_ascii_lowercase(), value.trim().to_string()));
         }
-        Ok((status, reason_str.to_string(), headers))
+        Ok(ParsedHead {
+            http11,
+            status,
+            reason: reason_str.to_string(),
+            headers,
+        })
     }
 
     fn read_exact_bounded(
         &self,
-        reader: &mut BufReader<TcpStream>,
+        reader: &mut BufReader<CountingStream>,
         buf: &mut [u8],
+        deadline: Instant,
     ) -> Result<(), String> {
-        reader
-            .read_exact(buf)
-            .map_err(|_| "body_truncated: unexpected eof during body read".to_string())
+        let mut offset = 0usize;
+        while offset < buf.len() {
+            apply_read_timeout(reader, deadline)?;
+            let n = reader
+                .read(&mut buf[offset..])
+                .map_err(|e| format!("body_truncated: {e}"))?;
+            if n == 0 {
+                return Err("body_truncated: unexpected eof during body read".to_string());
+            }
+            offset += n;
+        }
+        Ok(())
     }
 
-    fn read_chunked_body(&self, reader: &mut BufReader<TcpStream>) -> Result<Vec<u8>, String> {
+    fn read_fixed_body(
+        &self,
+        reader: &mut BufReader<CountingStream>,
+        buf: &mut [u8],
+        deadline: Instant,
+    ) -> Result<(), String> {
+        let mut offset = 0usize;
+        while offset < buf.len() {
+            apply_read_timeout(reader, deadline)?;
+            let n = reader
+                .read(&mut buf[offset..])
+                .map_err(|e| format!("body_truncated: {e}"))?;
+            if n == 0 {
+                return Err("body_truncated: eof before content-length reached".to_string());
+            }
+            offset += n;
+        }
+        Ok(())
+    }
+
+    fn read_chunked_body(
+        &self,
+        reader: &mut BufReader<CountingStream>,
+        deadline: Instant,
+    ) -> Result<Vec<u8>, String> {
         let mut out: Vec<u8> = Vec::new();
         loop {
+            apply_read_timeout(reader, deadline)?;
             let mut ignored_header_bytes = 0usize;
             let line = read_line_bounded(reader, 1024, &mut ignored_header_bytes, 1024)?;
             if line.is_empty() {
@@ -462,6 +799,7 @@ impl HttpFetcher {
             if size == 0 {
                 let mut trailer_bytes = 0usize;
                 loop {
+                    apply_read_timeout(reader, deadline)?;
                     let tline = read_line_bounded(
                         reader,
                         self.max_header_bytes.max(256),
@@ -485,9 +823,9 @@ impl HttpFetcher {
             }
             let start = out.len();
             out.resize(start + size, 0);
-            self.read_exact_bounded(reader, &mut out[start..])?;
+            self.read_exact_bounded(reader, &mut out[start..], deadline)?;
             let mut crlf = [0u8; 2];
-            self.read_exact_bounded(reader, &mut crlf)?;
+            self.read_exact_bounded(reader, &mut crlf, deadline)?;
             if crlf != *b"\r\n" {
                 return Err("invalid_chunk_terminator_expected_crlf".to_string());
             }
@@ -495,10 +833,15 @@ impl HttpFetcher {
         Ok(out)
     }
 
-    fn read_eof_body(&self, reader: &mut BufReader<TcpStream>) -> Result<Vec<u8>, String> {
+    fn read_eof_body(
+        &self,
+        reader: &mut BufReader<CountingStream>,
+        deadline: Instant,
+    ) -> Result<Vec<u8>, String> {
         let mut out: Vec<u8> = Vec::new();
         let mut buf = [0u8; 8192];
         loop {
+            apply_read_timeout(reader, deadline)?;
             let n = reader
                 .read(&mut buf)
                 .map_err(|e| format!("body_read_to_eof_failed: {e}"))?;
@@ -517,8 +860,50 @@ impl HttpFetcher {
     }
 }
 
-fn read_line_bounded(
-    reader: &mut BufReader<TcpStream>,
+struct CountingStream {
+    inner: TcpStream,
+    bytes_read: usize,
+}
+
+impl CountingStream {
+    fn new(stream: TcpStream) -> Self {
+        Self {
+            inner: stream,
+            bytes_read: 0,
+        }
+    }
+
+    fn into_inner(self) -> TcpStream {
+        self.inner
+    }
+}
+
+impl Read for CountingStream {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let n = self.inner.read(buf)?;
+        self.bytes_read = self.bytes_read.saturating_add(n);
+        Ok(n)
+    }
+}
+
+fn remaining_budget(deadline: Instant) -> Result<Duration, String> {
+    deadline
+        .checked_duration_since(Instant::now())
+        .filter(|d| !d.is_zero())
+        .map(|d| d.max(Duration::from_millis(1)))
+        .ok_or_else(|| "http_total_deadline_exceeded".to_string())
+}
+
+fn apply_read_timeout(reader: &BufReader<CountingStream>, deadline: Instant) -> Result<(), String> {
+    reader
+        .get_ref()
+        .inner
+        .set_read_timeout(Some(remaining_budget(deadline)?))
+        .map_err(|e| format!("set_read_timeout_failed: {e}"))
+}
+
+fn read_line_bounded<R: Read>(
+    reader: &mut BufReader<R>,
     max_line: usize,
     accumulated: &mut usize,
     max_total: usize,
@@ -569,10 +954,29 @@ fn header_value<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a s
         .map(|(_, v)| v.as_str())
 }
 
+fn connection_has_token(headers: &[(String, String)], token: &str) -> bool {
+    headers
+        .iter()
+        .filter(|(k, _)| k.eq_ignore_ascii_case("connection"))
+        .any(|(_, v)| {
+            v.split(',')
+                .map(str::trim)
+                .any(|part| part.eq_ignore_ascii_case(token))
+        })
+}
+
+fn epoch_now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
 impl PageFetcher for HttpFetcher {
     fn fetch(&self, url: &Url) -> Result<FetchResponse, String> {
         let mut current = url.clone();
         let mut hops: usize = 0;
+        let deadline = Instant::now() + Duration::from_millis(self.timeout_ms.max(1));
         loop {
             match current.scheme.as_str() {
                 "https" => return Err("https_tls_unsupported_pure_std".to_string()),
@@ -584,8 +988,8 @@ impl PageFetcher for HttpFetcher {
                 other => return Err(format!("unsupported_fetch_scheme: '{other}'")),
             }
 
-            let resp = self.fetch_http_once(&current)?;
-            self.store_cookies(&current.host, &resp.headers);
+            let resp = self.fetch_http_once(&current, deadline)?;
+            self.store_cookies(&current, &resp.headers);
 
             if matches!(resp.status, 301 | 302 | 303 | 307 | 308) {
                 if let Some(location) = resp.header("location") {

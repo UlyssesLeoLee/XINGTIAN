@@ -112,17 +112,15 @@ pub(crate) fn make_browser_session(
     vw: f32,
     vh: f32,
     initial_url: Option<&str>,
+    transport: &HttpFetcher,
 ) -> Result<BrowserSession, PoolError> {
-    let mut session = match initial_url {
-        Some(url) if !url.trim().is_empty() => BrowserSession::with_fetcher(
-            "aiweb-headless",
-            vw,
-            Box::new(HttpFetcher::default()),
-            url.trim(),
-        ),
-        _ => BrowserSession::new("aiweb-headless", vw),
-    }
-    .map_err(PoolError::from_engine_message)?;
+    let target = initial_url
+        .map(str::trim)
+        .filter(|u| !u.is_empty())
+        .unwrap_or("about:home");
+    let mut session =
+        BrowserSession::with_fetcher("aiweb-headless", vw, Box::new(transport.clone()), target)
+            .map_err(PoolError::from_engine_message)?;
     session.set_viewport_size(vw, vh);
     Ok(session)
 }

@@ -3,6 +3,7 @@ use super::error::PoolError;
 use super::value_util::{now_ms, opt_u64, truncate_chars};
 use crate::headless_json::{field, JsonValue};
 use aiweb_core::browser::BrowserSession;
+use aiweb_core::http_client::HttpFetcher;
 use std::collections::VecDeque;
 
 pub(crate) struct TabEntry {
@@ -30,6 +31,8 @@ pub(crate) struct SessionEntry {
     pub(crate) next_event_seq: u64,
     pub(crate) events: VecDeque<EventRecord>,
     pub(crate) created_order: u64,
+    /// Session-level shared cookie jar and connection pool (cloned per tab fetcher).
+    pub(crate) transport: HttpFetcher,
 }
 
 pub(crate) fn push_session_event(entry: &mut SessionEntry, kind: &str, detail: &str, tab_id: u64) {

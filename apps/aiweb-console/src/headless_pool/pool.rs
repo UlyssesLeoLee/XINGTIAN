@@ -233,7 +233,9 @@ impl HeadlessPool {
         let tab_label = opt_str(args, "tab_label")?.map(str::to_string);
         // Build BrowserSession before inserting anything into the map so a failed
         // initial navigation never leaves a half-initialized session behind.
-        let session = make_browser_session(vw, vh, initial_url)?;
+        // One transport context per session (shared across its tabs, never across sessions).
+        let transport = aiweb_core::http_client::HttpFetcher::default();
+        let session = make_browser_session(vw, vh, initial_url, &transport)?;
 
         let mut dir = self.lock_dir();
         if dir.sessions.len() >= MAX_SESSIONS {
@@ -272,6 +274,7 @@ impl HeadlessPool {
             next_event_seq: 1,
             events: std::collections::VecDeque::new(),
             created_order,
+            transport,
         };
         push_session_event(
             &mut entry,

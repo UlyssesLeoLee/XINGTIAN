@@ -427,7 +427,10 @@ impl<'a> Parser<'a> {
                     }
                 }
                 0x00..=0x1F => {
-                    return Err(format!("raw control character in string at byte {}", self.pos));
+                    return Err(format!(
+                        "raw control character in string at byte {}",
+                        self.pos
+                    ));
                 }
                 0x20..=0x7F => {
                     out.push(b as char);
@@ -453,7 +456,8 @@ mod tests {
 
     #[test]
     fn roundtrip_preserves_u64_precision_and_unicode() {
-        let src = r#"{"epoch":18446744073709551615,"s":"中文😀","arr":[1,-2.5,1e3,true,false,null]}"#;
+        let src =
+            r#"{"epoch":18446744073709551615,"s":"中文😀","arr":[1,-2.5,1e3,true,false,null]}"#;
         let v = parse_json(src).unwrap();
         assert_eq!(v.get("epoch").and_then(JsonValue::as_u64), Some(u64::MAX));
         assert_eq!(v.get("s").and_then(JsonValue::as_str), Some("中文😀"));

@@ -372,3 +372,13 @@ WP-3.05 → WP-3.08 → WP-3.09 → WP-7.03 → WP-7.06 → (release_gate 放行
 - 需求 ID（FR/NFR/BR/IF）、设计控制 ID（DD/BD）、测试 ID 保持稳定；废弃不复用。
 - 每次变更执行六维影响评估：兼容性、安全性、资源效率、Playwright Bridge、测试覆盖、Agent 信任边界（§13）。
 - 估算仅为排期假设，不得作为性能或成本承诺（见 NFR-020 统计口径）。
+
+---
+
+## 11.15 追踪口径对齐说明
+
+> 本节仅在文末追加追踪口径说明（§11.15），不改写 §1–§12 历史段落与任何既有工作包状态字段，不新增、重命名或合并母 WBS 工作包 ID，也不改变任何里程碑或验收门槛的达成状态。
+
+- **双轨编号差异（母 WBS `WP-x.y` 与阶段 `Pxx-yy` 不可混同）**：母 WBS 的 `WP-x.y` 描述长期能力基线的完整目标范围；阶段计划（如 P13、P17 等）中的 `Pxx-yy` 是某一迭代交付的受控范围切片，二者是“长期母集与阶段子集”的双轨追踪关系，编号相近不代表范围等同。典型例子：母 WBS `WP-3.03`（HTML→DOM）指向完整 WHATWG DOM 能力目标，而上游 DEC-03 尚未冻结、相关选型与真实引擎能力仍未完成；P13 交付的自研 HTML/CSS 子集仅是该目标下纯 std、无 JS 的受限夹具/子集实现，不能据 P13 子集测试通过反向宣称 `WP-3.03` 完整达成。同理，阶段包完成的 `fixture_tests_passed` 或 `delivery_synced` 只说明对应阶段子集的证据同步状态，母 WBS 中无证据支撑的 WP 状态与门槛保持不变。
+- **索引指针与 `notes` 双轨记录**：`tests/results/wbs_index.json` 的 `next_phase_plan` 指针已由过时的阶段 3 描述更新为最新阶段正式 WBS 路径 `docs/WBS_Phase17_v1.0.md`；`notes` 追加母 WBS `WP-x.y` 与阶段 `Pxx-yy` 双轨口径说明。`WP-7.06` 继续保持 `release_gate_blocked`，在 `verified_execution.json` 仍不存在、`release_gate.py` 仍为 `rc=4` 时绝不提升证据链状态。
+- **M0 备注与 Chromium Oracle 边界**：M0 里程碑备注中 Chromium Oracle 环境已安装（2/2 可运行）仅表示外部参考工具链可用；Oracle 仅作参考对照，**不代表 Native 兼容、不构成浏览器兼容结论**，`RUN_BROWSER_ORACLE` 默认关闭。`wbs_index.json` 中 M0 及 AC-01..04 的 `achieved` 字段全部保持原值（`false`），任何里程碑/验收门槛均未因 Oracle 可用或阶段子集交付而改变。

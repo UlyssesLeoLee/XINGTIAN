@@ -30,4 +30,5 @@ pub mod headless_pool;
 pub mod mcp_catalog;
 pub mod mcp_protocol;
 pub mod mcp_tools;
+pub mod perf_stats;
 pub mod webdriver_compat;

@@ -1,0 +1,148 @@
+{
+  "project": "AIPWE",
+  "document_id": "AIPWE-WBS-PHASE18-001",
+  "version": "1.0.0",
+  "date": "2026-12-31",
+  "parent_document": "AIPWE-WBS-001 v1.0",
+  "predecessor_document": "AIPWE-WBS-P17-001 v1.0",
+  "status_semantics": "completion means deliverable exists and is reproducibly executable at fixture/bounded-subset scope; NOT public internet access, HTTPS/TLS support, JavaScript execution, full HTML5/CSS3 conformance, Chromium/WebKit/Gecko or Chrome compatibility, OS sandbox, security acceptance, durable audit evidence, ADR/DEC signature, or release-gate pass",
+  "mapping_note": "Phase 18 formal WBS records six delivered scoped packages: global admission/resource budget/screenshot memory budget, budgeted external CSS, MCP concrete outputSchema/annotations/cursor refusal, GUI deep decoupling S2+S3 (single WP), event cursor fix and bounded long polling, and perf_stats/perf_harness measurement tooling with preregistration and 120s engineering soak calibration.",
+  "not_in_scope": [
+    "public internet egress (EgressPolicy::LoopbackOnly; only 127.0.0.1/localhost/::1 HTTP, local file:// and internal about: pages by default)",
+    "HTTPS/TLS (https:// refused pre-socket with https_tls_unsupported_pure_std and never downgraded to plaintext)",
+    "JavaScript execution, browser_evaluate or WebDriver /execute/*, WebSocket/SSE push, form action POST submission, file upload, JS input/change event dispatch",
+    "hard thread preemption or force-killing running threads on soft command deadline",
+    "full Public Suffix List, full CSS3/modern selector conformance, <img>/CSS background-image/@import network loading",
+    "Chromium/WebKit/Gecko or Chrome compatibility, real OS sandbox, durable WAL/audit evidence, or release-gate pass",
+    "marking the 56 group/adversarial planned tests as executed, creating verified_execution.json, or modifying SEC v1.0..v1.11 / 27 validator lines / 98-item mutation plan"
+  ],
+  "gates": [
+    {
+      "id": "G-P18-1",
+      "name": "全局准入闸、资源账本与截图内存预算在回环受限夹具下可复现（软 deadline 非硬抢占，非公网/HTTPS 或安全验收）",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P18-2",
+      "name": "有预算外链 CSS、MCP outputSchema/注解与事件长轮询在纯 std 受限子集内通过夹具测试",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P18-3",
+      "name": "GUI S2/S3 深解耦与门禁 --lib 迁移保持钉点、测试集合与像素输出可复现",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P18-4",
+      "name": "阶段出关评审（测量基座校准不等于正式 ST 出关或 AC-03 对比；JS/HTTPS/OS 沙箱/持久审计/安全验收均不在本轮）",
+      "achieved": false,
+      "evidence_file": null
+    }
+  ],
+  "work_packages": [
+    {
+      "id": "P18-01",
+      "name": "全局准入闸、加权公平、软 deadline、池级资源账本与截图内存预算",
+      "track": "POOL_ADMISSION_RESOURCE_AND_SCREENSHOT_BUDGET",
+      "parent_wps": ["WP-2.02", "WP-2.03", "WP-5.04", "WP-4.05"],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": ["DEC-05"],
+      "owner_role": "pool-concurrency-dev",
+      "exit_evidence": [
+        "apps/aiweb-console/src/headless_pool/admission.rs",
+        "apps/aiweb-console/src/headless_pool/resource_budget.rs",
+        "apps/aiweb-console/tests/p18_pool_admission_tests.rs",
+        "evidence/execution_2026-12-31_p18_admission.md"
+      ]
+    },
+    {
+      "id": "P18-02",
+      "name": "有预算外链 CSS（预算/回环策略/层叠顺序与非致命 warnings）",
+      "track": "BUDGETED_EXTERNAL_STYLESHEET_SUBSET",
+      "parent_wps": ["WP-4.04", "WP-3.05", "WP-3.03"],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": ["DEC-03"],
+      "owner_role": "core-css-style-dev",
+      "exit_evidence": [
+        "crates/aiweb-core/src/browser/external_css.rs",
+        "crates/aiweb-core/tests/p18_external_css_tests.rs",
+        "apps/aiweb-console/tests/p18_external_css_api_tests.rs",
+        "evidence/execution_2026-12-31_p18_external_css.md"
+      ]
+    },
+    {
+      "id": "P18-03",
+      "name": "MCP 31 工具具体 outputSchema、诚实注解与 tools/list cursor -32602",
+      "track": "MCP_OUTPUT_SCHEMA_AND_ANNOTATIONS",
+      "parent_wps": ["WP-3.07", "WP-8.03"],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": ["DEC-03", "DD-018"],
+      "owner_role": "mcp-protocol-dev",
+      "exit_evidence": [
+        "apps/aiweb-console/src/mcp_catalog.rs",
+        "apps/aiweb-console/src/mcp_protocol.rs",
+        "apps/aiweb-console/tests/p18_mcp_schema_tests.rs",
+        "evidence/execution_2026-12-31_p18_mcp_schema.md"
+      ]
+    },
+    {
+      "id": "P18-04",
+      "name": "GUI 深解耦 S2（门禁 --lib 与 main.rs mod 精简）与 S3（toon_chrome 分段与 chrome_layout_rules）",
+      "track": "GUI_DEEP_DECOUPLING_S2_S3_AND_LIB_GATE",
+      "parent_wps": ["WP-7.01", "WP-8.01", "WP-4.05"],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": ["DEC-12"],
+      "owner_role": "gui-toolchain-dev",
+      "exit_evidence": [
+        "apps/aiweb-console/src/main.rs",
+        "apps/aiweb-console/src/ui_sections/mod.rs",
+        "apps/aiweb-ego/src/chrome_layout_rules.rs",
+        "apps/aiweb-console/tests/p18_ui_sections_tests.rs",
+        "apps/aiweb-ego/tests/p18_chrome_layout_rules_tests.rs",
+        "evidence/execution_2026-12-31_p18_gui_s2.md",
+        "evidence/execution_2026-12-31_p18_gui_s3.md"
+      ]
+    },
+    {
+      "id": "P18-05",
+      "name": "事件 next_cursor/has_more 游标修正与有界长轮询 wait_ms",
+      "track": "EVENT_CURSOR_AND_BOUNDED_LONG_POLLING",
+      "parent_wps": ["WP-4.07", "WP-4.01"],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": ["DD-018"],
+      "owner_role": "headless-events-dev",
+      "exit_evidence": [
+        "apps/aiweb-console/src/headless_pool/ops_observe.rs",
+        "apps/aiweb-console/tests/p18_event_longpoll_tests.rs",
+        "evidence/execution_2026-12-31_p18_longpoll.md"
+      ]
+    },
+    {
+      "id": "P18-06",
+      "name": "性能与稳定性测量基座（perf_stats、perf_harness、预注册与工程校准）",
+      "track": "PERF_MEASUREMENT_TOOLCHAIN_AND_PREREGISTRATION",
+      "parent_wps": ["WP-5.03", "WP-7.05", "WP-7.02"],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": ["DEC-07"],
+      "owner_role": "perf-harness-dev",
+      "exit_evidence": [
+        "apps/aiweb-console/src/perf_stats.rs",
+        "apps/aiweb-console/examples/perf_harness/main.rs",
+        "apps/aiweb-console/tests/perf_stats_tests.rs",
+        "docs/assessment/p18-local-perf-preregistration.json",
+        "evidence/p18_perf_calibration_report.md",
+        "evidence/execution_2026-12-31_p18_perf.md"
+      ]
+    }
+  ],
+  "notes": "P18 formal WBS: six formal WP ids P18-01..P18-06 all fixture_tests_passed with scope=fixture_only after merge into dev. G-P18-1..4 remain achieved=false with evidence_file=null. P18-06 soak evidence is a 120s engineering calibration smoke (actual 120.003s) under concurrent host load, not a 30min or 2h formal soak. Contract enforced by p18_docs_contract_tests.rs in cargo test; no Python phase18 validator added, run_all.sh/run_all.ps1 keep 27 validators, official mutation plan stays 98 items, test_registry.json keeps 56 items at 未执行, verified_execution.json absent, MANIFEST.sha256 unchanged in this branch."
+}

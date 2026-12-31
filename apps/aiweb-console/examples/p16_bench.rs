@@ -165,12 +165,24 @@ fn main() {
         let sid = format!("par_{}", i % 4);
         pool.execute(
             "navigate",
-            &session_args(&sid, vec![field("url", JsonValue::str(format!("{base_url}/page/{}", i + 1)))]),
+            &session_args(
+                &sid,
+                vec![field(
+                    "url",
+                    JsonValue::str(format!("{base_url}/page/{}", i + 1)),
+                )],
+            ),
         )
         .expect("seq navigate");
         pool.execute(
             "extract",
-            &session_args(&sid, vec![field("mode", JsonValue::str("text")), field("max_chars", JsonValue::num_u64(400))]),
+            &session_args(
+                &sid,
+                vec![
+                    field("mode", JsonValue::str("text")),
+                    field("max_chars", JsonValue::num_u64(400)),
+                ],
+            ),
         )
         .expect("seq extract");
     }
@@ -187,12 +199,21 @@ fn main() {
             for k in 0..8 {
                 p.execute(
                     "navigate",
-                    &session_args(&sid, vec![field("url", JsonValue::str(format!("{b}/page/{}", k + 20)))]),
+                    &session_args(
+                        &sid,
+                        vec![field("url", JsonValue::str(format!("{b}/page/{}", k + 20)))],
+                    ),
                 )
                 .expect("par navigate");
                 p.execute(
                     "extract",
-                    &session_args(&sid, vec![field("mode", JsonValue::str("text")), field("max_chars", JsonValue::num_u64(400))]),
+                    &session_args(
+                        &sid,
+                        vec![
+                            field("mode", JsonValue::str("text")),
+                            field("max_chars", JsonValue::num_u64(400)),
+                        ],
+                    ),
                 )
                 .expect("par extract");
             }
@@ -219,7 +240,13 @@ fn main() {
     let t = Instant::now();
     pool.execute(
         "navigate",
-        &session_args("fast_s", vec![field("url", JsonValue::str(format!("{base_url}/page/fast")))]),
+        &session_args(
+            "fast_s",
+            vec![field(
+                "url",
+                JsonValue::str(format!("{base_url}/page/fast")),
+            )],
+        ),
     )
     .expect("fast_s navigate");
     let fast_nav_while_slow_ms = t.elapsed().as_secs_f64() * 1000.0;
@@ -231,7 +258,10 @@ fn main() {
     let wflag = Arc::clone(&wait_running);
     let p_wait = pool.clone();
     let wait_handle = thread::spawn(move || {
-        let _ = p_wait.execute("wait", &session_args("slow_s", vec![field("time_ms", JsonValue::num_u64(1200))]));
+        let _ = p_wait.execute(
+            "wait",
+            &session_args("slow_s", vec![field("time_ms", JsonValue::num_u64(1200))]),
+        );
         wflag.store(false, Ordering::SeqCst);
     });
     thread::sleep(Duration::from_millis(60));
@@ -242,7 +272,13 @@ fn main() {
     let t = Instant::now();
     pool.execute(
         "snapshot",
-        &session_args("fast_s", vec![field("scope", JsonValue::str("viewport")), field("max_chars", JsonValue::num_u64(600))]),
+        &session_args(
+            "fast_s",
+            vec![
+                field("scope", JsonValue::str("viewport")),
+                field("max_chars", JsonValue::num_u64(600)),
+            ],
+        ),
     )
     .expect("fast_s snapshot during wait");
     let snapshot_during_wait_ms = t.elapsed().as_secs_f64() * 1000.0;
@@ -332,8 +368,14 @@ fn main() {
     let round1 = |v: f64| (v * 10.0).round() / 10.0;
     let report = JsonValue::Object(vec![
         field("loopback_only", JsonValue::Bool(true)),
-        field("seq_32_nav_extract_ms", JsonValue::num_f64(round1(seq_32_ms))),
-        field("par_32_nav_extract_wall_ms", JsonValue::num_f64(round1(par_32_wall_ms))),
+        field(
+            "seq_32_nav_extract_ms",
+            JsonValue::num_f64(round1(seq_32_ms)),
+        ),
+        field(
+            "par_32_nav_extract_wall_ms",
+            JsonValue::num_f64(round1(par_32_wall_ms)),
+        ),
         field(
             "parallel_speedup_vs_seq",
             JsonValue::num_f64(round1(seq_32_ms / par_32_wall_ms.max(0.001))),
@@ -342,7 +384,10 @@ fn main() {
             "fast_nav_while_slow_600ms_fetch_ms",
             JsonValue::num_f64(round1(fast_nav_while_slow_ms)),
         ),
-        field("slow_still_running_when_fast_nav_done", JsonValue::Bool(slow_still_running)),
+        field(
+            "slow_still_running_when_fast_nav_done",
+            JsonValue::Bool(slow_still_running),
+        ),
         field(
             "session_info_during_1200ms_wait_ms",
             JsonValue::num_f64(round1(session_info_during_wait_ms)),
@@ -351,13 +396,31 @@ fn main() {
             "snapshot_during_1200ms_wait_ms",
             JsonValue::num_f64(round1(snapshot_during_wait_ms)),
         ),
-        field("wait_still_running_when_fast_ops_done", JsonValue::Bool(wait_still_running)),
-        field("thousand_session_info_us", JsonValue::num_u64(thousand_info_us as u64)),
-        field("http_close_100_ms", JsonValue::num_f64(round1(http_close_100_ms))),
+        field(
+            "wait_still_running_when_fast_ops_done",
+            JsonValue::Bool(wait_still_running),
+        ),
+        field(
+            "thousand_session_info_us",
+            JsonValue::num_u64(thousand_info_us as u64),
+        ),
+        field(
+            "http_close_100_ms",
+            JsonValue::num_f64(round1(http_close_100_ms)),
+        ),
         field("http_close_errors", JsonValue::num_u64(close_errors)),
-        field("http_keepalive_100_ms", JsonValue::num_f64(round1(http_keepalive_100_ms))),
-        field("http_keepalive_tcp_connections_used", JsonValue::num_u64(keepalive_conns)),
-        field("http_keepalive_failures", JsonValue::num_u64(keepalive_failures)),
+        field(
+            "http_keepalive_100_ms",
+            JsonValue::num_f64(round1(http_keepalive_100_ms)),
+        ),
+        field(
+            "http_keepalive_tcp_connections_used",
+            JsonValue::num_u64(keepalive_conns),
+        ),
+        field(
+            "http_keepalive_failures",
+            JsonValue::num_u64(keepalive_failures),
+        ),
     ]);
     println!("{}", report.to_json_string());
 }

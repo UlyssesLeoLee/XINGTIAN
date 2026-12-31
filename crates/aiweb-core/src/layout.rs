@@ -12,6 +12,10 @@
 
 use crate::css::{ComputedStyle, Display, Stylesheet, TextAlign};
 use crate::html::{collapse_whitespace, HtmlDocument, NodeId, NodeKind};
+use std::collections::HashMap;
+
+/// Fixed password mask (8 asterisks) that never leaks password content or length.
+pub const PASSWORD_MASK: &str = "********";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Rect {
@@ -141,12 +145,39 @@ fn is_interactive_tag(doc: &HtmlDocument, node: NodeId, tag: &str) -> bool {
     }
 }
 
-fn label_for(doc: &HtmlDocument, node: NodeId, tag: &str) -> String {
+fn label_for(
+    doc: &HtmlDocument,
+    values: Option<&HashMap<NodeId, String>>,
+    node: NodeId,
+    tag: &str,
+) -> String {
     if tag == "input" {
+        let ty = doc
+            .attr(node, "type")
+            .unwrap_or("text")
+            .trim()
+            .to_ascii_lowercase();
+        // Passwords are masked in layout text runs and interactive labels; the
+        // fixed mask never leaks secret characters or length.
+        if ty == "password" {
+            return PASSWORD_MASK.to_string();
+        }
+        if let Some(live) = values.and_then(|map| map.get(&node)) {
+            if !live.is_empty() {
+                return collapse_whitespace(live);
+            }
+            // Empty live value shows placeholder (never falls back to stale HTML value).
+            return collapse_whitespace(doc.attr(node, "placeholder").unwrap_or(""));
+        }
         if let Some(v) = doc.attr(node, "value").filter(|s| !s.is_empty()) {
             return collapse_whitespace(v);
         }
         return collapse_whitespace(doc.attr(node, "placeholder").unwrap_or(""));
+    }
+    if tag == "textarea" || tag == "select" {
+        if let Some(live) = values.and_then(|map| map.get(&node)) {
+            return collapse_whitespace(live);
+        }
     }
     let text = collapse_whitespace(&doc.text_content(node));
     if tag == "a" && text.is_empty() {
@@ -471,14 +502,15 @@ impl LineFlow {
 
     fn add_inline_block(
         &mut self,
-        doc: &HtmlDocument,
+        engine: &Engine,
         node: NodeId,
         tag: &str,
         style: &ComputedStyle,
         frames: &mut [InlineFrame],
         out: &mut LayoutAccum,
     ) {
-        let label = label_for(doc, node, tag);
+        let doc = engine.doc;
+        let label = label_for(doc, engine.values, node, tag);
         let pad_l = nonneg(style.padding[3]) + nonneg(style.border_width);
         let pad_r = nonneg(style.padding[1]) + nonneg(style.border_width);
         let pad_top = nonneg(style.padding[0]) + nonneg(style.border_width);
@@ -638,7 +670,7 @@ impl LineFlow {
                             self.merge_open = false;
                             let frame = InlineFrame {
                                 node_id: child,
-                                label: label_for(engine.doc, child, tag),
+                                label: label_for(engine.doc, engine.values, child, tag),
                                 href: link_href(engine.doc, child, tag),
                                 flushed_rects: Vec::new(),
                                 cur_line_start: self.items.len(),
@@ -651,7 +683,7 @@ impl LineFlow {
                             self.merge_open = false;
                         }
                         Display::InlineBlock => {
-                            self.add_inline_block(engine.doc, child, tag, &cs, frames, out);
+                            self.add_inline_block(engine, child, tag, &cs, frames, out);
                         }
                     }
                 }
@@ -663,6 +695,7 @@ impl LineFlow {
 struct Engine<'a> {
     doc: &'a HtmlDocument,
     styles: &'a Stylesheet,
+    values: Option<&'a HashMap<NodeId, String>>,
 }
 
 impl Engine<'_> {
@@ -728,7 +761,7 @@ impl Engine<'_> {
                 rect: box_rect,
                 node_id: node,
                 href: link_href(self.doc, node, tag),
-                label: label_for(self.doc, node, tag),
+                label: label_for(self.doc, self.values, node, tag),
                 kind: kind_for_tag(self.doc, node, tag),
             });
         }
@@ -756,6 +789,18 @@ pub fn layout_document(
     styles: &Stylesheet,
     viewport_width: f32,
 ) -> LayoutResult {
+    layout_document_with_values(doc, styles, viewport_width, None)
+}
+
+/// Same pure-std layout as [`layout_document`], with live DOM form values used
+/// for text input/textarea/select display labels (and fixed password mask for
+/// `<input type="password">`). Bounded native subset only; not Chromium layout.
+pub fn layout_document_with_values(
+    doc: &HtmlDocument,
+    styles: &Stylesheet,
+    viewport_width: f32,
+    values: Option<&HashMap<NodeId, String>>,
+) -> LayoutResult {
     let vw = if viewport_width.is_finite() {
         viewport_width.clamp(120.0, 4000.0)
     } else {
@@ -766,7 +811,11 @@ pub fn layout_document(
     } else {
         doc.root
     };
-    let engine = Engine { doc, styles };
+    let engine = Engine {
+        doc,
+        styles,
+        values,
+    };
     let root_parent_style = ComputedStyle::default();
     let root_style = match doc.tag_name(start) {
         Some(_) => styles.style_for(doc, start, &root_parent_style),

@@ -9,7 +9,7 @@
 //! actor queue and no worker thread hop.
 //!
 //! Operations are dispatched through a static pure-`std` trait-object operation
-//! plugin registry (`PoolOperationPlugin`), all 28 canonical operations registered
+//! plugin registry (`PoolOperationPlugin`), all 31 canonical operations registered
 //! in `CANONICAL_OPS` order.
 //!
 //! All public operations go through [`HeadlessPool::execute`] with a canonical
@@ -28,6 +28,7 @@ mod caps;
 mod error;
 mod ops_batch;
 mod ops_element;
+mod ops_form;
 mod ops_nav;
 mod ops_observe;
 mod ops_session;

@@ -33,6 +33,9 @@ pub fn tool_name_to_op(name: &str) -> Option<&'static str> {
         "browser_reload" => "reload",
         "browser_snapshot" => "snapshot",
         "browser_click" => "click",
+        "browser_fill" => "fill",
+        "browser_type" => "type",
+        "browser_input_value" => "input_value",
         "browser_find_elements" => "find_elements",
         "browser_element_info" => "element_info",
         "browser_links" => "links",
@@ -89,14 +92,6 @@ fn unsupported_details(name: &str) -> Option<(&'static str, &'static str)> {
         "browser_evaluate" => (
             "Engine has no JavaScript engine; browser_evaluate is intentionally not exposed and never executes scripts.",
             "Use browser_extract, browser_snapshot, browser_links or browser_find_elements to read page state without JS.",
-        ),
-        "browser_fill" => (
-            "DOM has no writable input value model; browser_fill cannot set form field values and is not exposed.",
-            "Extract or inspect the form with browser_extract/browser_snapshot; if human input is required, use browser_handoff.",
-        ),
-        "browser_type" => (
-            "DOM has no writable input value model and keyboard typing is not emulated; browser_type is not exposed.",
-            "Use browser_extract/browser_snapshot to read values, or browser_handoff for human-operated input.",
         ),
         "browser_press_key" => (
             "Synthetic keyboard key events are not part of the native DOM input model; browser_press_key is not exposed.",
@@ -203,7 +198,7 @@ pub fn call_tool_via_pool(pool: &HeadlessPool, name: &str, arguments: &JsonValue
     }
     let Some(op) = tool_name_to_op(name) else {
         let message = format!(
-            "tool_not_found: unknown or unadvertised tool '{name}'. This server exposes {} tools (see tools/list); it has no JS evaluation or DOM input typing tools.",
+            "tool_not_found: unknown or unadvertised tool '{name}'. This server exposes {} tools (see tools/list); it has no JavaScript evaluation or key-press event tools.",
             tool_definitions().len()
         );
         return is_error_result(
@@ -211,7 +206,7 @@ pub fn call_tool_via_pool(pool: &HeadlessPool, name: &str, arguments: &JsonValue
             JsonValue::obj(vec![field(
                 "error",
                 PoolError::new("tool_not_found", message)
-                    .with_hint("Call tools/list for the exact 28-tool catalog.")
+                    .with_hint("Call tools/list for the exact 31-tool catalog.")
                     .to_json(),
             )]),
         );
@@ -255,21 +250,27 @@ mod tests {
     use std::collections::BTreeSet;
 
     #[test]
-    fn catalog_has_exact_28_tools_and_valid_schemas_annotations() {
+    fn catalog_has_exact_31_tools_and_valid_schemas_annotations() {
         let tools = tool_definitions();
-        assert_eq!(tools.len(), 28);
+        assert_eq!(tools.len(), 31);
         let names: Vec<&str> = tools
             .iter()
             .filter_map(|t| t.get("name")?.as_str())
             .collect();
         let unique: BTreeSet<&&str> = names.iter().collect();
-        assert_eq!(unique.len(), 28);
+        assert_eq!(unique.len(), 31);
         assert_eq!(names[0], "browser_session_create");
         assert_eq!(names[27], "browser_capabilities");
+        assert_eq!(names[28], "browser_fill");
+        assert_eq!(names[29], "browser_type");
+        assert_eq!(names[30], "browser_input_value");
+        assert_eq!(tool_name_to_op("browser_fill"), Some("fill"));
+        assert_eq!(tool_name_to_op("browser_type"), Some("type"));
+        assert_eq!(tool_name_to_op("browser_input_value"), Some("input_value"));
+        assert!(unsupported_tool_result("browser_fill").is_none());
+        assert!(unsupported_tool_result("browser_type").is_none());
         for forbidden in [
             "browser_evaluate",
-            "browser_fill",
-            "browser_type",
             "browser_press_key",
             "browser_select_option",
             "browser_hover",
@@ -408,7 +409,7 @@ mod tests {
             .as_str()
             .unwrap();
         assert!(eval_text.contains("JavaScript") && eval_text.contains("browser_extract"));
-        let fill_text = unsupported_tool_result("browser_fill")
+        let key_text = unsupported_tool_result("browser_press_key")
             .unwrap()
             .get("content")
             .unwrap()
@@ -419,7 +420,8 @@ mod tests {
             .as_str()
             .unwrap()
             .to_string();
-        assert!(fill_text.contains("input value model"));
+        assert!(key_text.contains("keyboard"));
+        assert!(unsupported_tool_result("browser_fill").is_none());
         assert!(unsupported_tool_result("browser_totally_unknown").is_none());
     }
 

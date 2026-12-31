@@ -2,10 +2,13 @@
 //!
 //! Session ids are pool `session_id` strings; WebDriver element identifiers use
 //! the standard key `"element-6066-11e4-a52e-4f735466cecf"` wrapping pool
-//! `element_ref` strings. JavaScript endpoints (`/execute/sync`,
-//! `/execute/async`) and form value endpoints (`/element/{id}/value`) MUST return
-//! `unsupported operation` (or `invalid argument` for value-less actions) rather
-//! than faking execution.
+//! `element_ref` strings. Form value endpoints are live text model primitives:
+//! `POST /element/{id}/value` has **append** (send-keys text) semantics (maps to
+//! pool `type`) and `POST /element/{id}/clear` empties the value (maps to pool
+//! `fill` with `""`); `fill` replacement is exposed via pool/REST and MCP
+//! `browser_fill`. Neither endpoint dispatches JavaScript `input`/`change` events,
+//! submits forms or uploads files. JavaScript endpoints (`/execute/sync`,
+//! `/execute/async`) still return `unsupported operation`.
 
 use crate::headless_http::{HttpRequest, HttpResponse};
 use crate::headless_json::{field, JsonValue};
@@ -153,15 +156,10 @@ fn route_session<C: PoolCaller>(
         ["element"] => method_check(req, &["POST"], || find_element(caller, sid, req, false)),
         ["elements"] => method_check(req, &["POST"], || find_element(caller, sid, req, true)),
         ["element", el, "click"] => method_check(req, &["POST"], || element_click(caller, sid, el)),
-        ["element", _, "clear"] | ["element", _, "value"] => {
-            if req.method == "POST" {
-                unsupported(
-                    "DOM has no writable input value model; keyboard/form input synthesis is not supported",
-                )
-            } else {
-                unknown_method(req)
-            }
+        ["element", el, "value"] => {
+            method_check(req, &["POST"], || element_send_keys(caller, sid, el, req))
         }
+        ["element", el, "clear"] => method_check(req, &["POST"], || element_clear(caller, sid, el)),
         ["element", el, "text"] => method_check(req, &["GET"], || {
             element_text_or_tag(caller, sid, el, "text")
         }),
@@ -840,6 +838,67 @@ fn element_click<C: PoolCaller>(caller: &C, sid: &str, el: &str) -> HttpResponse
         field("element_ref", JsonValue::str(percent_decode_segment(el))),
     ]);
     match call(caller, "click", &args) {
+        Ok(_) => ok_value(JsonValue::Null),
+        Err(resp) => resp,
+    }
+}
+
+/// W3C Send Keys text subset with fixed **append** semantics: appends `text`
+/// (or concatenated `value` array / string) to the current live value via pool
+/// `type`. Special WebDriver key codes are treated as plain text characters.
+fn element_send_keys<C: PoolCaller>(
+    caller: &C,
+    sid: &str,
+    el: &str,
+    req: &HttpRequest,
+) -> HttpResponse {
+    let body = match req.json_object_body() {
+        Ok(b) => b,
+        Err(e) => return pool_err_response(&e),
+    };
+    let append_text = match body.get("text") {
+        Some(v) if !v.is_null() => match v.as_str() {
+            Some(s) => s.to_string(),
+            None => return invalid_arg("'text' must be a string"),
+        },
+        _ => match body.get("value") {
+            Some(JsonValue::String(s)) => s.clone(),
+            Some(JsonValue::Array(items)) => {
+                let mut out = String::new();
+                for item in items {
+                    match item.as_str() {
+                        Some(s) => out.push_str(s),
+                        None => return invalid_arg("each entry of 'value' array must be a string"),
+                    }
+                }
+                out
+            }
+            _ => {
+                return invalid_arg(
+                    "send keys requires 'text' string or 'value' string/array of strings",
+                )
+            }
+        },
+    };
+    let args = JsonValue::obj(vec![
+        field("session_id", JsonValue::str(sid)),
+        field("element_ref", JsonValue::str(percent_decode_segment(el))),
+        field("value", JsonValue::str(append_text)),
+    ]);
+    match call(caller, "type", &args) {
+        Ok(_) => ok_value(JsonValue::Null),
+        Err(resp) => resp,
+    }
+}
+
+/// WebDriver Element Clear: clears the live value via pool `fill` with `""`.
+fn element_clear<C: PoolCaller>(caller: &C, sid: &str, el: &str) -> HttpResponse {
+    let args = JsonValue::obj(vec![
+        field("session_id", JsonValue::str(sid)),
+        field("element_ref", JsonValue::str(percent_decode_segment(el))),
+        field("value", JsonValue::str("")),
+    ]);
+    match call(caller, "fill", &args) {
         Ok(_) => ok_value(JsonValue::Null),
         Err(resp) => resp,
     }

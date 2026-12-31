@@ -1,6 +1,6 @@
 //! Static operation plugin registry for `HeadlessPool`.
 //!
-//! All 28 canonical pool operations are registered as pure-`std` trait objects
+//! All 31 canonical pool operations are registered as pure-`std` trait objects
 //! (`Arc<dyn PoolOperationPlugin>`) in exact `CANONICAL_OPS` order. Resolution is a
 //! name lookup into a prebuilt index mapping to trait-object `execute` dispatch.
 //! No runtime dynamic library loading or unsafe ABI is involved.
@@ -111,6 +111,15 @@ fn op_events(p: &HeadlessPool, a: &JsonValue) -> Result<JsonValue, PoolError> {
 }
 fn op_handoff(p: &HeadlessPool, a: &JsonValue) -> Result<JsonValue, PoolError> {
     p.op_handoff(a)
+}
+fn op_fill(p: &HeadlessPool, a: &JsonValue) -> Result<JsonValue, PoolError> {
+    p.op_fill(a)
+}
+fn op_type(p: &HeadlessPool, a: &JsonValue) -> Result<JsonValue, PoolError> {
+    p.op_type(a)
+}
+fn op_input_value(p: &HeadlessPool, a: &JsonValue) -> Result<JsonValue, PoolError> {
+    p.op_input_value(a)
 }
 
 type RawPluginSpec = (
@@ -317,6 +326,27 @@ const BUILTIN_PLUGIN_SPECS: &[RawPluginSpec] = &[
         false,
         "Handoff, user takeover or user release of control ownership.",
         op_handoff,
+    ),
+    (
+        "fill",
+        "interaction",
+        false,
+        "Replace live text form value (input text-like/textarea/select); rejects file/checkbox/radio and >64KiB.",
+        op_fill,
+    ),
+    (
+        "type",
+        "interaction",
+        false,
+        "Append text to live text form value (WebDriver send-keys append semantics); no JS events dispatched.",
+        op_type,
+    ),
+    (
+        "input_value",
+        "element",
+        true,
+        "Read real live form value (unmasked even for password; element_info/snapshot mask password).",
+        op_input_value,
     ),
 ];
 

@@ -40,16 +40,20 @@ semantic-reference cartoon true-3D binary contract, semantics and true-3D
 pipeline with `"package": "aiweb-ego"` and the `ego_contract_regressions`
 integration target; the P11-02 WebGL console mutation uses `"package":
 "aiweb-console"` and its `ui.rs` unit-test guard. Because `red_p11_02_*` are
-`#[cfg(test)]` unit tests inside `src/ui.rs` (not integration tests), that
-entry additionally sets the optional `"bin": true` flag so `run_test` selects
-`--bin aiweb-console` (with the full `ui::tests::...` test name) instead of
-`--test <target>`, leaving the default `--test <target>` scheduling of all
-other entries unchanged. The P12 additions (mutations 56..60) guard the P12
-fixes: #56..#58 guard `aiweb-ego`'s `ego_contract_regressions` for reset epoch
-monotonicity, handoff/take-over generation advancement, and rejection of agent
-writes under user control; #59 and #60 guard `aiweb-console`'s `ui.rs` unit
-tests (`ui::tests::red_p12_02_*`, `"bin": true`) for the WebGL closed-hull
-outline depth bias and API-derived Ego state replacing hardcoded epoch.
+`#[cfg(test)]` unit tests inside `src/ui.rs` (not integration tests), and `ui`
+is also a library module (`pub mod ui` in `src/lib.rs`), mutation #55 (and #59,
+#60 below) sets the optional `"lib": true` flag so `run_test` runs
+`cargo test -p aiweb-console --lib -- --exact <test>` (no positional `target`
+argument after `--lib`). The optional `"bin": true` flag remains supported for
+any future binary-only unit test (`--bin <target>` with `target` positional);
+when neither `"lib"` nor `"bin"` is set, the default is `--test <target>` (or
+`adversarial_regressions`), unchanged. The P12 additions (mutations 56..60)
+guard the P12 fixes: #56..#58 guard `aiweb-ego`'s `ego_contract_regressions`
+for reset epoch monotonicity, handoff/take-over generation advancement, and
+rejection of agent writes under user control; #59 and #60 guard
+`aiweb-console`'s `ui.rs` unit tests (`ui::tests::red_p12_02_*`, `"lib": true`)
+for the WebGL closed-hull outline depth bias and API-derived Ego state
+replacing hardcoded epoch.
 P13 additions (mutations 61..72) guard the native aiweb-core URL/egress/HTML/
 CSS/layout/browser-session kernel with `"package": "aiweb-core"` and the
 `url_http_regressions`, `html_css_regressions` and
@@ -983,9 +987,9 @@ MUTATIONS = [
         "test": "ui::tests::red_p11_02_webgl_depth_test_and_outline_pass",
         "target": "aiweb-console",
         "package": "aiweb-console",
-        # red_p11_02_* are #[cfg(test)] unit tests inside src/ui.rs, so run the
-        # aiweb-console binary unit-test target (--bin) rather than --test.
-        "bin": True,
+        # red_p11_02_* are #[cfg(test)] unit tests in src/ui.rs (shared via lib.rs);
+        # run the library unit-test target (--lib) rather than --test.
+        "lib": True,
         "fixed": """    gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);""",
         "mutant": """    gl.disable(gl.DEPTH_TEST);
@@ -1040,7 +1044,7 @@ MUTATIONS = [
         "test": "ui::tests::red_p12_02_closed_hull_outline_with_depth_bias",
         "target": "aiweb-console",
         "package": "aiweb-console",
-        "bin": True,
+        "lib": True,
         "fixed": r"""    'uniform float uOutlineDepthBias;\n' +""",
         "mutant": "",
     },
@@ -1050,7 +1054,7 @@ MUTATIONS = [
         "test": "ui::tests::red_p12_02_api_derived_ego_state",
         "target": "aiweb-console",
         "package": "aiweb-console",
-        "bin": True,
+        "lib": True,
         "fixed": """  function deriveEgoApiState() {
     var hasApiData = egoApi.scenarios !== null && egoApi.runs !== null;""",
         "mutant": """  function deriveEgoApiState() {
@@ -1469,11 +1473,18 @@ def preflight_mutations(wt: pathlib.Path, mutations) -> list[str]:
     return errors
 
 
-def run_test(test, target=TEST, package="aiweb-core", unit_bin=False):
+def cargo_target_kind(unit_bin=False, unit_lib=False):
+    return "--lib" if unit_lib else ("--bin" if unit_bin else "--test")
+
+
+def run_test(test, target=TEST, package="aiweb-core", unit_bin=False, unit_lib=False):
     env = dict(os.environ)
     env.update(ENV)
-    kind = "--bin" if unit_bin else "--test"
-    cmd = ["cargo", "test", "-p", package, kind, target, "--", "--exact", test]
+    kind = cargo_target_kind(unit_bin=unit_bin, unit_lib=unit_lib)
+    cmd = ["cargo", "test", "-p", package, kind]
+    if not unit_lib:
+        cmd.append(target)
+    cmd += ["--", "--exact", test]
     p = subprocess.run(cmd, cwd=WT, env=env, capture_output=True, text=True)
     return p.returncode, (p.stdout + p.stderr)
 
@@ -1489,7 +1500,7 @@ def classify(rc, output):
 
 
 def run_test_classified(test, target=TEST, package="aiweb-core", attempts=4, delay_s=1.5,
-                        unit_bin=False):
+                        unit_bin=False, unit_lib=False):
     """Run a test, retrying transient infrastructure errors.
 
     Returns (rc, kind, output, attempts_used). Any non-infra_error outcome is
@@ -1497,7 +1508,7 @@ def run_test_classified(test, target=TEST, package="aiweb-core", attempts=4, del
     """
     rc, kind, output = None, "infra_error", ""
     for attempt in range(1, attempts + 1):
-        rc, output = run_test(test, target, package, unit_bin)
+        rc, output = run_test(test, target, package, unit_bin, unit_lib)
         kind = classify(rc, output)
         if kind != "infra_error":
             return rc, kind, output, attempt
@@ -1539,6 +1550,7 @@ def run_one_mutation(m):
     test_target = m.get("target", TEST)
     package = m.get("package", "aiweb-core")
     unit_bin = m.get("bin", False)
+    unit_lib = m.get("lib", False)
     path = WT / m["file"]
     raw_bytes = path.read_bytes()
     text = read_normalized_source(raw_bytes)
@@ -1550,17 +1562,17 @@ def run_one_mutation(m):
 
     # GREEN baseline (fix present)
     green_rc, green_kind, green_out, green_n = run_test_classified(
-        m["test"], test_target, package, unit_bin=unit_bin)
+        m["test"], test_target, package, unit_bin=unit_bin, unit_lib=unit_lib)
     # RED (fix reverted); raw bytes are always restored in finally.
     try:
         path.write_bytes(mutated.encode("utf-8"))
         red_rc, red_kind, red_out, red_n = run_test_classified(
-            m["test"], test_target, package, unit_bin=unit_bin)
+            m["test"], test_target, package, unit_bin=unit_bin, unit_lib=unit_lib)
     finally:
         path.write_bytes(raw_bytes)
     # GREEN restored (only run after original bytes are back on disk)
     restored_rc, restored_kind, restored_out, restored_n = run_test_classified(
-        m["test"], test_target, package, unit_bin=unit_bin)
+        m["test"], test_target, package, unit_bin=unit_bin, unit_lib=unit_lib)
 
     # Red must be a real test assertion failure; infra errors never count.
     red_ok = red_kind == "test_failed"
@@ -1571,7 +1583,7 @@ def run_one_mutation(m):
         "guard_test": m["test"],
         "test_target": test_target,
         "package": package,
-        "cargo_mode": "--bin" if unit_bin else "--test",
+        "cargo_mode": cargo_target_kind(unit_bin=unit_bin, unit_lib=unit_lib),
         "green_baseline_rc": green_rc,
         "red_mutant_rc": red_rc,
         "green_restored_rc": restored_rc,
@@ -1638,7 +1650,8 @@ def main():
                 "guard_test": m.get("test", ""),
                 "test_target": m.get("target", TEST),
                 "package": m.get("package", "aiweb-core"),
-                "cargo_mode": "--bin" if m.get("bin", False) else "--test",
+                "cargo_mode": cargo_target_kind(unit_bin=m.get("bin", False),
+                                               unit_lib=m.get("lib", False)),
                 "green_baseline_rc": -1,
                 "red_mutant_rc": -1,
                 "green_restored_rc": -1,

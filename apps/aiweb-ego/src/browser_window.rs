@@ -14,24 +14,18 @@ use super::scene3d::{DockAction, SceneClickTarget, SceneOverlay};
 use super::toon_chrome::{ChromeAction, ContextCommand, MenuItem};
 use super::workspace::{BrowserWorkspace, PAGE_TEX_H, PAGE_TEX_W};
 
+pub use crate::window_input_rules::{
+    arrow_key_returns_to_edit, is_find_edit_change, resize_border_hit_code, scheme_hint_for,
+    step_enabled_index, top_esc_layer, wheel_delta_from_wparam, EscLayer, EscLayerState, FocusKind,
+    EN_CHANGE_MSG,
+};
+
 /// 跨平台虚拟键码（与 Win32 VK_* 一致），供纯逻辑与 `platform` 共用。
 pub const VK_LEFT: usize = 0x25;
 pub const VK_UP: usize = 0x26;
 pub const VK_RIGHT: usize = 0x27;
 pub const VK_DOWN: usize = 0x28;
 pub const VK_RETURN: usize = 0x0D;
-
-/// EDIT 通知码 `EN_CHANGE`（跨平台纯逻辑与 Win32 `WM_COMMAND` 共用）。
-const EN_CHANGE_MSG: u32 = 0x0300;
-
-const HTLEFT: isize = 10;
-const HTRIGHT: isize = 11;
-const HTTOP: isize = 12;
-const HTTOPLEFT: isize = 13;
-const HTTOPRIGHT: isize = 14;
-const HTBOTTOM: isize = 15;
-const HTBOTTOMLEFT: isize = 16;
-const HTBOTTOMRIGHT: isize = 17;
 
 pub const BROWSER_WINDOW_TITLE: &str =
     "XINGTIAN Native Core Browser | Cartoon True 3D (aiweb-core)";
@@ -389,48 +383,6 @@ pub const OMNIBOX_VISIBLE_SUGGESTIONS: usize = 7;
 /// 查找框原生 EDIT 子窗口 ID。
 pub const FIND_EDIT_CONTROL_ID: u16 = 4102;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EscLayer {
-    ContextMenu,
-    MainMenu,
-    Suggestions,
-    Find,
-    Fullscreen,
-    None,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct EscLayerState {
-    pub context_menu: bool,
-    pub main_menu: bool,
-    pub suggestions_or_omnibox: bool,
-    pub find_open: bool,
-    pub fullscreen: bool,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FocusKind {
-    MainWindow,
-    Omnibox,
-    FindEdit,
-}
-
-pub fn top_esc_layer(s: EscLayerState) -> EscLayer {
-    if s.context_menu {
-        EscLayer::ContextMenu
-    } else if s.main_menu {
-        EscLayer::MainMenu
-    } else if s.suggestions_or_omnibox {
-        EscLayer::Suggestions
-    } else if s.find_open {
-        EscLayer::Find
-    } else if s.fullscreen {
-        EscLayer::Fullscreen
-    } else {
-        EscLayer::None
-    }
-}
-
 /// 外部 SEC/对抗测试与红绿门禁契约固定签名与实现，禁止删除或改签名。
 pub fn esc_layer_for_focus(_kind: FocusKind, s: EscLayerState) -> EscLayer {
     // 无论键盘焦点在主窗口、Omnibox EDIT 还是查找 EDIT，Esc 都关闭同一最上层浮层。
@@ -462,34 +414,6 @@ pub fn step_suggestion_selection(
     })
 }
 
-/// 在 `enabled` 标志序列中按方向循环移动，跳过分隔符/禁用项；全禁用时返回 `None`。
-pub fn step_enabled_index(
-    enabled: &[bool],
-    current: Option<usize>,
-    forward: bool,
-) -> Option<usize> {
-    if !enabled.iter().any(|&e| e) {
-        return None;
-    }
-    let len = enabled.len();
-    let mut idx = match current {
-        Some(c) if c < len => c,
-        _ if forward => len - 1,
-        _ => 0,
-    };
-    for _ in 0..len {
-        idx = if forward {
-            (idx + 1) % len
-        } else {
-            (idx + len - 1) % len
-        };
-        if enabled[idx] {
-            return Some(idx);
-        }
-    }
-    None
-}
-
 /// 中键关闭标签的目标索引：菜单打开时绝不穿透关闭底层标签。
 pub fn middle_click_close_tab_target(
     menu_open: bool,
@@ -502,95 +426,6 @@ pub fn middle_click_close_tab_target(
             Some(ChromeAction::SelectTab(i)) | Some(ChromeAction::CloseTab(i)) => Some(*i),
             _ => None,
         }
-    }
-}
-
-/// 查找 EDIT 的 `EN_CHANGE` 通知（含右键剪切/粘贴/撤销）同步到查找模型；程序写文本时跳过。
-pub fn is_find_edit_change(control_id: u16, notify_code: u16, syncing: bool) -> bool {
-    !syncing && control_id == FIND_EDIT_CONTROL_ID && u32::from(notify_code) == EN_CHANGE_MSG
-}
-
-/// 裸方向键在 EDIT 焦点下是否交还原生 EDIT（移动光标/选区或 EDIT 默认行为），
-/// 而不旋转 3D 相机或滚动底层网页。
-/// - Shift 修饰不影响 Left/Right 交还（Shift+Left/Right 原生选中文本）。
-/// - `ctrl`/`alt` 组合键（如 Ctrl+Left 词跳转、Alt+Left/Right 前进后退）不在此拦截。
-/// - `menu_open` 为 true 时菜单导航优先，不交还。
-/// - `key_handles_suggestion` 为 true 表示 Omnibox 可见建议已接管该 Up/Down，不交还。
-pub fn arrow_key_returns_to_edit(
-    focus_is_edit: bool,
-    key: usize,
-    ctrl: bool,
-    alt: bool,
-    menu_open: bool,
-    key_handles_suggestion: bool,
-) -> bool {
-    if !focus_is_edit || ctrl || alt || menu_open {
-        return false;
-    }
-    if key == VK_LEFT || key == VK_RIGHT {
-        return true;
-    }
-    if key == VK_UP || key == VK_DOWN {
-        return !key_handles_suggestion;
-    }
-    false
-}
-
-/// 提取 `WM_MOUSEWHEEL` `wparam` 高字的有符号滚轮增量（与 `GET_WHEEL_DELTA_WPARAM` 一致）。
-pub fn wheel_delta_from_wparam(wparam: usize) -> i32 {
-    i32::from((wparam >> 16) as u16 as i16)
-}
-
-/// 无边框窗口边缘缩放命中码：最大化（`zoomed`）或全屏（`fullscreen`）时不返回缩放边。
-pub fn resize_border_hit_code(
-    cx: i32,
-    cy: i32,
-    w: i32,
-    h: i32,
-    border: i32,
-    zoomed: bool,
-    fullscreen: bool,
-) -> Option<isize> {
-    if zoomed || fullscreen || w <= 0 || h <= 0 || border <= 0 {
-        return None;
-    }
-    let (l, r, t, b) = (cx < border, cx >= w - border, cy < border, cy >= h - border);
-    if t && l {
-        Some(HTTOPLEFT)
-    } else if t && r {
-        Some(HTTOPRIGHT)
-    } else if b && l {
-        Some(HTBOTTOMLEFT)
-    } else if b && r {
-        Some(HTBOTTOMRIGHT)
-    } else if l {
-        Some(HTLEFT)
-    } else if r {
-        Some(HTRIGHT)
-    } else if t {
-        Some(HTTOP)
-    } else if b {
-        Some(HTBOTTOM)
-    } else {
-        None
-    }
-}
-
-/// 由 URL/输入文本推断 Omnibox 协议徽标（绝不把 HTTPS 标成安全锁，HTTPS 由 `toon_chrome` 红色徽标拒绝显示）。
-pub fn scheme_hint_for(text: &str) -> super::toon_chrome::OmniboxSchemeHint {
-    let lower = text.trim().to_ascii_lowercase();
-    if lower.starts_with("about:search") {
-        super::toon_chrome::OmniboxSchemeHint::Search
-    } else if lower.starts_with("https://") {
-        super::toon_chrome::OmniboxSchemeHint::Https
-    } else if lower.starts_with("http://") {
-        super::toon_chrome::OmniboxSchemeHint::Http
-    } else if lower.starts_with("file:") {
-        super::toon_chrome::OmniboxSchemeHint::File
-    } else if lower.starts_with("about:") {
-        super::toon_chrome::OmniboxSchemeHint::About
-    } else {
-        super::toon_chrome::OmniboxSchemeHint::Unknown
     }
 }
 

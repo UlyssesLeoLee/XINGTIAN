@@ -1,0 +1,139 @@
+{
+  "project": "AIPWE",
+  "document_id": "AIPWE-WBS-PHASE17-001",
+  "version": "1.0.0",
+  "date": "2026-12-31",
+  "parent_document": "AIPWE-WBS-001 v1.0",
+  "predecessor_document": "AIPWE-WBS-P16-001 v1.0",
+  "status_semantics": "completion means deliverable exists and is reproducibly executable at fixture/bounded-subset scope; NOT public internet access, HTTPS/TLS support, JavaScript execution, full HTML5/CSS3 conformance, Chromium/WebKit/Gecko or Chrome compatibility, OS sandbox, security acceptance, durable audit evidence, ADR/DEC signature, or release-gate pass",
+  "mapping_note": "P17 deepens the pure-std zero-dependency subset along route A: session-shared bounded cookie jar and upstream HTTP keep-alive connection pooling plus window/new activate fix, writable DOM form value model with fill/type/input_value across pool/REST/WebDriver/MCP, library targets for aiweb-ego and aiweb-headed removing #[path] duplication while keeping aiweb-headed as a frozen thin shell, and CI parallel jobs plus release-gate anti-self-deception hardening. It keeps EgressPolicy::LoopbackOnly (公网默认关闭), pre-socket https_tls_unsupported_pure_std refusal, no JavaScript, no WebSocket/SSE push, and in-memory-only sessions (NOT durable audit evidence).",
+  "not_in_scope": [
+    "public internet egress (EgressPolicy::LoopbackOnly; only 127.0.0.1/localhost/::1 HTTP, local file:// and internal about: pages by default)",
+    "HTTPS/TLS (pure std has no TLS; https:// is refused pre-socket with https_tls_unsupported_pure_std and never downgraded to plaintext, and self-written TLS stacks are forbidden)",
+    "JavaScript execution (including self-written JS engines in delivery crates), WebSocket or SSE push, form action POST submission, file upload, JS input/change event dispatch",
+    "Chromium/WebKit/Gecko or Chrome browser compatibility, CDP/DevTools domain compatibility, full W3C WebDriver / WebDriver BiDi conformance",
+    "third-party crate introduction into the delivery workspace Cargo.toml/Cargo.lock (isolated DEC-02/DEC-03 POCs stay outside the delivery repository at F:/XINGTIAN_poc/)",
+    "real OS sandbox (namespace/cgroup/seccomp/job-object isolation) or security acceptance / penetration-test sign-off",
+    "durable audit evidence: cookies, sessions, tabs, snapshots and events live in process memory only and are lost on restart (NOT durable audit evidence)",
+    "marking the 56 group/adversarial planned tests as executed or passing, or creating verified_execution.json",
+    "modifying LICENSE, Cargo.toml, SBOM.json or supply-chain validators before the owner personally signs the corrected LICENSE decision memo (plain MIT option A sequence: fix memo facts first, then owner signature, then mechanical sync)",
+    "signing any ADR/DEC (drafts remain DRAFT_PENDING_SIGNATURE with blank signature lines)",
+    "adding SEC v1.12 or modifying SEC v1.0..v1.11, changing the 27 offline validator registration lines in run_all.sh / run_all.ps1, changing the 98-item official red-green mutation plan count, or modifying run_red_green_gate.py outside explicitly authorized mappings"
+  ],
+  "gates": [
+    {
+      "id": "G-P17-1",
+      "name": "会话级共享 Cookie 罐、上游 keep-alive 连接池与 window/new activate 修复在回环受限夹具下可复现（非公网或 HTTPS 验收）",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P17-2",
+      "name": "可写 DOM 表单值模型与 fill/type/input_value 在池/REST/WebDriver/MCP 链路回环夹具测试通过（不含 JS 事件或文件上传）",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P17-3",
+      "name": "aiweb-ego 与 aiweb-headed library 化去 #[path] 且保持冻结薄壳定位后测试集合与既有门禁可复现通过",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P17-4",
+      "name": "P17 出关评审（CI 双 job 与 release_gate 加固不代表出关；Chromium 兼容、JS、公网开放、HTTPS/TLS、OS 沙箱、安全验收均不在本轮）",
+      "achieved": false,
+      "evidence_file": null
+    }
+  ],
+  "work_packages": [
+    {
+      "id": "P17-01",
+      "name": "上游会话传输层：共享 Cookie 罐、上游 keep-alive 连接池、响应分帧加固与 window/new activate 修复",
+      "track": "SESSION_TRANSPORT_COOKIE_KEEPALIVE",
+      "parent_wps": [
+        "WP-3.05",
+        "WP-3.01",
+        "WP-4.01"
+      ],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": [
+        "DEC-03",
+        "DD-018"
+      ],
+      "owner_role": "kernel-transport-dev",
+      "exit_evidence": [
+        "crates/aiweb-core/src/http_client.rs",
+        "apps/aiweb-console/src/headless_pool/ops_session.rs",
+        "会话级有界 Cookie 罐模块与按 origin 连接池实现、以及新增回环传输集成测试和局部变异证伪记录（待本工作包交付）"
+      ]
+    },
+    {
+      "id": "P17-02",
+      "name": "可写 DOM 表单值模型与 fill/type/input_value 全链路（池、REST、WebDriver、MCP）",
+      "track": "WRITABLE_DOM_FORM_VALUE_MODEL",
+      "parent_wps": [
+        "WP-4.02",
+        "WP-4.03",
+        "WP-4.01"
+      ],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": [
+        "DEC-03",
+        "DD-018"
+      ],
+      "owner_role": "core-form-api-dev",
+      "exit_evidence": [
+        "crates/aiweb-core/src/browser.rs",
+        "apps/aiweb-console/src/headless_pool/caps.rs",
+        "DOM live value 状态机、新增表单操作插件模块与核心/接口集成测试及局部变异证伪记录（待本工作包交付）"
+      ]
+    },
+    {
+      "id": "P17-03",
+      "name": "aiweb-ego 与 aiweb-headed lib 化去 #[path] 与 aiweb-headed 冻结薄壳定位",
+      "track": "GUI_LIBRARY_SURFACE_AND_FROZEN_SHELL",
+      "parent_wps": [
+        "WP-7.01",
+        "WP-8.01"
+      ],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": [
+        "DEC-12"
+      ],
+      "owner_role": "gui-toolchain-dev",
+      "exit_evidence": [
+        "apps/aiweb-ego/src/main.rs",
+        "apps/aiweb-headed/src/main.rs",
+        "两 crate 新增 src/lib.rs 后的去 #[path] 测试改造、测试函数名集合零丢失核对与受影响门禁条目实测记录（待本工作包交付）"
+      ]
+    },
+    {
+      "id": "P17-04",
+      "name": "CI 双 job 并行与缓存、release_gate.py 防自欺加固、出关就绪探针修正与母 WBS 追踪口径说明",
+      "track": "CI_PARALLEL_AND_GOVERNANCE_HARDENING",
+      "parent_wps": [
+        "WP-8.01",
+        "WP-7.06",
+        "WP-7.01"
+      ],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": [
+        "DEC-12",
+        "DEC-03"
+      ],
+      "owner_role": "ci-governance-dev",
+      "exit_evidence": [
+        ".github/workflows/ci.yml",
+        "tests/scripts/release_gate.py",
+        "tests/scripts/probe_release_readiness.py",
+        "CI 双 job 配置、release_gate 临时目录注入测试与探针口径修正测试（待本工作包交付；release_gate 无真实证据仍保持 rc=4）"
+      ]
+    }
+  ],
+  "notes": "Initial P17 formal WBS baseline authorized by owner in conversation on 2026-12-31. Four formal work packages P17-01..P17-04 all start at in_progress with fixture_only scope; G-P17-1..4 remain achieved=false with evidence_file=null. Keeps 27 validators in run_all.sh/run_all.ps1 unchanged, no Python phase17 validator added (contract enforced by p17_docs_contract_tests.rs), official red-green mutations stay 98 items, test_registry.json keeps 56 items at status=未执行, verified_execution.json is never created, and MANIFEST.sha256 is recalibrated by the main session after merge. Optional governance ADR drafts, license mechanical sync (only after owner personally signs corrected memo), and later-phase optional items are tracked outside this four-WP formal ID set."
+}

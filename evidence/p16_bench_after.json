@@ -1,0 +1,17 @@
+{
+  "loopback_only": true,
+  "seq_32_nav_extract_ms": 133.5,
+  "par_32_nav_extract_wall_ms": 40.3,
+  "parallel_speedup_vs_seq": 3.3,
+  "fast_nav_while_slow_600ms_fetch_ms": 3.9,
+  "slow_still_running_when_fast_nav_done": true,
+  "session_info_during_1200ms_wait_ms": 0.1,
+  "snapshot_during_1200ms_wait_ms": 1.2,
+  "wait_still_running_when_fast_ops_done": true,
+  "thousand_session_info_us": 7306,
+  "http_close_100_ms": 41.4,
+  "http_close_errors": 0,
+  "http_keepalive_100_ms": 4.9,
+  "http_keepalive_tcp_connections_used": 1,
+  "http_keepalive_failures": 0
+}

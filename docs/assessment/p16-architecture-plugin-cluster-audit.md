@@ -118,17 +118,44 @@ audit_base: ca7f5c5 (P15 合入 dev，CI run 52885014722 success) / P16 启动�
 - `apps/aiweb-console/src/lib.rs` 导出 `api/contract/http/scenarios/session/trace/transcript/ui` 8 个模块；15 个集成测试文件中的 69 处 `#[path]` 全部替换为 `use aiweb_console::...`（每文件测试函数名集合前后逐一相等，不丢一条测试）。
 - **有意保留 `main.rs` 的 `mod` 树**：官方红绿门禁 #55/#59/#60 钉死 `cargo test -p aiweb-console --bin aiweb-console -- --exact ui::tests::red_...`（模块路径必须是 bin 根下的 `ui::tests`）。因此 `ui` 等模块的 `#[cfg(test)]` 单测在 `--lib` 和 `--bin` 各跑一次（从基线的 `--lib` 无 + `--bin` 1 次 + 15 个集成目标中若干次，收敛为恰好 2 次），在证据与 README 中如实说明剩余 2 份副本的来源与消除条件（未来门禁迁移到集成测试路径后删除 bin 内 `mod` 树）。同理本轮**不全量重写** `aiweb-ego` 的 `browser_window.rs`/`toon_chrome.rs`/`main.rs` 巨型函数——它们被官方 98 项门禁的多个 `fixed` 片段精确钉住（此前 v0.14.0 发布说明也已记录 `render_toon_chrome` 千行大拆属发布前高风险有意不做），强行移动会破坏门禁锚点与审核可回溯性。
 
-## 5. 重构后实测结果（回填区）
+## 5. 重构后实测结果（主会话独立复跑回填）
 
-> 状态：**以下区块为合并前预留位置，将在 P16-01..04 全部合回 `dev` 并由主会话在独立 `CARGO_TARGET_DIR` 实测后替换为真实数字。** 回填前不代表重构已完成验收。
+- **代码 HEAD 与隔离环境**：最终测试代码 HEAD `ea1c4133c470daa4c9fa07fa23106d248e77d76d`；主会话在最终 HEAD 上使用独立 `CARGO_TARGET_DIR=F:/XINGTIAN_wt/targets/p16-final-verify` 实测（不采信子代理自报数字）。
+- **格式与静态检查**：`cargo fmt --all -- --check` rc=0；`cargo clippy --workspace --all-targets --offline -- -D warnings` rc=0（0 告警）；`preflight_mutations` 98 项预检错误数 = **0**（42 个门禁目标文件的 `fixed` 片段全部保持 `count == 1`）。
+- **全工作区测试与去重口径**：
+  - 基线（P15 合并后 `ca7f5c5`，冷隔离 target）：`75` 个测试目标结果行（`71` 个非空套件）、**`2180 passed / 0 failed / 2 ignored`**。
+  - P16 最终（同一命令 `cargo test --workspace --all-targets`）：**`80` 个测试目标结果行（`76` 个非空套件）、`1566 passed / 0 failed / 2 ignored`**，cargo 退出码 `rc=0`。
+  - 差值精确对账（按包拆分实测闭合）：`-614` = `aiweb-core` **+10**（`plugin.rs` 5 个新单测 + `p16_plugin_tests.rs` 5 个集成测试，core 由 564 → 574）+ `aiweb-console` **−624**（976 → 352；公式 = `−647`（P16-03 去除 69 处 `#[path]` 消除 723 次重复模块单测副本并净增 76 次 lib 单测）`+ 1`（新增 `poisoned_session_and_directory_mutexes_recover` 池单测）`+ 7`（`p16_http_keepalive_tests.rs`）`+ 11`（`p16_parallel_pool_tests.rs`）`+ 4`（`p16_docs_contract_tests.rs`））+ 完全未改动的 `aiweb-ego`/`aiweb-headed`/`aiwebctl` **0**（合计 640 不变，564+976+640=2180 精确闭合）。主会话核对基线 69 个集成测试文件的顶层 `#[test]` 函数名集合前后**逐一相等、0 丢失**（另新增 4 个 P16 集成测试文件共 27 个测试函数），`src/` 内单测函数名集合同样 **0 丢失**；保留的 `main.rs` `mod` 树仅为门禁 #55/#59/#60 的 `--bin` 精确路径而保留（相关单测只在 `--lib` 与 `--bin` 各跑一次，不再在十余个集成目标里重复跑十余次）。
+  - `bash tests/scripts/run_all.sh` 完整复跑（内部含 fmt/test/clippy 与 27 个离线校验器）实测 `rc=0`；27 个离线校验器 `27/27 rc=0`，`validate_sec_catalog_v19/v110/v111.py --require-guards` `3/3 rc=0`（仍为夹具覆盖映射，非安全验收）。
+- **官方 98 项红绿门禁（全新端到端实跑，非沿用旧矩阵）**：`python3 tests/scripts/run_red_green_gate.py` 在隔离 worktree 全新运行，结果 **`98/98` `passed=true`（`all_passed=true`）**，每条红阶段均为真实断言失败 `rc=101` / `red_classification="test_failed"`，绿基线与恢复绿 `rc=0`（`ok`），脚本运行退出码 `rc=0`，结果写入 `tests/results/red_green_matrix.json`。P15/P16 新增守卫另在各子分支做过局部变异证伪（红 `rc=101 test_failed` → 恢复绿 `rc=0`），明细见 `evidence/execution_2026-12-31_p16_parallel_core.md`、`evidence/execution_2026-12-31_p16_http_keepalive.md` 及各工作包证据文档。
+- **治理红线实测复核**：`python3 tests/scripts/release_gate.py` 实测 **`rc=4 (BLOCKED)`**；`tests/results/test_registry.json` 56 项仍 `未执行`；`tests/results/verified_execution.json` 仍不存在；SEC v1.0..v1.10 历史文件字节未改，SEC v1.11 与 `run_all.sh`/`run_all.ps1` 的 27 条校验器执行行未改；所有 ADR/DEC 仍为 `DRAFT_PENDING_SIGNATURE` 空白签名；`LICENSE` 与 `Cargo.toml` 未改，`Cargo.lock` 仍 5 包 0 `source`。G-P15-1..4 与 G-P16-1..4 全部 `achieved=false, evidence_file=null`。
 
-- 待回填项：
-  1. 最终 HEAD 上 `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets --offline -- -D warnings` 退出码与告警数；
-  2. `cargo test --workspace --all-targets` 的测试目标数、passed/failed/ignored，以及与基线 2180 差值的精确构成（新增 P16 测试数减去去除的 `#[path]` 重复单测执行次数）；
-  3. `examples/p16_bench.rs` 同一基准代码在最终代码上的 `p16_bench_after.json` 全部指标及与 `p16_bench_before.json` 的对比；
-  4. `preflight_mutations` 98 项预检结果、27 个离线校验器及 `--require-guards` 结果、官方 98 项红绿门禁全新实跑结果（含每条红阶段 `rc=101` 分类为 `test_failed` 的证据）；
-  5. `release_gate.py` 仍为 `rc=4 (BLOCKED)`、`test_registry.json` 56 项仍 `未执行`、`verified_execution.json` 仍缺失、`MANIFEST.sha256` 42/42 匹配复核结果；
-  6. 生产模块 SCC 复检（确认 `mcp_protocol ↔ mcp_tools` 环已消除）与拆分后文件规模对比。
+### 5.1 同一基准程序前后对比（`examples/p16_bench.rs` 代码不变）
+
+| 指标 | 重构前（`p16_bench_before.json`） | 重构后（`p16_bench_after.json`） | 变化与含义 |
+| --- | ---: | ---: | --- |
+| 32 次回环导航+抽取：单线程顺序耗时 (ms) | 181.8 | 133.5 | 校准项：同机单次顺序工作量 |
+| 32 次：4 会话×4 线程并发墙钟耗时 (ms) | 245.5 | 40.3 | 全局单 actor 消除跨会话排队 |
+| 相对顺序执行的并行加速比 | 0.70x | 3.30x | 重构前并发比串行更慢（0.7x） |
+| 慢会话 600ms 抓取期间，快会话导航耗时 (ms) | 526.1 | 3.9 | 跨会话慢网络不再阻塞快会话 |
+| 慢请求尚未完成时快会话已完成导航 | false | true | 真正并行调度证据 |
+| 1200ms `wait` 期间，另一会话只读 `session_info` 延迟 (ms) | 1140.6 | 0.1 | 消除 `wait` 全局队头阻塞 |
+| 1200ms `wait` 期间，另一会话 `snapshot` 延迟 (ms) | 2.4 | 1.2 | 重构前排在 `wait` 结束之后才执行 |
+| `wait` 未完成时上述快操作已完成 | false | true | 会话级锁隔离的直接证明 |
+| 1000 次轻量 `session_info` 总耗时 (µs) | 47065 | 7306 | 去掉每次命令 mpsc 通道分配与跨线程唤醒 |
+| HTTP `Connection: close` 100 请求耗时 (ms) / 失败数 | 130.9 / 0 | 41.4 / 0 | 显式短连接路径仍可用 |
+| HTTP keep-alive 100 请求墙钟耗时 (ms) | 40.7 | 4.9 | 含客户端重连成本 vs 持久复用 |
+| HTTP keep-alive 100 请求实际使用的 TCP 连接数 / 失败次数 | 50 / 50 | 1 / 0 | 重构前每次复用第 2 个请求必失败重连；重构后单连接复用成功 |
+
+> 基准只证明本机回环、纯 std 子集负载下的本地调度与传输改善，不构成与 Chromium/Chrome 的对比结论，也不代表公网网页性能。
+
+### 5.2 模块解环与结构指标
+
+生产模块 Tarjan SCC 复检通过：① `aiweb-console` lib 顶层模块图与精确到子模块的细粒度 `use`/`crate::` 生产依赖图（33 个节点、89 条边，脚本剥离 `#[cfg(test)]` 模块与注释后计算）**SCC>1 均为 0**；`mcp_catalog` → `headless_json`/`headless_pool`，`mcp_protocol` → `headless_http`/`headless_json`/`headless_pool`/`mcp_catalog`（不再引用 `mcp_tools`），`mcp_tools` → `mcp_catalog`/`mcp_protocol` 等下层模块（DAG 方向清晰）。② `headless_pool` 内部子模块同样无环：`session -> value_util`、`util -> session`、`value_util -> error/headless_json`；`registry -> pool` 单向，`pool` 不再 import `registry`；`ops_*` 只依赖 `pool`/`session`/`util`/`value_util`/`error`/`caps`/`selector` 等下层模块。③ `aiweb-core` 模块由 45 增至 **46**（新增纯 `std` 叶子 `plugin.rs`，无反向依赖），模块 `use` 图仍无 SCC 环；其既有审计遗留项（`ports.rs` 9 trait 生产 0 消费方、`{browser, http_client}` 入口沿 `use` 边只达 9/45 原模块等）本轮未接线，如实保留在 §6 未竟事项中。
+
+- `headless_pool.rs` 由基线 **2791** 行收敛为 **52** 行外观/根模块（拆分到 `apps/aiweb-console/src/headless_pool/` 下 13 个生产子模块文件加 1 个仅 `cfg(test)` 引入的 `tests.rs`；含根模块生产代码合计 3221 行、连同测试子模块共 3348 行）。子模块内部亦做解环：纯 JSON/字符串/时钟函数下沉叶子 `value_util.rs`（`session -> value_util`、`util -> session`），`PoolOpDescriptor`/`PoolOperationPlugin` 与 `HeadlessPool` 同置 `pool.rs`（`registry.rs` 做 `pub use` 保留公开路径并作为组合根构造默认插件，`pool` 不依赖 `registry`）。
+- MCP 层拆出静态目录模块 `apps/aiweb-console/src/mcp_catalog.rs`（738 行），`mcp_tools.rs` 收敛至 528 行，`mcp_protocol.rs` 不再在非测试代码引用 `mcp_tools`（公开路径由 `pub use` 保留）。
+- `aiweb-console` 集成测试中的 `#[path = "../src/..."]` 由基线 **69 处 / 15 个文件**降为 **0 处**；`main.rs` 保留 `mod` 树仅供门禁 #55/#59/#60 的 `--bin` 测试目标使用。
 
 ## 6. 重构后仍需如实承认的未竟事项（不做过度承诺）
 

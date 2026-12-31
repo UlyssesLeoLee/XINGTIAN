@@ -25,11 +25,21 @@
       "id": "P15-01",
       "name": "无头会话池与版本化 REST API（/api/v1/*）及 aiweb-browserd 服务二进制",
       "track": "HEADLESS_REST_API",
-      "parent_wps": ["WP-4.01", "WP-4.05", "WP-8.01"],
+      "parent_wps": [
+        "WP-4.01",
+        "WP-4.05",
+        "WP-8.01"
+      ],
       "scope": "fixture_only",
-      "status": "in_progress",
-      "blocking_decisions": ["DEC-03", "DD-018"],
-      "estimate_days": [3, 5],
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-03",
+        "DD-018"
+      ],
+      "estimate_days": [
+        3,
+        5
+      ],
       "owner_role": "kernel-dev",
       "exit_evidence": [
         "apps/aiweb-console/src/headless_pool.rs",
@@ -42,11 +52,21 @@
       "id": "P15-02",
       "name": "MCP 28 工具目录、双时代协议、stdio 与 Streamable HTTP 传输及 aiweb-mcp 二进制",
       "track": "MCP_PROTOCOL",
-      "parent_wps": ["WP-4.05", "WP-8.01", "WP-3.02"],
+      "parent_wps": [
+        "WP-4.05",
+        "WP-8.01",
+        "WP-3.02"
+      ],
       "scope": "fixture_only",
-      "status": "in_progress",
-      "blocking_decisions": ["DEC-03", "DEC-12"],
-      "estimate_days": [3, 5],
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-03",
+        "DEC-12"
+      ],
+      "estimate_days": [
+        3,
+        5
+      ],
       "owner_role": "mcp-dev",
       "exit_evidence": [
         "apps/aiweb-console/src/mcp_protocol.rs",
@@ -58,11 +78,20 @@
       "id": "P15-03",
       "name": "W3C WebDriver 兼容层（{value} 包络、能力合并、路由与标准错误映射、诚实拒绝不支持端点）",
       "track": "WEBDRIVER_COMPAT",
-      "parent_wps": ["WP-4.05", "WP-8.01"],
+      "parent_wps": [
+        "WP-4.05",
+        "WP-8.01"
+      ],
       "scope": "fixture_only",
-      "status": "in_progress",
-      "blocking_decisions": ["DEC-03", "DD-018"],
-      "estimate_days": [2, 3],
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-03",
+        "DD-018"
+      ],
+      "estimate_days": [
+        2,
+        3
+      ],
       "owner_role": "api-dev",
       "exit_evidence": [
         "apps/aiweb-console/src/webdriver_compat.rs",
@@ -74,11 +103,21 @@
       "id": "P15-04",
       "name": "竞品功能矩阵与择优论证、WBS P15、索引 JSON 与 Rust 文档契约测试",
       "track": "GOVERNANCE_DOCS",
-      "parent_wps": ["WP-1.01", "WP-7.01", "WP-7.06"],
+      "parent_wps": [
+        "WP-1.01",
+        "WP-7.01",
+        "WP-7.06"
+      ],
       "scope": "planning_only",
-      "status": "in_progress",
-      "blocking_decisions": ["DEC-12", "DEC-03"],
-      "estimate_days": [1, 2],
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-12",
+        "DEC-03"
+      ],
+      "estimate_days": [
+        1,
+        2
+      ],
       "owner_role": "qa-lead",
       "exit_evidence": [
         "docs/design/P15_Competitor_Feature_Matrix_v1.0.md",
@@ -92,16 +131,28 @@
       "id": "P15-05",
       "name": "主会话跨层集成测试、变异证伪汇总、27 离线校验器与 98 红绿门禁复核及交付同步",
       "track": "INTEGRATION_DELIVERY",
-      "parent_wps": ["WP-1.01", "WP-7.01", "WP-7.06"],
+      "parent_wps": [
+        "WP-1.01",
+        "WP-7.01",
+        "WP-7.06"
+      ],
       "scope": "planning_only",
-      "status": "planned",
-      "blocking_decisions": ["DEC-12", "DEC-03"],
-      "estimate_days": [2, 3],
+      "status": "delivery_synced",
+      "blocking_decisions": [
+        "DEC-12",
+        "DEC-03"
+      ],
+      "estimate_days": [
+        2,
+        3
+      ],
       "owner_role": "main-session",
       "exit_evidence": [
-        "tests/scripts/release_gate.py",
-        "cargo test -p aiweb-console --lib",
-        "cargo test -p aiweb-console --test p15_webdriver_tests --test p15_docs_contract_tests"
+        "evidence/execution_2026-12-31_p15_integration.md",
+        "apps/aiweb-console/tests/p15_cross_integration_tests.rs",
+        "tests/results/red_green_matrix.json",
+        "bash tests/scripts/run_all.sh",
+        "python3 tests/scripts/release_gate.py (expected rc=4 BLOCKED)"
       ]
     }
   ],
@@ -131,6 +182,6 @@
       "evidence_file": null
     }
   ],
-  "notes": "P15 exposes the native pure-std HTML/CSS subset engine as a local headless service (REST /api/v1/*, W3C WebDriver static subset, MCP over stdio and Streamable HTTP). It is NOT a Chromium/WebKit headless browser: no JavaScript, no HTTPS/TLS (https_tls_unsupported_pure_std, never downgraded), no WebSocket/SSE push, EgressPolicy::LoopbackOnly public internet stays closed. Sessions, cookies, snapshots and events live in process memory only, are lost on restart and are NOT durable audit evidence. The 56 planned tests stay 未执行 in test_registry.json; verified_execution.json remains absent and release_gate.py stays rc=4 BLOCKED. All ADR/DEC remain DRAFT_PENDING_SIGNATURE with blank signature lines; SEC v1.11 is not modified and no SEC v1.12 is added; LICENSE vs Cargo.toml mismatch stays pending owner decision. run_all.sh and run_all.ps1 keep their exact 27 offline validators; P15 docs contracts run via cargo test p15_docs_contract_tests. Official red-green gate plan stays at 98 mutations for this round (owned and executed by the main session in P15-05). MANIFEST.sha256 is recalibrated by the main session after merge.",
-  "integration_note": "Branch wp-p15-webdriver-docs (worktree F:/XINGTIAN_wt/p15-docs-compat, base 247e05c) delivers P15-03 webdriver_compat.rs plus p15_webdriver_tests.rs and P15-04 docs (P15_Competitor_Feature_Matrix_v1.0.md, WBS_Phase15_v1.0.md, wbs_phase15_index.json, p15_docs_contract_tests.rs) with local mutation falsification recorded in evidence/execution_2026-12-31_p15_webdriver_compat.md. P15-01, P15-02, P15-03 and P15-04 are recorded in_progress here while feature branches are unmerged; P15-05 is planned (in_progress once main-session integration starts). The main session merges sibling branches, runs cross-layer integration and official 98-item red-green verification, and only then promotes statuses and updates master WBS, bilingual README and MANIFEST.sha256. G-P15-1..G-P15-4 all remain achieved=false with evidence_file=null."
+  "notes": "P15 exposes the native pure-std HTML/CSS subset engine as a local headless service (REST /api/v1/*, W3C WebDriver static subset, MCP over stdio and Streamable HTTP). It is NOT a Chromium/WebKit headless browser: no JavaScript, no HTTPS/TLS (https_tls_unsupported_pure_std, never downgraded), no WebSocket/SSE push, EgressPolicy::LoopbackOnly public internet stays closed. Sessions, cookies, snapshots and events live in process memory only, are lost on restart and are NOT durable audit evidence. aiweb-console now HAS a library target (added in P15): cargo test -p aiweb-console --lib works. The 56 planned tests stay 未执行 in test_registry.json; verified_execution.json remains absent and release_gate.py stays rc=4 BLOCKED. All ADR/DEC remain DRAFT_PENDING_SIGNATURE with blank signature lines; SEC v1.11 is not modified and no SEC v1.12 is added; LICENSE vs Cargo.toml mismatch stays pending owner decision. run_all.sh and run_all.ps1 keep their exact 27 offline validators; official red-green gate plan stays at 98 mutations. MANIFEST.sha256 recalibrated by main session after merge.",
+  "integration_note": "Merged on dev: D2 MCP 0ebb82a, D3 WebDriver/docs abf1496, D1 headless API 85469fb/cd3b219, cross-layer integration ca7f5c5; P15-05 integration verified on final combined tree ea1c4133c470daa4c9fa07fa23106d248e77d76d (P16 refactor included so one fresh full run covers both). Workspace tests: 1566 passed / 0 failed / 2 ignored across 80 test target result lines. Official red-green gate freshly executed on isolated worktree: 98/98 PASS (every red rc=101 test_failed, green rc=0). P15-01..P15-04 promoted to fixture_tests_passed, P15-05 to delivery_synced (whitelist tokens only); G-P15-1..4 remain achieved=false, evidence_file=null."
 }

@@ -89,10 +89,10 @@ fn wbs_phase15_index_parses_and_uses_whitelisted_tokens_and_unachieved_gates() {
             .and_then(JsonValue::as_array)
             .is_some());
     }
-    // P15-05 belongs to post-merge main-session integration and must not be pre-claimed.
+    // P15-05 is closed by the main session after post-merge verification and delivery sync.
     assert_eq!(
         wps[4].get("status").and_then(JsonValue::as_str),
-        Some("planned")
+        Some("delivery_synced")
     );
 
     let gates = idx

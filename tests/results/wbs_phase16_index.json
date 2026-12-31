@@ -57,7 +57,7 @@
         "WP-8.01"
       ],
       "scope": "fixture_only",
-      "status": "in_progress",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "DEC-03",
         "DD-018"
@@ -79,7 +79,7 @@
         "WP-8.01"
       ],
       "scope": "fixture_only",
-      "status": "in_progress",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "DEC-03",
         "DD-018"
@@ -101,7 +101,7 @@
         "WP-4.05"
       ],
       "scope": "fixture_only",
-      "status": "in_progress",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "DEC-12"
       ],
@@ -120,7 +120,7 @@
         "WP-8.01"
       ],
       "scope": "fixture_only",
-      "status": "planned",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "DEC-03",
         "DD-018"
@@ -140,7 +140,7 @@
         "WP-7.01"
       ],
       "scope": "planning_only",
-      "status": "in_progress",
+      "status": "delivery_synced",
       "blocking_decisions": [
         "DEC-12",
         "DEC-03"
@@ -162,7 +162,7 @@
         "WP-7.06"
       ],
       "scope": "planning_only",
-      "status": "planned",
+      "status": "delivery_synced",
       "blocking_decisions": [
         "DEC-12",
         "DEC-03"

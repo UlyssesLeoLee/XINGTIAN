@@ -7,13 +7,9 @@
 //! started, no network is used, no DOM/JS engine runs, and this is not evidence of
 //! browser compatibility or security acceptance.
 //!
-//! The console is a binary-only crate, so the UI module under test is included by
-//! path into this integration-test crate.
+//! The UI module under test is imported from the `aiweb_console` library crate.
 
-#[path = "../src/ui.rs"]
-mod ui;
-
-use ui::page_html;
+use aiweb_console::ui::page_html;
 
 const SCENARIO_IDS: [&str; 8] = [
     "origin-isolation",

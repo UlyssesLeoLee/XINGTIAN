@@ -67,12 +67,10 @@ static LOG: OnceLock<Mutex<SessionLog>> = OnceLock::new();
 
 /// 仅用于测试串行化进程内会话状态（不创建线程）。
 /// Shared test-only lock serializing access to in-process session state.
-#[cfg(test)]
 pub static TEST_LOCK: Mutex<()> = Mutex::new(());
 
 /// 仅用于测试隔离：将测试会话的起始序号归零为 1，不影响生产 `reset()` 语义。
 /// Test-only helper restoring the starting seq for per-test isolation.
-#[cfg(test)]
 pub fn reset_seq_for_test() {
     let mut guard = log().lock().unwrap_or_else(|err| err.into_inner());
     guard.next_seq = 1;

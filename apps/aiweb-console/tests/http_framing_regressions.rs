@@ -6,22 +6,7 @@
 //! Boundary (English): deterministic in-process HTTP framing regression fixture;
 //! NOT browser / headless browser / sandbox / security / durable audit acceptance evidence.
 
-#[path = "../src/api.rs"]
-mod api;
-#[path = "../src/contract.rs"]
-mod contract;
-#[path = "../src/http.rs"]
-mod http;
-#[path = "../src/scenarios.rs"]
-mod scenarios;
-#[path = "../src/session.rs"]
-mod session;
-#[path = "../src/trace.rs"]
-mod trace;
-#[path = "../src/transcript.rs"]
-mod transcript;
-#[path = "../src/ui.rs"]
-mod ui;
+use aiweb_console::{api, http, session, transcript};
 
 /// Deterministic reader returning at most `sizes[i]` bytes per `read` call.
 struct Chunked<'a> {

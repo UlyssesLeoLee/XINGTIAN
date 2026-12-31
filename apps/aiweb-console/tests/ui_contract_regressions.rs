@@ -11,12 +11,9 @@
 //! process is started, no network is used, no DOM/JS engine runs, and this is not
 //! evidence of browser compatibility, security acceptance, or durable auditing.
 //!
-//! The console is a binary-only crate, so the UI module under test is included by path.
+//! The UI module under test is imported from the `aiweb_console` library crate.
 
-#[path = "../src/ui.rs"]
-mod ui;
-
-use ui::page_html;
+use aiweb_console::ui::page_html;
 
 fn forbidden_tokens() -> Vec<String> {
     vec![

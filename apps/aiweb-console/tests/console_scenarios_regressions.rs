@@ -5,25 +5,9 @@
 //! Boundary: controlled in-process fixture request/response shape checks only;
 //! NOT browser / headless browser / sandbox / security / network acceptance evidence.
 
-#[path = "../src/api.rs"]
-mod api;
-#[path = "../src/contract.rs"]
-mod contract;
-#[path = "../src/http.rs"]
-mod http;
-#[path = "../src/scenarios.rs"]
-mod scenarios;
-#[path = "../src/session.rs"]
-mod session;
-#[path = "../src/trace.rs"]
-mod trace;
-#[path = "../src/transcript.rs"]
-mod transcript;
-#[path = "../src/ui.rs"]
-mod ui;
-
-use api::handle_request;
-use http::render_response;
+use aiweb_console::api::handle_request;
+use aiweb_console::http::render_response;
+use aiweb_console::{http, scenarios, session};
 
 fn begin() -> std::sync::MutexGuard<'static, ()> {
     let guard = session::TEST_LOCK

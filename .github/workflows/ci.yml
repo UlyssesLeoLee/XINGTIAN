@@ -42,7 +42,7 @@ jobs:
           restore-keys: |
             red-green-mutation-${{ runner.os }}-
       - name: Run red-green mutation gate
-        run: python3 tests/scripts/run_red_green_gate.py
+        run: python3 tests/scripts/run_red_green_gate.py --shards 4
       - name: Archive red-green mutation matrix
         uses: actions/upload-artifact@v4
         with:

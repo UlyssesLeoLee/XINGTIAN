@@ -1,0 +1,179 @@
+{
+  "project": "AIPWE",
+  "document_id": "AIPWE-WBS-P16-001",
+  "version": "1.0.0",
+  "date": "2026-12-31",
+  "parent_document": "AIPWE-WBS-001 v1.0",
+  "predecessor_document": "AIPWE-WBS-P15-001 v1.0",
+  "status_semantics": "completion means deliverable exists and is reproducibly executable at fixture/bounded-subset scope; NOT public internet access, HTTPS/TLS support, JavaScript execution, full HTML5/CSS3 conformance, Chromium/WebKit/Gecko or Chrome compatibility, dynamic binary plugin ABI loading, OS sandbox, security acceptance, durable audit evidence, ADR/DEC signature, or release-gate pass",
+  "mapping_note": "P16 audits and refactors the existing 5-package pure-std workspace into an in-process static port/plugin registry architecture with per-session parallel headless scheduling and keep-alive local HTTP framing, plus library tree unification and MCP layer cycle removal. It does not add crates, dynamic library ABI loading, or distributed microservices, and keeps EgressPolicy::LoopbackOnly (公网默认关闭), pre-socket https_tls_unsupported_pure_std refusal, no JavaScript, no WebSocket/SSE push, and in-memory-only sessions (NOT durable audit evidence).",
+  "not_in_scope": [
+    "public internet egress (EgressPolicy::LoopbackOnly; only 127.0.0.1/localhost/::1 HTTP, local file:// and internal about: pages by default)",
+    "HTTPS/TLS (pure std has no TLS; https:// is refused pre-socket with https_tls_unsupported_pure_std and never downgraded to plaintext)",
+    "JavaScript execution, WebSocket or SSE push, writable DOM input value synthesis (browser_evaluate/browser_fill/browser_type stay rejected)",
+    "Chromium/WebKit/Gecko or Chrome browser compatibility, CDP/DevTools domain compatibility, full W3C WebDriver / WebDriver BiDi conformance",
+    "dynamic third-party binary plugin loading (.dll/.so ABI) or cross-machine microservice app cluster",
+    "real OS sandbox (namespace/cgroup/seccomp/job-object isolation) or security acceptance / penetration-test sign-off",
+    "durable audit evidence: cookies, sessions, tabs, snapshots and events live in process memory only and are lost on restart (NOT durable audit evidence)",
+    "marking the 56 group/adversarial planned tests as executed or passing, or creating verified_execution.json",
+    "modifying LICENSE (MIT text) or Cargo.toml (MIT OR Apache-2.0) mismatch pending owner decision",
+    "signing any ADR/DEC (all remain DRAFT_PENDING_SIGNATURE with blank signature lines)",
+    "adding SEC v1.12 or modifying SEC v1.0..v1.11, changing the 27 offline validator registration lines in run_all.sh / run_all.ps1, or changing the 98-item official red-green mutation plan",
+    "decomposing gate-pinned GUI giant functions (render_toon_chrome in toon_chrome.rs, browser_window.rs dispatch/handle_accel) where official fixed snippets pin exact bodies"
+  ],
+  "gates": [
+    {
+      "id": "G-P16-1",
+      "name": "按会话并发隔离与操作/组件插件注册表契约在受限夹具级可复现（非浏览器兼容或沙箱验收）",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P16-2",
+      "name": "本地 HTTP/1.1 keep-alive 精确零丢失分帧与 MCP 显式复用回环链路通过（非公网 HTTP/TLS 服务验收）",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P16-3",
+      "name": "library 模块树统一、去 #[path] 重复编译与 MCP 解环后全量测试及 27 离线校验器可复现通过",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P16-4",
+      "name": "P16 出关评审（Chromium 兼容、JS、公网开放、HTTPS/TLS、OS 沙箱、安全验收均不在本轮）",
+      "achieved": false,
+      "evidence_file": null
+    }
+  ],
+  "work_packages": [
+    {
+      "id": "P16-01",
+      "name": "内核 Send 化、按会话并发的 HeadlessPool、池模块拆分与操作插件注册表、核心 plugin 注册表",
+      "track": "SESSION_PARALLEL_PLUGIN_CORE",
+      "parent_wps": [
+        "WP-4.01",
+        "WP-8.01"
+      ],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": [
+        "DEC-03",
+        "DD-018"
+      ],
+      "owner_role": "kernel-dev",
+      "exit_evidence": [
+        "crates/aiweb-core/src/plugin.rs",
+        "crates/aiweb-core/src/http_client.rs",
+        "apps/aiweb-console/tests/p16_parallel_pool_tests.rs",
+        "evidence/execution_2026-12-31_p16_parallel_core.md"
+      ]
+    },
+    {
+      "id": "P16-02",
+      "name": "本地 HTTP/1.1 长连接与零丢失精确分帧、MCP HTTP 显式 keep-alive",
+      "track": "HTTP_KEEPALIVE_TRANSPORT",
+      "parent_wps": [
+        "WP-4.01",
+        "WP-8.01"
+      ],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": [
+        "DEC-03",
+        "DD-018"
+      ],
+      "owner_role": "transport-dev",
+      "exit_evidence": [
+        "apps/aiweb-console/src/headless_http.rs",
+        "apps/aiweb-console/src/bin/aiweb-browserd.rs",
+        "apps/aiweb-console/tests/p16_http_keepalive_tests.rs",
+        "evidence/execution_2026-12-31_p16_http_keepalive.md"
+      ]
+    },
+    {
+      "id": "P16-03",
+      "name": "控制台 library 模块树统一与集成测试去除 #[path] 源码重复编译",
+      "track": "LIBRARY_SURFACE_UNIFY",
+      "parent_wps": [
+        "WP-1.01",
+        "WP-4.05"
+      ],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": [
+        "DEC-12"
+      ],
+      "owner_role": "api-dev",
+      "exit_evidence": [
+        "apps/aiweb-console/src/lib.rs",
+        "evidence/execution_2026-12-31_p16_lib_unify.md"
+      ]
+    },
+    {
+      "id": "P16-04",
+      "name": "MCP 协议层与工具目录层解环、模块协作边界规整",
+      "track": "MCP_LAYER_CYCLE_REMOVAL",
+      "parent_wps": [
+        "WP-4.05",
+        "WP-8.01"
+      ],
+      "scope": "fixture_only",
+      "status": "planned",
+      "blocking_decisions": [
+        "DEC-03",
+        "DD-018"
+      ],
+      "owner_role": "main-session",
+      "exit_evidence": [
+        "apps/aiweb-console/src/mcp_catalog.rs",
+        "cargo test -p aiweb-console --test p15_mcp_tests"
+      ]
+    },
+    {
+      "id": "P16-05",
+      "name": "架构审计报告、可复现基准测量与 Phase 16 WBS/索引/文档契约测试",
+      "track": "ARCHITECTURE_AUDIT_DOCS",
+      "parent_wps": [
+        "WP-1.01",
+        "WP-7.01"
+      ],
+      "scope": "planning_only",
+      "status": "in_progress",
+      "blocking_decisions": [
+        "DEC-12",
+        "DEC-03"
+      ],
+      "owner_role": "main-session",
+      "exit_evidence": [
+        "docs/assessment/p16-architecture-plugin-cluster-audit.md",
+        "apps/aiweb-console/examples/p16_bench.rs",
+        "tests/results/wbs_phase16_index.json",
+        "apps/aiweb-console/tests/p16_docs_contract_tests.rs"
+      ]
+    },
+    {
+      "id": "P16-06",
+      "name": "主会话合并验收、全量质量门、98 项官方红绿门禁全量实跑、P15-05 收尾与交付同步",
+      "track": "INTEGRATION_DELIVERY",
+      "parent_wps": [
+        "WP-1.01",
+        "WP-7.06"
+      ],
+      "scope": "planning_only",
+      "status": "planned",
+      "blocking_decisions": [
+        "DEC-12",
+        "DEC-03"
+      ],
+      "owner_role": "main-session",
+      "exit_evidence": [
+        "tests/scripts/release_gate.py",
+        "tests/results/red_green_matrix.json",
+        "evidence/execution_2026-12-31_p16_integration.md"
+      ]
+    }
+  ],
+  "notes": "P16 keeps the official red-green gate at 98 mutations unchanged, keeps 27 validators in run_all.sh/run_all.ps1 unchanged, adds no SEC v1.12, and modifies no SEC v1.0..v1.11 file. P15-05 is closed in the same integration window on final dev HEAD after P16 merges so one fresh 98/98 official gate run and clean full test run cover the combined final tree (P15 CI run 52885014722 on ca7f5c5 already passed before P16). G-P15-1..4 and G-P16-1..4 all remain achieved=false with evidence_file=null. MANIFEST.sha256 keeps its fixed 42 paths/order and is recalibrated by main session from git HEAD blob bytes."
+}

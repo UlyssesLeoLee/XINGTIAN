@@ -1,0 +1,19 @@
+{
+  "status": "DRAFT_PENDING_SIGNATURE",
+  "rustc": "1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "1.100.1 (3acc79c0c 2026-11-05)",
+  "crates": {
+    "boa_engine": "0.22.0 (default-features=false)",
+    "html5ever": "0.40.1",
+    "markup5ever_rcdom": "0.40.1+unofficial",
+    "stylo": "0.26.0 (metadata only, not compiled)"
+  },
+  "delivery_repo": {
+    "head": "054a4b9cbd5401f8b07a460dbe1a2c0dbaddb88d",
+    "Cargo.toml_sha256": "cfe3cb6d9f101670649b862bf9b647647148bd14bcee85b5448ed5dc32358ae5",
+    "Cargo.lock_sha256": "8b739b4029a0a417569f29f7bd1a95717c3742b405abb5dd822d3d84b2e527b5",
+    "SBOM_path": "F:/XINGTIAN/docs/supply_chain/SBOM.json",
+    "SBOM_sha256_after": "c54e950aac8a4c0108b13c266e5f2d27fff894d2d2cdcfdad485e01de9dbb3bc",
+    "git_diff_protected_files_rc": 0
+  }
+}

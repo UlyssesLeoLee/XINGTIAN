@@ -1,0 +1,31 @@
+# CODEOWNERS for release, governance, supply-chain and ADR decision paths.
+#
+# Effective ONLY when GitHub branch protection enables "Require review from Code Owners"
+# (and the owner below has write access / appropriate repository role). Committing this
+# file alone does not configure branch protection; a human repository administrator must
+# enable the branch-protection rule and configure p0-release Environment required reviewers.
+#
+# Interim owner handle per D-5 authorization. Recommend replacing or supplementing
+# @UlyssesLeoLee with dedicated security-review and architecture-review team handles
+# (for example @<org>/security-review and @<org>/architecture-review) once team handles
+# are confirmed by the repository administrator.
+
+# ADR / assessment / supply-chain decision and evidence directories
+docs/adr/** @UlyssesLeoLee
+docs/assessment/** @UlyssesLeoLee
+docs/supply_chain/** @UlyssesLeoLee
+
+# License and dependency manifests (mechanical sync only after owner signature)
+LICENSE @UlyssesLeoLee
+/Cargo.toml @UlyssesLeoLee
+Cargo.lock @UlyssesLeoLee
+SBOM.json @UlyssesLeoLee
+/docs/supply_chain/SBOM.json @UlyssesLeoLee
+
+# Release and evidence gate scripts
+/tests/scripts/release_gate.py @UlyssesLeoLee
+/tests/scripts/validate_traceability.py @UlyssesLeoLee
+/tests/scripts/validate_supply_chain.py @UlyssesLeoLee
+/tests/scripts/run_red_green_gate.py @UlyssesLeoLee
+/tests/scripts/run_all.sh @UlyssesLeoLee
+/tests/scripts/run_all.ps1 @UlyssesLeoLee

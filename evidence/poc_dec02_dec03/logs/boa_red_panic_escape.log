@@ -1,0 +1,5 @@
+BOA_NEGATIVE_CONTROL_START mode=panic_escape
+
+thread 'main' (46936) panicked at src\main.rs:126:5:
+injected host panic from Rust adapter
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

@@ -1,0 +1,4 @@
+boa_red_microtask_order rc=101
+boa_red_host_leak rc=101
+boa_red_panic_escape rc=101
+boa_red_license_trace rc=101

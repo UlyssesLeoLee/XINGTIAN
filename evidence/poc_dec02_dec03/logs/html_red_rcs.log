@@ -1,0 +1,4 @@
+html_red_recovery rc=101
+html_red_geometry rc=101
+html_red_license rc=101
+html_red_trait_compile rustc_rc=1

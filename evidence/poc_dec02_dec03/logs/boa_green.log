@@ -1,0 +1,73 @@
+BOA_VERSION=0.22.0 DEFAULT_FEATURES=false
+START_RSS_MIB=5.68 START_PEAK_RSS_MIB=5.68
+AVAILABLE_PARALLELISM=Ok(24)
+R1_LOOP limit=10000 err='RuntimeLimitError: reached the maximum number of iteration loops on this execution
+    at <main> (unknown at :?:?)' engine_err=true elapsed_ms=4.717 after_eval='42' try_catch_ms=4.462 try_catch_result=ERR(RuntimeLimitError: reached the maximum number of iteration loops on this execution
+    at <main> (unknown at :1:1)) __lc=0 after_tc_health='42' for_ms=0.881 default_limit_child_timeout_killed=true child_elapsed_ms=2043.3 child_rc=Some(1)
+R2_CONTEXT cross_child_rc=Some(0) b_default_isolated=true raw_handle_bridge_closure_leak=true raw_handle_object_shared=true raw_handle_arraybuffer_shared=true child_stderr_present=false
+R2_CHILD_STDOUT
+B_DEFAULT_GLOBAL_ISOLATION=undefined|undefined
+FOREIGN_CLOSURE_RETURN_IN_B=A_SECRET
+FOREIGN_OBJ_PUSH_IN_B=3 ARRAYBUFFER_B_LEN=8 ARRAYBUFFER_A_BYTE0_AFTER_B_WRITE=65
+FOREIGN_OBJ_INSTANCEOF_B_OBJECT=false
+R3_BUDGET cpu_loop_err='RuntimeLimitError: reached the maximum number of iteration loops on this execution
+    at <main> (unknown at :?:?)' cpu_ms=89.586 after_cpu='2' recursion_err='RuntimeLimitError: reached the maximum number of recursive calls on this execution
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)
+    at f (unknown at :1:32)' recursion_ms=1.358 after_rec='42' big_string_repeat_ms=954.505 big_string_len=Some(16777216.0) big_string_err='' host_sleep_loop_err=false host_sleep_6x200ms_loop_ms=1202.735 host_hang_child_timeout_killed=true host_hang_child_elapsed_ms=1286.9
+
+thread 'main' (55384) panicked at src\main.rs:126:5:
+injected host panic from Rust adapter
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+R4_HOST ok='node:1' catchable_err='Error|DOM ref not found: #missing' uncaught_native_err=true after_host_err='101' host_loop_interrupted=true host_loop_ms=201.806 host_loop_calls=50001 after_host_loop='5' rust_panic_caught=true ctx_a_after_panic='42' fresh_b_after_panic='64' pass=true
+GENERIC_JOB_TRAP_ORDER=s|p1|p2|g1 (demonstrates GenericJob drained after promise_jobs queue)
+MICROTASK fixture1_before_run_jobs='before_jobs=sync1|sync2 run_jobs_err=false' fixture1_after='sync1|sync2|then1|micro1|then2|then1a|micro1a' expected='sync1|sync2|then1|micro1|then2|then1a|micro1a' match=true fixture2='sync|catch:e1|q1|after:chain' match2=true
+BENCH context_build_us_p50=1248.60 p95=1898.60 min=1116.20 max=2219.70 build_plus_eval_us_p50=6563.50 p95=9700.00 json_roundtrip_MiB_per_s=1.017 payload_bytes=37791 warm_ok=true RSS_now=19.00MB peak=415.83MB
+BOA_GREEN_SUITE_CORE_PASS=true (note: cross-context raw-handle bridge leakage and native host hang are documented boundary defects, not counted as pass)

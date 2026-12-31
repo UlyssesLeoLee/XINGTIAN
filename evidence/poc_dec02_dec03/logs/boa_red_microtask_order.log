@@ -1,0 +1,7 @@
+BOA_NEGATIVE_CONTROL_START mode=microtask_order
+
+thread 'main' (66868) panicked at src\main.rs:295:13:
+assertion `left == right` failed: injected wrong microtask oracle must fail
+  left: "sync1|sync2|then1|micro1|then2|then1a|micro1a"
+ right: "sync1|then1|micro1|then2|sync2"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

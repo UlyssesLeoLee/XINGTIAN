@@ -1,0 +1,5 @@
+NEGATIVE_CONTROL_START mode=recovery
+
+thread 'main' (45112) panicked at src\main.rs:190:17:
+injected assertion deliberately fails: html5ever foster-parents while self parser nests div inside table
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

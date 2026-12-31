@@ -1,0 +1,8 @@
+    Blocking waiting for file lock on package cache
+   Compiling dec02-boa-poc v0.1.0 (F:\XINGTIAN_poc\dec02-boa)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 22.79s
+     Running `F:/XINGTIAN_poc/targets/boa\debug\examples\probe_default_globals.exe`
+default_global_typeof_queueMicrotask=undefined
+default_global_typeof_setTimeout=undefined
+default_global_typeof_document=undefined
+default_global_typeof_window=undefined

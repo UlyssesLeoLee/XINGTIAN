@@ -1,0 +1,6 @@
+c54e950aac8a4c0108b13c266e5f2d27fff894d2d2cdcfdad485e01de9dbb3bc */f/XINGTIAN/docs/supply_chain/SBOM.json
+git_diff_protected_files_rc=0
+-rwxr-xr-x 2 leo19 197609 15685632 Dec 30 23:34 /f/XINGTIAN_poc/targets/boa/debug/dec02-boa-poc.exe
+-rwxr-xr-x 2 leo19 197609  1798144 Dec 30 23:27 /f/XINGTIAN_poc/targets/html/debug/dec03-html-poc.exe
+677M	/f/XINGTIAN_poc/targets/boa
+89M	/f/XINGTIAN_poc/targets/html

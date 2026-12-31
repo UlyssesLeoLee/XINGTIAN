@@ -1,0 +1,27 @@
+name: Linux Sandbox Environment Spike (manual only)
+
+# Manual-only spike per D-5. Intentionally NO push / pull_request triggers:
+# never run untrusted-PR code in sandbox spike contexts and never disturb dev push CI.
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox-spike:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe kernel user namespace, cgroup v2 and seccomp capabilities
+        run: |
+          mkdir -p sandbox-spike-results
+          bash tests/scripts/linux_sandbox_spike.sh sandbox-spike-results/sandbox_spike.json 2> sandbox-spike-results/sandbox_spike.log
+      - name: Archive sandbox spike JSON and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sandbox-spike-${{ github.run_id }}
+          path: sandbox-spike-results/
+          if-no-files-found: error

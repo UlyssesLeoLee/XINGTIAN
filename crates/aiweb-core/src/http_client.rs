@@ -63,6 +63,111 @@ pub enum EgressPolicy {
     AllowAll,
 }
 
+/// Read-only context passed to [`ExtraPolicyHook`] before each HTTP hop connects
+/// (including before checking out a pooled keep-alive socket).
+///
+/// `resolved_ips` is reserved for post-DNS contexts and is empty in pre-connect
+/// hook invocations (extra hooks run *before* DNS resolution and pool checkout).
+pub struct PolicyCheckContext<'a> {
+    /// Full parsed URL of the current hop.
+    pub url: &'a Url,
+    /// Lowercase scheme (`"http"` when extra hooks run).
+    pub scheme: &'a str,
+    /// Lowercase host (IPv6 without brackets).
+    pub host: &'a str,
+    /// Effective port (explicit port or scheme default, e.g. 80 for `http`).
+    pub port: u16,
+    /// URL path only (never includes `?query`).
+    pub path: &'a str,
+    /// Raw query string without leading `?`, if present.
+    pub query: Option<&'a str>,
+    /// Redirect hop index: `0` for the initial URL, `1` after the first redirect, etc.
+    pub redirect_hop: usize,
+    /// Resolved IPs when invoked post-DNS; empty slice in pre-connect invocations.
+    pub resolved_ips: &'a [std::net::IpAddr],
+}
+
+/// Tightening-only extra policy hook.
+///
+/// Returning `true` means "this hook does not object; continue" (it never waives
+/// built-in scheme/egress/TLS/redirect checks). Returning `false` refuses the hop
+/// with `fetch_policy_hook_blocked`.
+pub type ExtraPolicyHook = Arc<dyn Fn(&PolicyCheckContext<'_>) -> bool + Send + Sync>;
+
+/// Internal unified fetch policy chain for HTTP hops.
+///
+/// Execution order is strictly linear and non-short-circuitable by hooks:
+/// 1. Built-in `EgressPolicy` host check (`LoopbackOnly` -> `egress_blocked...`).
+/// 2. Every registered extra hook (`false` -> `fetch_policy_hook_blocked`).
+///
+/// Scheme/`https` refusal runs before this chain on every hop, and DNS loopback
+/// IP filtering runs after this chain before any fresh socket connect.
+struct FetchPolicyChain<'a> {
+    policy: EgressPolicy,
+    extra_hooks: &'a [ExtraPolicyHook],
+}
+
+impl FetchPolicyChain<'_> {
+    fn check_pre_connect(&self, url: &Url, redirect_hop: usize) -> Result<(), String> {
+        // Step 1 (always runs first, independent of hook return values): egress host policy.
+        self.check_egress_host(url)?;
+        // Step 2: run all extra tightening hooks in registration order; any refusal blocks.
+        for hook in self.extra_hooks {
+            let path = if url.path.is_empty() {
+                "/"
+            } else {
+                url.path.as_str()
+            };
+            let ctx = PolicyCheckContext {
+                url,
+                scheme: url.scheme.as_str(),
+                host: url.host.as_str(),
+                port: url.effective_port().unwrap_or(80),
+                path,
+                query: url.query.as_deref(),
+                redirect_hop,
+                resolved_ips: &[],
+            };
+            if !(hook)(&ctx) {
+                return Err(format!(
+                    "fetch_policy_hook_blocked: extra policy hook rejected '{path}' (redirect_hop={redirect_hop})"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn check_egress_host(&self, url: &Url) -> Result<(), String> {
+        if self.policy == EgressPolicy::LoopbackOnly {
+            let h = url.host.to_ascii_lowercase();
+            if !matches!(h.as_str(), "127.0.0.1" | "localhost" | "::1") {
+                return Err(format!(
+                    "egress_blocked_public_internet_disabled: '{}'",
+                    url.host
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn filter_loopback_addrs(
+        &self,
+        addrs: Vec<std::net::SocketAddr>,
+        addr_string: &str,
+    ) -> Result<Vec<std::net::SocketAddr>, String> {
+        let filtered: Vec<_> = addrs
+            .into_iter()
+            .filter(|addr: &std::net::SocketAddr| {
+                self.policy == EgressPolicy::AllowAll || addr.ip().is_loopback()
+            })
+            .collect();
+        if filtered.is_empty() {
+            return Err(format!("no_socket_addresses_for_host: {addr_string}"));
+        }
+        Ok(filtered)
+    }
+}
+
 /// Per-origin idle TCP connection pool shared via `Arc` within a session transport context.
 pub struct ConnectionPool {
     idle: Mutex<HashMap<String, Vec<PooledConnection>>>,
@@ -185,6 +290,7 @@ pub struct HttpFetcher {
     pub pool_idle_timeout_ms: u64,
     cookies: SharedCookieJar,
     pool: Arc<ConnectionPool>,
+    extra_hooks: Vec<ExtraPolicyHook>,
 }
 
 impl Clone for HttpFetcher {
@@ -199,6 +305,7 @@ impl Clone for HttpFetcher {
             pool_idle_timeout_ms: self.pool_idle_timeout_ms,
             cookies: Arc::clone(&self.cookies),
             pool: Arc::clone(&self.pool),
+            extra_hooks: self.extra_hooks.clone(),
         }
     }
 }
@@ -215,6 +322,7 @@ impl Default for HttpFetcher {
             pool_idle_timeout_ms: DEFAULT_POOL_IDLE_TIMEOUT_MS,
             cookies: Arc::new(Mutex::new(CookieJar::new())),
             pool: Arc::new(ConnectionPool::new()),
+            extra_hooks: Vec::new(),
         }
     }
 }
@@ -256,17 +364,34 @@ impl HttpFetcher {
         self.pool.total_idle()
     }
 
-    fn check_policy(&self, url: &Url) -> Result<(), String> {
-        if self.policy == EgressPolicy::LoopbackOnly {
-            let h = url.host.to_ascii_lowercase();
-            if !matches!(h.as_str(), "127.0.0.1" | "localhost" | "::1") {
-                return Err(format!(
-                    "egress_blocked_public_internet_disabled: '{}'",
-                    url.host
-                ));
-            }
+    /// Append a tightening-only policy hook (builder style, consuming `self`).
+    ///
+    /// Hooks run on every HTTP hop (initial request and every redirect target)
+    /// before connection-pool checkout and before any socket connect/write.
+    /// They can only further restrict requests: built-in scheme/`https` refusal,
+    /// `LoopbackOnly` egress policy, and post-DNS loopback IP filtering always run
+    /// independently and cannot be bypassed by a hook returning `true`.
+    pub fn with_extra_policy_hook<F>(mut self, hook: F) -> Self
+    where
+        F: Fn(&PolicyCheckContext<'_>) -> bool + Send + Sync + 'static,
+    {
+        self.add_policy_hook(hook);
+        self
+    }
+
+    /// Append a tightening-only policy hook in place (`&mut self` variant).
+    pub fn add_policy_hook<F>(&mut self, hook: F)
+    where
+        F: Fn(&PolicyCheckContext<'_>) -> bool + Send + Sync + 'static,
+    {
+        self.extra_hooks.push(Arc::new(hook));
+    }
+
+    fn policy_chain(&self) -> FetchPolicyChain<'_> {
+        FetchPolicyChain {
+            policy: self.policy,
+            extra_hooks: &self.extra_hooks,
         }
-        Ok(())
     }
 
     fn store_cookies(&self, url: &Url, headers: &[(String, String)]) {
@@ -392,17 +517,13 @@ impl HttpFetcher {
         } else {
             format!("{}:{port}", url.host)
         };
-        let policy = self.policy;
-        let addrs: Vec<_> = addr_string
+        let resolved: Vec<_> = addr_string
             .to_socket_addrs()
             .map_err(|e| format!("dns_resolution_failed ({addr_string}): {e}"))?
-            .filter(|addr: &std::net::SocketAddr| {
-                policy == EgressPolicy::AllowAll || addr.ip().is_loopback()
-            })
             .collect();
-        if addrs.is_empty() {
-            return Err(format!("no_socket_addresses_for_host: {addr_string}"));
-        }
+        let addrs = self
+            .policy_chain()
+            .filter_loopback_addrs(resolved, &addr_string)?;
         let mut last_err = String::new();
         let mut connected: Option<TcpStream> = None;
         for addr in &addrs {
@@ -450,11 +571,18 @@ impl HttpFetcher {
         req
     }
 
-    fn fetch_http_once(&self, url: &Url, deadline: Instant) -> Result<FetchResponse, String> {
+    fn fetch_http_once(
+        &self,
+        url: &Url,
+        redirect_hop: usize,
+        deadline: Instant,
+    ) -> Result<FetchResponse, String> {
         if request_target_has_unsafe_chars(url) {
             return Err("http_request_unsafe_characters".to_string());
         }
-        self.check_policy(url)?;
+        // Policy chain runs on EVERY URL/hop strictly before pool checkout: a pooled
+        // TCP socket is reused only as transport, never as prior path authorization.
+        self.policy_chain().check_pre_connect(url, redirect_hop)?;
         let port = url.effective_port().unwrap_or(80);
         let origin_key = format!("{}:{}:{port}", url.scheme, url.host.to_ascii_lowercase());
         let idle_timeout = Duration::from_millis(self.pool_idle_timeout_ms.max(1));
@@ -982,13 +1110,11 @@ impl PageFetcher for HttpFetcher {
                 "https" => return Err("https_tls_unsupported_pure_std".to_string()),
                 "about" => return Err("about_scheme_is_handled_by_browser_session".to_string()),
                 "file" => return self.fetch_file(&current),
-                "http" => {
-                    self.check_policy(&current)?;
-                }
+                "http" => {}
                 other => return Err(format!("unsupported_fetch_scheme: '{other}'")),
             }
 
-            let resp = self.fetch_http_once(&current, deadline)?;
+            let resp = self.fetch_http_once(&current, hops, deadline)?;
             self.store_cookies(&current, &resp.headers);
 
             if matches!(resp.status, 301 | 302 | 303 | 307 | 308) {

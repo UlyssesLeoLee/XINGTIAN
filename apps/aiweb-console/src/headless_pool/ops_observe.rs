@@ -14,6 +14,7 @@ use crate::headless_json::{field, JsonValue};
 use crate::headless_png::{
     base64_encode, draw_rect_outline, encode_bgra_png, fill_rect, sha256_hex_bytes,
 };
+use aiweb_core::browser::BrowserSession;
 use aiweb_core::html::collapse_whitespace;
 use aiweb_core::layout::{paint_to_bgra, LayoutResult, Rect};
 
@@ -80,9 +81,22 @@ impl HeadlessPool {
         })
     }
 
+    /// Pool `screenshot` op. Optional `element_ref` (string `e<gen>-<node>`,
+    /// snapshot `@ref` or CSS selector) crops the rendered image to the visible
+    /// intersection of the element's document rect with the screenshot source
+    /// region. Zero-area or empty-intersection targets return `invalid_argument`.
     pub(crate) fn op_screenshot(&self, args: &JsonValue) -> Result<JsonValue, PoolError> {
         let highlight_refs = opt_bool(args, "highlight_refs")?.unwrap_or(false);
         let full_page = opt_bool(args, "full_page")?.unwrap_or(false);
+        let element_ref = match opt_str(args, "element_ref")? {
+            None => None,
+            Some(raw) if raw.trim().is_empty() => {
+                return Err(PoolError::invalid_argument(
+                    "screenshot 'element_ref' must not be empty when provided",
+                ))
+            }
+            Some(raw) => Some(raw.trim().to_string()),
+        };
         let max_width = opt_u64(args, "max_width")?
             .unwrap_or(1600)
             .clamp(64, SCREENSHOT_MAX_WIDTH_LIMIT as u64) as usize;
@@ -171,14 +185,27 @@ impl HeadlessPool {
                         }
                     }
                 }
-                (
-                    pixels,
-                    final_w,
-                    final_h,
-                    effective_scroll,
-                    ref_count,
-                    tab.tab_id,
-                )
+                let (bgra, out_w, out_h) = match element_ref.as_deref() {
+                    None => (pixels, final_w, final_h),
+                    Some(eref) => {
+                        let node_id = resolve_screenshot_target_node(&tab.session, eref)?;
+                        let rect = find_node_rect(tab, node_id).ok_or_else(|| {
+                            PoolError::invalid_argument(
+                                "element screenshot target has no layout rectangle",
+                            )
+                        })?;
+                        let (cx, cy, cw, ch) = element_crop_region(
+                            rect,
+                            effective_scroll,
+                            draw_w,
+                            draw_h,
+                            final_w,
+                            final_h,
+                        )?;
+                        (crop_bgra_rows(&pixels, final_w, cx, cy, cw, ch), cw, ch)
+                    }
+                };
+                (bgra, out_w, out_h, effective_scroll, ref_count, tab.tab_id)
             };
 
             let png = encode_bgra_png(&bgra, out_w, out_h).map_err(PoolError::invalid_argument)?;
@@ -656,6 +683,125 @@ fn collect_events_page(
         ]),
         has_events,
     )
+}
+
+/// Resolve `element_ref` to a current-generation element node id: `@ref` from
+/// the latest snapshot, `e<generation>-<node_id>` or a CSS selector. Stale refs
+/// keep `stale_element_reference` / `stale_snapshot`; missing targets are 404
+/// `no_such_element`; malformed refs/selectors are `invalid_argument` (or
+/// `invalid_selector` for bad selector syntax).
+fn resolve_screenshot_target_node(session: &BrowserSession, raw: &str) -> Result<usize, PoolError> {
+    if raw.starts_with('@') {
+        return session
+            .resolve_ref(raw)
+            .map(|e| e.node_id)
+            .map_err(PoolError::from_engine_message);
+    }
+    let looks_like_element_ref = raw
+        .strip_prefix('e')
+        .and_then(|rest| rest.chars().next())
+        .is_some_and(|c| c.is_ascii_digit());
+    if looks_like_element_ref {
+        let (gen, node_id) = parse_element_ref(raw)?;
+        if gen != session.generation() {
+            return Err(PoolError::new(
+                "stale_element_reference",
+                format!(
+                    "element_ref generation {gen} does not match current generation {}",
+                    session.generation()
+                ),
+            )
+            .with_http_status(409)
+            .with_hint("Re-run find_elements to obtain a current-generation element_ref."));
+        }
+        if session.doc().tag_name(node_id).is_none() {
+            return Err(PoolError::new(
+                "no_such_element",
+                format!("node_id {node_id} not found as element in current document"),
+            )
+            .with_http_status(404));
+        }
+        return Ok(node_id);
+    }
+    let ids = selector_query(session.doc(), raw, 1)
+        .map_err(|e| PoolError::new("invalid_selector", e).with_http_status(400))?;
+    ids.into_iter().next().ok_or_else(|| {
+        PoolError::new(
+            "no_such_element",
+            format!("no element matches selector '{raw}'"),
+        )
+        .with_http_status(404)
+    })
+}
+
+/// Compute the visible-intersection crop box `(x, y, w, h)` in rendered image
+/// pixel coordinates. Document rect `R` is intersected with the screenshot source
+/// region `V = [0, draw_w] x [view_top, view_top + draw_h]` (`view_top` is
+/// `scroll_y` for viewport screenshots and `0` for full-page screenshots):
+/// - `iy0 = max(R.y, view_top)`, `iy1 = min(R.y + R.h, view_top + draw_h)`.
+/// - Buffer-local offset subtracts `view_top` (`effective_scroll`): the rendered
+///   row `0` already corresponds to document row `view_top` (`paint_to_bgra` was
+///   called with `effective_scroll + sy0`).
+///
+/// Returns `invalid_argument` for zero/invalid area or empty intersection.
+fn element_crop_region(
+    rect: Rect,
+    view_top: f32,
+    draw_w: usize,
+    draw_h: usize,
+    rendered_w: usize,
+    rendered_h: usize,
+) -> Result<(usize, usize, usize, usize), PoolError> {
+    if !rect.x.is_finite()
+        || !rect.y.is_finite()
+        || !rect.w.is_finite()
+        || !rect.h.is_finite()
+        || rect.w <= 0.0
+        || rect.h <= 0.0
+    {
+        return Err(PoolError::invalid_argument(
+            "element screenshot target has zero or non-finite area",
+        ));
+    }
+    let ix0 = rect.x.max(0.0);
+    let iy0 = rect.y.max(view_top);
+    let ix1 = (rect.x + rect.w).min(draw_w as f32);
+    let iy1 = (rect.y + rect.h).min(view_top + draw_h as f32);
+    if ix1 <= ix0 || iy1 <= iy0 {
+        return Err(PoolError::invalid_argument(
+            "element screenshot target is outside the visible screenshot area",
+        ));
+    }
+    let scale_x = rendered_w as f32 / draw_w as f32;
+    let scale_y = rendered_h as f32 / draw_h as f32;
+    let local_x = ix0 * scale_x;
+    let local_y = (iy0 - view_top) * scale_y;
+    let bw = (((ix1 - ix0) * scale_x).round().max(1.0) as usize).min(rendered_w);
+    let bh = (((iy1 - iy0) * scale_y).round().max(1.0) as usize).min(rendered_h);
+    if bw == 0 || bh == 0 {
+        return Err(PoolError::invalid_argument(
+            "element screenshot visible intersection has zero pixel area",
+        ));
+    }
+    let bx0 = (local_x.floor().max(0.0) as usize).min(rendered_w - bw);
+    let by0 = (local_y.floor().max(0.0) as usize).min(rendered_h - bh);
+    Ok((bx0, by0, bw, bh))
+}
+
+fn crop_bgra_rows(
+    pixels: &[u8],
+    src_w: usize,
+    x0: usize,
+    y0: usize,
+    crop_w: usize,
+    crop_h: usize,
+) -> Vec<u8> {
+    let mut out = Vec::with_capacity(crop_w * crop_h * 4);
+    for y in y0..(y0 + crop_h) {
+        let start = (y * src_w + x0) * 4;
+        out.extend_from_slice(&pixels[start..start + crop_w * 4]);
+    }
+    out
 }
 
 /// Rasterize directly into bounded horizontal source strips and nearest-neighbor

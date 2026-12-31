@@ -26,6 +26,7 @@ pub mod headless_http;
 pub mod headless_json;
 pub mod headless_png;
 pub mod headless_pool;
+pub mod mcp_catalog;
 pub mod mcp_protocol;
 pub mod mcp_tools;
 pub mod webdriver_compat;

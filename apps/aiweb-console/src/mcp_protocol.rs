@@ -10,7 +10,7 @@
 use crate::headless_http::{HttpRequest, HttpResponse};
 use crate::headless_json::{field, parse_json, JsonValue};
 use crate::headless_pool::PoolError;
-use crate::mcp_tools::{
+use crate::mcp_catalog::{
     get_prompt, resource_definitions, resource_template_definitions, server_instructions,
     tool_definitions, DEFAULT_PROTOCOL_VERSION, LATEST_PROTOCOL_VERSION, SERVER_NAME,
     SERVER_VERSION, SUPPORTED_PROTOCOL_VERSIONS,
@@ -38,7 +38,7 @@ pub trait McpExecutor: Send + Sync {
     fn execute_tool(&self, name: &str, arguments: &JsonValue) -> JsonValue;
 
     fn read_resource(&self, uri: &str) -> Result<JsonValue, PoolError> {
-        crate::mcp_tools::read_resource_static_fallback(uri)
+        crate::mcp_catalog::read_resource_static_fallback(uri)
     }
 
     fn get_prompt(&self, name: &str, arguments: &JsonValue) -> Result<JsonValue, PoolError> {
@@ -67,7 +67,7 @@ impl Default for McpSessionContext {
     fn default() -> Self {
         Self {
             initialized: false,
-            protocol_version: crate::mcp_tools::DEFAULT_PROTOCOL_VERSION.to_string(),
+            protocol_version: crate::mcp_catalog::DEFAULT_PROTOCOL_VERSION.to_string(),
             session_id: None,
         }
     }
@@ -333,7 +333,7 @@ pub fn handle_json_rpc_message(
             &response_id,
             list_meta(vec![field(
                 "prompts",
-                JsonValue::arr(crate::mcp_tools::prompt_definitions()),
+                JsonValue::arr(crate::mcp_catalog::prompt_definitions()),
             )]),
         )),
         "prompts/get" => {

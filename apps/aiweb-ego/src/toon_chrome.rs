@@ -8,36 +8,12 @@
 //! 诚实边界：卡通外观与 Chrome 风格基础交互不表示 Chromium 兼容或功能对等；
 //! 网络仍受 `LoopbackOnly` 约束，无 JS、无 TLS/HTTPS，不做安全验收声明。
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct RectI {
-    pub x: i32,
-    pub y: i32,
-    pub w: i32,
-    pub h: i32,
-}
+pub use crate::chrome_layout_rules::RectI;
 
-impl RectI {
-    pub const fn new(x: i32, y: i32, w: i32, h: i32) -> Self {
-        Self { x, y, w, h }
-    }
-
-    pub fn contains(&self, px: i32, py: i32) -> bool {
-        self.w > 0
-            && self.h > 0
-            && px >= self.x
-            && px < self.right()
-            && py >= self.y
-            && py < self.bottom()
-    }
-
-    pub fn right(&self) -> i32 {
-        self.x.saturating_add(self.w)
-    }
-
-    pub fn bottom(&self) -> i32 {
-        self.y.saturating_add(self.h)
-    }
-}
+use crate::chrome_layout_rules::{
+    build_full_layout, find_highlight_rect, first_enabled_hit, inside_window, intersect,
+    push_hot_region as add_hot, tab_slot_end_x, tab_slot_start_x, tab_strip_zones, Layout,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TextDraw {
@@ -303,18 +279,6 @@ const MAX_DIM: usize = 8192;
 fn shade(c: Rgb, num: u32, den: u32) -> Rgb {
     let f = |v: u8| -> u8 { ((u32::from(v) * num) / den).min(255) as u8 };
     (f(c.0), f(c.1), f(c.2))
-}
-
-fn intersect(a: RectI, b: RectI) -> RectI {
-    let x0 = a.x.max(b.x).min(b.right());
-    let y0 = a.y.max(b.y).min(b.bottom());
-    let x1 = a.right().min(b.right()).max(x0);
-    let y1 = a.bottom().min(b.bottom()).max(y0);
-    RectI::new(x0, y0, (x1 - x0).max(0), (y1 - y0).max(0))
-}
-
-fn inside_window(r: RectI, win: RectI) -> RectI {
-    intersect(r, win)
 }
 
 fn char_w(c: char, size: i32) -> f32 {
@@ -758,17 +722,6 @@ fn draw_icon(c: &mut Canvas, r: RectI, kind: IconKind) {
     }
 }
 
-fn add_hot(v: &mut Vec<HotRegion>, r: RectI, action: ChromeAction, enabled: bool, win: RectI) {
-    let r = inside_window(r, win);
-    if r.w > 0 && r.h > 0 {
-        v.push(HotRegion {
-            rect: r,
-            action,
-            enabled,
-        });
-    }
-}
-
 fn scheme_chip_style(view: &ChromeViewState) -> (&'static str, Rgb) {
     if view
         .url_text
@@ -797,256 +750,6 @@ fn suggestion_kind(kind: &str) -> (&'static str, Rgb) {
         "search" => ("SRCH", PINK),
         _ => ("URL", CYAN),
     }
-}
-
-struct Layout {
-    win: RectI,
-    caption: RectI,
-    cap_min: RectI,
-    cap_max: RectI,
-    cap_close: RectI,
-    tab_strip: RectI,
-    toolbar: RectI,
-    toolbar_bottom: i32,
-    nav: [RectI; 4],
-    omnibox: RectI,
-    omnibox_inner: RectI,
-    scheme_chip: RectI,
-    star_btn: RectI,
-    zoom_btn: RectI,
-    go_btn: RectI,
-    find_toggle_btn: Option<RectI>,
-    menu_btn: RectI,
-    drawer_btn: RectI,
-    bookmarks: Option<RectI>,
-    find_bar: Option<RectI>,
-    stack_bottom: i32,
-    banner_strip: RectI,
-    status_bar: RectI,
-    bottom_top: i32,
-    drawer: Option<RectI>,
-    vp_frame: RectI,
-    vp: RectI,
-}
-
-fn build_layout(width: i32, height: i32) -> Layout {
-    let win = RectI::new(0, 0, width, height);
-    // 正常窗口使用标准高度；极小窗口按比例压缩，避免越界。
-    let scale = (height as f32 / 460.0).clamp(0.0, 1.0);
-    let vh = |base: i32| -> i32 { ((base as f32 * scale).round() as i32).max(0) };
-    let cap_h = vh(34);
-    let tab_h = vh(38);
-    let tool_h = vh(46);
-    let banner_h = vh(20);
-    let status_h = vh(30);
-
-    let caption = RectI::new(0, 0, width, cap_h);
-    let tab_strip = RectI::new(0, cap_h, width, tab_h);
-    let toolbar = RectI::new(0, cap_h + tab_h, width, tool_h);
-    let toolbar_bottom = toolbar.bottom();
-
-    // 标题栏右侧三枚按钮。
-    let cb_w = if width >= 200 {
-        30
-    } else {
-        ((width - 8).max(0) / 4).max(0)
-    };
-    let cb_h = (cap_h - 8).clamp(0, 26);
-    let cb_gap = if width >= 200 { 5 } else { 1 };
-    let cb_right = (width - width.min(6)).max(0);
-    let close_x = (cb_right - cb_w).max(0);
-    let max_x = (close_x - cb_gap - cb_w).max(0);
-    let min_x = (max_x - cb_gap - cb_w).max(0);
-    let cap_y = ((cap_h - cb_h) / 2).max(0);
-    let cap_close = inside_window(RectI::new(close_x, cap_y, cb_w, cb_h), win);
-    let cap_max = inside_window(RectI::new(max_x, cap_y, cb_w, cb_h), win);
-    let cap_min = inside_window(RectI::new(min_x, cap_y, cb_w, cb_h), win);
-
-    // 工具栏横向排布：左 4 图标按钮，右 Go / Find / Menu / Drawer，中间 Omnibox。
-    let narrow = width < 560;
-    let nb: i32 = if narrow { 22 } else { 32 };
-    let ng: i32 = if narrow { 2 } else { 5 };
-    let nx0: i32 = if narrow { 3 } else { 8 };
-    let mut nav = [RectI::new(0, 0, 0, 0); 4];
-    for (i, slot) in nav.iter_mut().enumerate() {
-        *slot = inside_window(
-            RectI::new(
-                nx0 + (i as i32) * (nb + ng),
-                toolbar.y + (tool_h - nb).max(0) / 2,
-                nb,
-                nb,
-            ),
-            toolbar,
-        );
-    }
-    let nav_end = nav.iter().map(|r| r.right()).max().unwrap_or(nx0);
-
-    let rmargin = if narrow { 3 } else { 7 };
-    let btn_h = (tool_h - 12).clamp(0, 32);
-    let by = toolbar.y + (tool_h - btn_h).max(0) / 2;
-    let (go_w, ft_w, menu_w, dr_w, rgap) = if narrow {
-        (28, 0, 24, 32, 2)
-    } else {
-        (38, 30, 34, 46, 5)
-    };
-    let drawer_right = (width - rmargin).max(0);
-    let drawer_btn = inside_window(RectI::new(drawer_right - dr_w, by, dr_w, btn_h), win);
-    let menu_btn = inside_window(
-        RectI::new(drawer_btn.x - rgap - menu_w, by, menu_w, btn_h),
-        win,
-    );
-    let find_toggle_btn = if ft_w > 0 {
-        let r = inside_window(RectI::new(menu_btn.x - rgap - ft_w, by, ft_w, btn_h), win);
-        Some(r)
-    } else {
-        None
-    };
-    let left_of_menu_group = find_toggle_btn.map(|r| r.x).unwrap_or(menu_btn.x);
-    let go_btn = inside_window(
-        RectI::new(left_of_menu_group - rgap - go_w, by, go_w, btn_h),
-        win,
-    );
-
-    let ob_x = nav_end + if narrow { 4 } else { 8 };
-    let ob_right = (go_btn.x - if narrow { 3 } else { 8 }).max(ob_x);
-    let ob_h = (tool_h - 12).clamp(0, 34);
-    let ob_y = toolbar.y + (tool_h - ob_h).max(0) / 2;
-    let omnibox = inside_window(RectI::new(ob_x, ob_y, (ob_right - ob_x).max(0), ob_h), win);
-
-    let star_w = if narrow { 20 } else { 26 };
-    let zoom_w = if narrow { 34 } else { 50 };
-    let star_btn = inside_window(
-        RectI::new(
-            omnibox.right() - star_w - 5,
-            omnibox.y + 4,
-            star_w,
-            (ob_h - 8).max(0),
-        ),
-        omnibox,
-    );
-    let zoom_btn = inside_window(
-        RectI::new(
-            star_btn.x - zoom_w - 3,
-            omnibox.y + 4,
-            zoom_w,
-            (ob_h - 8).max(0),
-        ),
-        omnibox,
-    );
-    let chip_w = if narrow { 34 } else { 50 };
-    let scheme_chip = inside_window(
-        RectI::new(omnibox.x + 5, omnibox.y + 4, chip_w, (ob_h - 8).max(0)),
-        omnibox,
-    );
-    let inner_x = scheme_chip.right() + 5;
-    let inner_right = (zoom_btn.x - 5).max(inner_x);
-    let omnibox_inner = inside_window(
-        RectI::new(
-            inner_x,
-            omnibox.y + 5,
-            inner_right - inner_x,
-            (ob_h - 10).max(0),
-        ),
-        omnibox,
-    );
-
-    // 底部 banner 细条 + 状态栏。
-    let status_y = (height - status_h).max(0);
-    let banner_y = (status_y - banner_h).max(0);
-    let status_bar = RectI::new(0, status_y, width, status_h.min(height));
-    let banner_strip = RectI::new(0, banner_y, width, (status_y - banner_y).max(0));
-    let bottom_top = banner_y;
-
-    Layout {
-        win,
-        caption,
-        cap_min,
-        cap_max,
-        cap_close,
-        tab_strip,
-        toolbar,
-        toolbar_bottom,
-        nav,
-        omnibox,
-        omnibox_inner,
-        scheme_chip,
-        star_btn,
-        zoom_btn,
-        go_btn,
-        find_toggle_btn,
-        menu_btn,
-        drawer_btn,
-        bookmarks: None,
-        find_bar: None,
-        stack_bottom: toolbar_bottom,
-        banner_strip,
-        status_bar,
-        bottom_top,
-        drawer: None,
-        vp_frame: RectI::default(),
-        vp: RectI::default(),
-    }
-    // cursor / 动态 bars 在 build_full_layout 中计算。
-}
-
-fn build_full_layout(width: i32, height: i32, view: &ChromeViewState) -> Layout {
-    let mut l = build_layout(width, height);
-    let scale = (height as f32 / 460.0).clamp(0.0, 1.0);
-    let vh = |base: i32| -> i32 { ((base as f32 * scale).round() as i32).max(0) };
-    let mut cursor = l.toolbar_bottom;
-    l.bookmarks = if view.bookmarks_bar_visible {
-        let r = inside_window(RectI::new(0, cursor, width, vh(32)), l.win);
-        cursor = cursor.saturating_add(r.h);
-        Some(r)
-    } else {
-        None
-    };
-    l.find_bar = if view.find_open {
-        let r = inside_window(RectI::new(0, cursor, width, vh(36)), l.win);
-        cursor = cursor.saturating_add(r.h);
-        Some(r)
-    } else {
-        None
-    };
-    l.stack_bottom = cursor.min(l.bottom_top.max(cursor).min(height));
-
-    l.drawer = if view.drawer_open {
-        let dw = if width >= 700 {
-            300
-        } else {
-            ((width as f32 * 0.32) as i32).clamp(48, 280)
-        };
-        let dx = (width - dw - 6).max(0);
-        let dy = (l.stack_bottom + 2).min(l.bottom_top.max(l.stack_bottom));
-        let db = (l.bottom_top - 4).max(dy);
-        Some(inside_window(
-            RectI::new(dx, dy, (width - dx).min(dw).max(0), db - dy),
-            l.win,
-        ))
-    } else {
-        None
-    };
-
-    let left = if width >= 40 { 8 } else { 0 };
-    let right_limit = l.drawer.map(|d| d.x - 6).unwrap_or(width - left).max(left);
-    let top = (l.stack_bottom + 5).min(l.bottom_top);
-    let bottom = (l.bottom_top - 4).max(top);
-    let frame = inside_window(
-        RectI::new(left, top, (right_limit - left).max(0), bottom - top),
-        l.win,
-    );
-    let vp = inside_window(
-        RectI::new(
-            frame.x + 3,
-            frame.y + 3,
-            (frame.w - 6).max(0),
-            (frame.h - 6).max(0),
-        ),
-        frame,
-    );
-    l.vp_frame = frame;
-    l.vp = vp;
-    l
 }
 
 /// 渲染整窗美式卡通界面并返回 `(top-down BGRA 像素, ChromeOverlay, 文字绘制列表)`。
@@ -1085,26 +788,102 @@ pub fn render_toon_chrome(
     let h = height.min(MAX_DIM) as i32;
     let l = build_full_layout(w, h, view);
     let win = l.win;
-    let mut c = Canvas::new(w, h);
-    let mut texts: Vec<TextDraw> = Vec::new();
-    let mut overlay = ChromeOverlay {
+    let overlay = ChromeOverlay {
         viewport: l.vp,
         omnibox_inner: l.omnibox_inner,
         find_edit_inner: RectI::default(),
         ..ChromeOverlay::default()
     };
+    let mut ctx = ChromeRenderContext {
+        c: Canvas::new(w, h),
+        texts: Vec::new(),
+        overlay,
+        view,
+        l,
+        win,
+        w,
+        h,
+        t_context: Vec::new(),
+        t_menu: Vec::new(),
+        t_sugg: Vec::new(),
+        t_find: Vec::new(),
+        t_bm: Vec::new(),
+        t_drawer: Vec::new(),
+        t_toolbar: Vec::new(),
+        t_tabs: Vec::new(),
+        t_cap: Vec::new(),
+        t_status: Vec::new(),
+    };
 
-    // 分层热区：越靠前优先级越高。
-    let mut t_context: Vec<HotRegion> = Vec::new();
-    let mut t_menu: Vec<HotRegion> = Vec::new();
-    let mut t_sugg: Vec<HotRegion> = Vec::new();
-    let mut t_find: Vec<HotRegion> = Vec::new();
-    let mut t_bm: Vec<HotRegion> = Vec::new();
-    let mut t_drawer: Vec<HotRegion> = Vec::new();
-    let mut t_toolbar: Vec<HotRegion> = Vec::new();
-    let mut t_tabs: Vec<HotRegion> = Vec::new();
-    let mut t_cap: Vec<HotRegion> = Vec::new();
-    let mut t_status: Vec<HotRegion> = Vec::new();
+    // 严格保持原有分段绘制与文本生成顺序；各层热区在 finish 中按视觉优先级汇总。
+    render_background_and_caption(&mut ctx);
+    render_tab_strip(&mut ctx);
+    render_toolbar_and_address(&mut ctx);
+    render_bookmarks_bar(&mut ctx);
+    render_find_bar(&mut ctx);
+    render_drawer(&mut ctx);
+    render_viewport_and_highlights(&mut ctx, viewport_bgra);
+    render_banner_and_status_bar(&mut ctx);
+    render_suggestions_dropdown(&mut ctx);
+    render_toast(&mut ctx);
+    render_main_menu(&mut ctx);
+    render_context_menu(&mut ctx);
+    render_hover_bubble(&mut ctx);
+
+    ctx.finish()
+}
+
+struct ChromeRenderContext<'a> {
+    c: Canvas,
+    texts: Vec<TextDraw>,
+    overlay: ChromeOverlay,
+    view: &'a ChromeViewState,
+    l: Layout,
+    win: RectI,
+    w: i32,
+    h: i32,
+    t_context: Vec<HotRegion>,
+    t_menu: Vec<HotRegion>,
+    t_sugg: Vec<HotRegion>,
+    t_find: Vec<HotRegion>,
+    t_bm: Vec<HotRegion>,
+    t_drawer: Vec<HotRegion>,
+    t_toolbar: Vec<HotRegion>,
+    t_tabs: Vec<HotRegion>,
+    t_cap: Vec<HotRegion>,
+    t_status: Vec<HotRegion>,
+}
+
+impl ChromeRenderContext<'_> {
+    fn finish(mut self) -> (Vec<u8>, ChromeOverlay, Vec<TextDraw>) {
+        self.overlay.hot_regions = self.t_context;
+        self.overlay.hot_regions.extend(self.t_menu);
+        self.overlay.hot_regions.extend(self.t_sugg);
+        self.overlay.hot_regions.extend(self.t_find);
+        self.overlay.hot_regions.extend(self.t_bm);
+        self.overlay.hot_regions.extend(self.t_drawer);
+        self.overlay.hot_regions.extend(self.t_toolbar);
+        self.overlay.hot_regions.extend(self.t_tabs);
+        self.overlay.hot_regions.extend(self.t_cap);
+        self.overlay.hot_regions.extend(self.t_status);
+
+        // 全局保证 alpha=255（包括外部输入 alpha 非 255 的视口像素）。
+        for px in self.c.buf.as_chunks_mut::<4>().0 {
+            px[3] = 255;
+        }
+        (self.c.buf, self.overlay, self.texts)
+    }
+}
+
+fn render_background_and_caption(ctx: &mut ChromeRenderContext<'_>) {
+    let c = &mut ctx.c;
+    let texts = &mut ctx.texts;
+    let overlay = &mut ctx.overlay;
+    let view = ctx.view;
+    let l = &ctx.l;
+    let win = ctx.win;
+    let w = ctx.w;
+    let t_cap = &mut ctx.t_cap;
 
     // 0. 全窗漫画纸底 + 半调网点（规则 12px 网格、3px 圆点色块）。
     c.halftone(win, PAPER, (236, 188, 128));
@@ -1132,7 +911,7 @@ pub fn render_toon_chrome(
         .min()
         .unwrap_or(w);
     emit_text(
-        &mut texts,
+        texts,
         win,
         RectI::new(
             title_x,
@@ -1154,14 +933,8 @@ pub fn render_toon_chrome(
         true,
         2,
     );
-    draw_icon(&mut c, l.cap_min, IconKind::Minus);
-    add_hot(
-        &mut t_cap,
-        l.cap_min,
-        ChromeAction::MinimizeWindow,
-        true,
-        win,
-    );
+    draw_icon(c, l.cap_min, IconKind::Minus);
+    add_hot(t_cap, l.cap_min, ChromeAction::MinimizeWindow, true, win);
 
     c.button(
         l.cap_max,
@@ -1171,9 +944,9 @@ pub fn render_toon_chrome(
         true,
         2,
     );
-    draw_icon(&mut c, l.cap_max, IconKind::Maximize);
+    draw_icon(c, l.cap_max, IconKind::Maximize);
     add_hot(
-        &mut t_cap,
+        t_cap,
         l.cap_max,
         ChromeAction::ToggleMaximizeWindow,
         true,
@@ -1181,14 +954,8 @@ pub fn render_toon_chrome(
     );
 
     c.button(l.cap_close, &ChromeAction::CloseWindow, view, PINK, true, 2);
-    draw_icon(&mut c, l.cap_close, IconKind::Close);
-    add_hot(
-        &mut t_cap,
-        l.cap_close,
-        ChromeAction::CloseWindow,
-        true,
-        win,
-    );
+    draw_icon(c, l.cap_close, IconKind::Close);
+    add_hot(t_cap, l.cap_close, ChromeAction::CloseWindow, true, win);
 
     let drag_right = [l.cap_min.x, l.cap_max.x, l.cap_close.x]
         .into_iter()
@@ -1201,6 +968,18 @@ pub fn render_toon_chrome(
     if drag_rect.w > 0 && drag_rect.h > 0 {
         overlay.caption_drag.push(drag_rect);
     }
+}
+
+fn render_tab_strip(ctx: &mut ChromeRenderContext<'_>) {
+    let c = &mut ctx.c;
+    let texts = &mut ctx.texts;
+    let overlay = &mut ctx.overlay;
+    let view = ctx.view;
+    let l = &ctx.l;
+    let win = ctx.win;
+    let w = ctx.w;
+    let h = ctx.h;
+    let t_tabs = &mut ctx.t_tabs;
 
     // 2. 标签栏背景与工具栏底。
     c.halftone(l.tab_strip, (255, 228, 190), (238, 176, 132));
@@ -1209,39 +988,19 @@ pub fn render_toon_chrome(
     c.fill(RectI::new(0, l.tab_strip.bottom() - 2, w, 2), INK);
 
     let n_tabs = view.tabs.len();
-    let inner_x = if w >= 40 { 7 } else { 0 };
-    let inner_right = (w - if w >= 40 { 7 } else { 0 }).max(inner_x);
-    let inner_w = inner_right - inner_x;
+    let zones = tab_strip_zones(w, view.spaces.len());
     let any_active_flag = view.tabs.iter().any(|t| t.active);
-
-    // 右侧 Space chips 预留空间（窄窗口压缩并裁剪标签文本）。
-    let space_zone_w = if view.spaces.is_empty() {
-        0
-    } else {
-        let cap = inner_w * if w >= 700 { 38 } else { 32 } / 100;
-        let per_space = if w >= 700 { 104 } else { 66 };
-        let want = (view.spaces.len() as i64 * per_space).min(i64::from(cap)) as i32;
-        cap.min(want).max(0)
-    };
-    let space_zone_x = (inner_right - space_zone_w).max(inner_x);
-    let nt_w = if w >= 560 { 32 } else { 22 };
-    let right_margin_for_spaces = if space_zone_w > 0 { 4 } else { 0 };
-    let tabs_zone_right = (space_zone_x - nt_w - 6 - right_margin_for_spaces).max(inner_x);
-    let tabs_zone_w = (tabs_zone_right - inner_x).max(0);
+    let inner_x = zones.inner_x;
+    let space_zone_w = zones.space_zone_w;
+    let space_zone_x = zones.space_zone_x;
+    let nt_w = zones.nt_w;
+    let tabs_zone_w = zones.tabs_zone_w;
 
     let tab_h = l.tab_strip.h;
     let mut last_slot_end = inner_x;
     for i in 0..n_tabs {
-        let sx0 = if n_tabs > 0 {
-            inner_x.saturating_add((i64::from(tabs_zone_w) * i as i64 / n_tabs as i64) as i32)
-        } else {
-            inner_x
-        };
-        let sx1 = if n_tabs > 0 {
-            inner_x.saturating_add((i64::from(tabs_zone_w) * (i as i64 + 1) / n_tabs as i64) as i32)
-        } else {
-            inner_x
-        };
+        let sx0 = tab_slot_start_x(inner_x, tabs_zone_w, i, n_tabs);
+        let sx1 = tab_slot_end_x(inner_x, tabs_zone_w, i, n_tabs);
         last_slot_end = sx1;
         let is_active = view.tabs[i].active || (!any_active_flag && i == view.active_tab);
         let gap = 2;
@@ -1298,7 +1057,7 @@ pub fn render_toon_chrome(
                 tr.w - 10
             };
             emit_text(
-                &mut texts,
+                texts,
                 win,
                 RectI::new(tr.x + 7, tr.y + 3, text_clip_w.max(0), (tr.h - 6).max(1)),
                 &view.tabs[i].title,
@@ -1314,12 +1073,12 @@ pub fn render_toon_chrome(
                 if cr.w > 0 && cr.h > 0 {
                     c.fill(cr, if is_active { PINK } else { MUTED });
                     c.stroke(cr, 1, INK);
-                    draw_icon(&mut c, cr, IconKind::Close);
-                    add_hot(&mut t_tabs, cr, ChromeAction::CloseTab(i), true, win);
+                    draw_icon(c, cr, IconKind::Close);
+                    add_hot(t_tabs, cr, ChromeAction::CloseTab(i), true, win);
                 }
             }
         }
-        add_hot(&mut t_tabs, tr, ChromeAction::SelectTab(i), true, win);
+        add_hot(t_tabs, tr, ChromeAction::SelectTab(i), true, win);
     }
 
     let nt_x = if n_tabs > 0 {
@@ -1347,8 +1106,8 @@ pub fn render_toon_chrome(
     );
     if new_tab_rect.w > 0 && new_tab_rect.h > 0 {
         c.button(new_tab_rect, &ChromeAction::NewTab, view, MINT, true, 2);
-        draw_icon(&mut c, new_tab_rect, IconKind::Plus);
-        add_hot(&mut t_tabs, new_tab_rect, ChromeAction::NewTab, true, win);
+        draw_icon(c, new_tab_rect, IconKind::Plus);
+        add_hot(t_tabs, new_tab_rect, ChromeAction::NewTab, true, win);
     }
 
     if space_zone_w > 0 {
@@ -1373,7 +1132,7 @@ pub fn render_toon_chrome(
                 c.panel(r, col, 2, 2);
                 if r.h >= 24 && r.w >= 44 {
                     emit_text(
-                        &mut texts,
+                        texts,
                         win,
                         RectI::new(r.x + 5, r.y + 2, r.w - 9, 13),
                         &sp.label,
@@ -1387,7 +1146,7 @@ pub fn render_toon_chrome(
                         sp.control.clone()
                     };
                     emit_text(
-                        &mut texts,
+                        texts,
                         win,
                         RectI::new(r.x + 5, r.y + 14, r.w - 9, 11),
                         &format!("{} ({})", ctrl, sp.tabs),
@@ -1397,7 +1156,7 @@ pub fn render_toon_chrome(
                     );
                 } else {
                     emit_text(
-                        &mut texts,
+                        texts,
                         win,
                         RectI::new(r.x + 3, r.y + 2, (r.w - 6).max(0), (r.h - 4).max(1)),
                         &sp.label,
@@ -1406,10 +1165,19 @@ pub fn render_toon_chrome(
                         TextStyle::new(10, INK).bold(),
                     );
                 }
-                add_hot(&mut t_tabs, r, ChromeAction::SelectSpace(idx), true, win);
+                add_hot(t_tabs, r, ChromeAction::SelectSpace(idx), true, win);
             }
         }
     }
+}
+
+fn render_toolbar_and_address(ctx: &mut ChromeRenderContext<'_>) {
+    let c = &mut ctx.c;
+    let texts = &mut ctx.texts;
+    let view = ctx.view;
+    let l = &ctx.l;
+    let win = ctx.win;
+    let t_toolbar = &mut ctx.t_toolbar;
 
     // 3. 导航工具栏按钮与 Omnibox。
     let nav_specs = [
@@ -1426,8 +1194,8 @@ pub fn render_toon_chrome(
     for (i, (act, enabled, icon, col)) in nav_specs.into_iter().enumerate() {
         let r = l.nav[i];
         c.button(r, &act, view, col, enabled, 3.min((r.w / 4).max(1)));
-        draw_icon(&mut c, r, icon);
-        add_hot(&mut t_toolbar, r, act, enabled, win);
+        draw_icon(c, r, icon);
+        add_hot(t_toolbar, r, act, enabled, win);
     }
 
     // Omnibox 外发光（聚焦时亮黄光圈）、胶囊外框。
@@ -1449,7 +1217,7 @@ pub fn render_toon_chrome(
     c.stroke(l.scheme_chip, 2, INK);
     let chip_size = if chip_label.len() > 4 { 9 } else { 10 };
     emit_text(
-        &mut texts,
+        texts,
         win,
         RectI::new(
             l.scheme_chip.x + 3,
@@ -1463,7 +1231,7 @@ pub fn render_toon_chrome(
         TextStyle::new(chip_size, if chip_label == "HTTPS" { PAPER } else { INK }).bold(),
     );
     add_hot(
-        &mut t_toolbar,
+        t_toolbar,
         l.scheme_chip,
         ChromeAction::FocusOmnibox,
         true,
@@ -1489,7 +1257,7 @@ pub fn render_toon_chrome(
         if view.bookmarked { Some(YELLOW) } else { None },
     );
     add_hot(
-        &mut t_toolbar,
+        t_toolbar,
         l.star_btn,
         ChromeAction::ToggleBookmark,
         true,
@@ -1507,7 +1275,7 @@ pub fn render_toon_chrome(
     );
     let zoom_txt = format!("{}%", view.zoom_percent);
     emit_text(
-        &mut texts,
+        texts,
         win,
         RectI::new(
             l.zoom_btn.x + 2,
@@ -1521,7 +1289,7 @@ pub fn render_toon_chrome(
         TextStyle::new(11, INK).bold(),
     );
     add_hot(
-        &mut t_toolbar,
+        t_toolbar,
         l.zoom_btn,
         ChromeAction::ZoomIndicator,
         true,
@@ -1530,7 +1298,7 @@ pub fn render_toon_chrome(
 
     c.button(l.go_btn, &ChromeAction::GoOmnibox, view, ORANGE, true, 2);
     emit_text(
-        &mut texts,
+        texts,
         win,
         RectI::new(
             l.go_btn.x + 3,
@@ -1543,12 +1311,12 @@ pub fn render_toon_chrome(
         l.go_btn.y + (l.go_btn.h - 16) / 2 + 1,
         TextStyle::new(12, INK).bold(),
     );
-    add_hot(&mut t_toolbar, l.go_btn, ChromeAction::GoOmnibox, true, win);
+    add_hot(t_toolbar, l.go_btn, ChromeAction::GoOmnibox, true, win);
 
     if let Some(ft) = l.find_toggle_btn {
         c.button(ft, &ChromeAction::ToggleFindBar, view, PINK, true, 2);
-        draw_icon(&mut c, ft, IconKind::Magnifier);
-        add_hot(&mut t_toolbar, ft, ChromeAction::ToggleFindBar, true, win);
+        draw_icon(c, ft, IconKind::Magnifier);
+        add_hot(t_toolbar, ft, ChromeAction::ToggleFindBar, true, win);
     }
 
     c.button(
@@ -1559,14 +1327,8 @@ pub fn render_toon_chrome(
         true,
         2,
     );
-    draw_icon(&mut c, l.menu_btn, IconKind::Menu);
-    add_hot(
-        &mut t_toolbar,
-        l.menu_btn,
-        ChromeAction::OpenMainMenu,
-        true,
-        win,
-    );
+    draw_icon(c, l.menu_btn, IconKind::Menu);
+    add_hot(t_toolbar, l.menu_btn, ChromeAction::OpenMainMenu, true, win);
 
     c.button(
         l.drawer_btn,
@@ -1578,7 +1340,7 @@ pub fn render_toon_chrome(
     );
     if l.drawer_btn.w >= 38 {
         emit_text(
-            &mut texts,
+            texts,
             win,
             RectI::new(
                 l.drawer_btn.x + 3,
@@ -1592,15 +1354,25 @@ pub fn render_toon_chrome(
             TextStyle::new(11, INK).bold(),
         );
     } else {
-        draw_icon(&mut c, l.drawer_btn, IconKind::Drawer);
+        draw_icon(c, l.drawer_btn, IconKind::Drawer);
     }
     add_hot(
-        &mut t_toolbar,
+        t_toolbar,
         l.drawer_btn,
         ChromeAction::ToggleDrawer,
         true,
         win,
     );
+}
+
+fn render_bookmarks_bar(ctx: &mut ChromeRenderContext<'_>) {
+    let c = &mut ctx.c;
+    let texts = &mut ctx.texts;
+    let view = ctx.view;
+    let l = &ctx.l;
+    let win = ctx.win;
+    let w = ctx.w;
+    let t_bm = &mut ctx.t_bm;
 
     // 4. 书签栏（仅 visible 时；所有区域在该分支内产生）。
     if let Some(bmr) = l.bookmarks {
@@ -1620,7 +1392,7 @@ pub fn render_toon_chrome(
             2,
         );
         emit_text(
-            &mut texts,
+            texts,
             win,
             RectI::new(
                 bar_btn.x + 4,
@@ -1633,13 +1405,7 @@ pub fn render_toon_chrome(
             bar_btn.y + (bar_btn.h - 14) / 2 + 1,
             TextStyle::new(11, INK).bold(),
         );
-        add_hot(
-            &mut t_bm,
-            bar_btn,
-            ChromeAction::ToggleBookmarksBar,
-            true,
-            win,
-        );
+        add_hot(t_bm, bar_btn, ChromeAction::ToggleBookmarksBar, true, win);
 
         let mut cursor = bmr.x + 10;
         let limit_right = (bar_btn.x - 8).max(cursor);
@@ -1664,7 +1430,7 @@ pub fn render_toon_chrome(
             let has_x = pr.w >= 56;
             let text_max = if has_x { pr.w - 38 } else { pr.w - 24 };
             emit_text(
-                &mut texts,
+                texts,
                 win,
                 RectI::new(pr.x + 21, pr.y + 2, text_max.max(0), (pr.h - 4).max(1)),
                 &b.title,
@@ -1679,18 +1445,18 @@ pub fn render_toon_chrome(
                 );
                 if xr.w > 0 && xr.h > 0 {
                     c.fill(xr, (255, 214, 220));
-                    draw_icon(&mut c, xr, IconKind::Close);
-                    add_hot(&mut t_bm, xr, ChromeAction::RemoveBookmark(b.id), true, win);
+                    draw_icon(c, xr, IconKind::Close);
+                    add_hot(t_bm, xr, ChromeAction::RemoveBookmark(b.id), true, win);
                 }
             }
-            add_hot(&mut t_bm, pr, ChromeAction::OpenBookmark(b.id), true, win);
+            add_hot(t_bm, pr, ChromeAction::OpenBookmark(b.id), true, win);
             cursor = pr.right() + 6;
             placed += 1;
         }
         let overflow = view.bookmarks.len().saturating_sub(placed);
         if overflow > 0 && bar_btn.x - cursor >= 28 {
             emit_text(
-                &mut texts,
+                texts,
                 win,
                 RectI::new(
                     cursor,
@@ -1705,6 +1471,17 @@ pub fn render_toon_chrome(
             );
         }
     }
+}
+
+fn render_find_bar(ctx: &mut ChromeRenderContext<'_>) {
+    let c = &mut ctx.c;
+    let texts = &mut ctx.texts;
+    let overlay = &mut ctx.overlay;
+    let view = ctx.view;
+    let l = &ctx.l;
+    let win = ctx.win;
+    let w = ctx.w;
+    let t_find = &mut ctx.t_find;
 
     // 5. 查找栏。
     if let Some(fr) = l.find_bar {
@@ -1715,7 +1492,7 @@ pub fn render_toon_chrome(
         c.fill(chip, MINT);
         c.stroke(chip, 2, INK);
         emit_text(
-            &mut texts,
+            texts,
             win,
             chip,
             "Find",
@@ -1765,7 +1542,7 @@ pub fn render_toon_chrome(
 
         let cnt = format!("{}/{}", view.find_current, view.find_total);
         emit_text(
-            &mut texts,
+            texts,
             win,
             count_clip,
             &cnt,
@@ -1777,7 +1554,7 @@ pub fn render_toon_chrome(
         let can_find = view.find_total > 0;
         c.button(prev_r, &ChromeAction::FindPrev, view, CYAN, can_find, 2);
         emit_text(
-            &mut texts,
+            texts,
             win,
             RectI::new(
                 prev_r.x + 3,
@@ -1790,11 +1567,11 @@ pub fn render_toon_chrome(
             prev_r.y + (prev_r.h - 14) / 2 + 1,
             TextStyle::new(11, INK).bold(),
         );
-        add_hot(&mut t_find, prev_r, ChromeAction::FindPrev, can_find, win);
+        add_hot(t_find, prev_r, ChromeAction::FindPrev, can_find, win);
 
         c.button(next_r, &ChromeAction::FindNext, view, CYAN, can_find, 2);
         emit_text(
-            &mut texts,
+            texts,
             win,
             RectI::new(
                 next_r.x + 3,
@@ -1807,12 +1584,21 @@ pub fn render_toon_chrome(
             next_r.y + (next_r.h - 14) / 2 + 1,
             TextStyle::new(11, INK).bold(),
         );
-        add_hot(&mut t_find, next_r, ChromeAction::FindNext, can_find, win);
+        add_hot(t_find, next_r, ChromeAction::FindNext, can_find, win);
 
         c.button(close_r, &ChromeAction::CloseFindBar, view, PINK, true, 2);
-        draw_icon(&mut c, close_r, IconKind::Close);
-        add_hot(&mut t_find, close_r, ChromeAction::CloseFindBar, true, win);
+        draw_icon(c, close_r, IconKind::Close);
+        add_hot(t_find, close_r, ChromeAction::CloseFindBar, true, win);
     }
+}
+
+fn render_drawer(ctx: &mut ChromeRenderContext<'_>) {
+    let c = &mut ctx.c;
+    let texts = &mut ctx.texts;
+    let view = ctx.view;
+    let l = &ctx.l;
+    let win = ctx.win;
+    let t_drawer = &mut ctx.t_drawer;
 
     // 6. 右侧抽屉（先于 viewport 几何，绝不与 viewport 重叠）。
     if let Some(dr) = l.drawer {
@@ -1826,7 +1612,7 @@ pub fn render_toon_chrome(
             head,
         );
         emit_text(
-            &mut texts,
+            texts,
             win,
             RectI::new(
                 head.x + 7,
@@ -1842,14 +1628,8 @@ pub fn render_toon_chrome(
         if close_r.w > 0 && close_r.h > 0 {
             c.fill(close_r, PINK);
             c.stroke(close_r, 1, INK);
-            draw_icon(&mut c, close_r, IconKind::Close);
-            add_hot(
-                &mut t_drawer,
-                close_r,
-                ChromeAction::ToggleDrawer,
-                true,
-                win,
-            );
+            draw_icon(c, close_r, IconKind::Close);
+            add_hot(t_drawer, close_r, ChromeAction::ToggleDrawer, true, win);
         }
 
         let body_top = head.bottom() + 4;
@@ -1881,7 +1661,7 @@ pub fn render_toon_chrome(
                 format!("@{reference}")
             };
             emit_text(
-                &mut texts,
+                texts,
                 win,
                 rr,
                 &format!("{reftxt}  {label}"),
@@ -1889,7 +1669,7 @@ pub fn render_toon_chrome(
                 rr.y + 3,
                 TextStyle::new(11, INK).bold(),
             );
-            add_hot(&mut t_drawer, rr, ChromeAction::PinBadge(idx), true, win);
+            add_hot(t_drawer, rr, ChromeAction::PinBadge(idx), true, win);
         }
 
         let div_y = (body_top + pins_h).min(dr.bottom() - 6);
@@ -1914,7 +1694,7 @@ pub fn render_toon_chrome(
                     c.fill(rr, (255, 250, 232));
                 }
                 emit_text(
-                    &mut texts,
+                    texts,
                     win,
                     rr,
                     line_txt,
@@ -1925,6 +1705,14 @@ pub fn render_toon_chrome(
             }
         }
     }
+}
+
+fn render_viewport_and_highlights(ctx: &mut ChromeRenderContext<'_>, viewport_bgra: &[u8]) {
+    let c = &mut ctx.c;
+    let overlay = &mut ctx.overlay;
+    let view = ctx.view;
+    let l = &ctx.l;
+    let w = ctx.w;
 
     // 7. 3D 视口：3px 黑框 + 落影在外，`overlay.viewport` 内部仅放视口像素与高亮。
     c.fill(
@@ -1968,64 +1756,56 @@ pub fn render_toon_chrome(
 
         // 查找高亮（视口局部坐标）：非当前琥珀橙 2px 边+淡染，当前亮黄粗边。
         for &(hx, hy, hw, hh, current) in &view.find_highlights_vp {
-            if !hx.is_finite() || !hy.is_finite() || !hw.is_finite() || !hh.is_finite() {
-                continue;
-            }
-            // 先在 f64 中做偏移与裁剪，避免极大有限浮点转 i32 后坐标相加溢出。
-            let lx = f64::from(hx.round());
-            let ly = f64::from(hy.round());
-            let lw = f64::from(hw.round().max(1.0));
-            let lh = f64::from(hh.round().max(1.0));
-            let vx0 = f64::from(vp.x);
-            let vy0 = f64::from(vp.y);
-            let vx1 = vx0 + f64::from(vp.w);
-            let vy1 = vy0 + f64::from(vp.h);
-            let x0 = (vx0 + lx).max(vx0).min(vx1);
-            let y0 = (vy0 + ly).max(vy0).min(vy1);
-            let x1 = (vx0 + lx + lw).max(x0).min(vx1);
-            let y1 = (vy0 + ly + lh).max(y0).min(vy1);
-            let box_r = RectI::new(x0 as i32, y0 as i32, (x1 - x0) as i32, (y1 - y0) as i32);
-            if box_r.w <= 0 || box_r.h <= 0 {
-                continue;
-            }
-            if current {
-                c.stroke(box_r, 3, YELLOW);
-                c.stroke(
-                    RectI::new(
-                        box_r.x + 3,
-                        box_r.y + 3,
-                        (box_r.w - 6).max(0),
-                        (box_r.h - 6).max(0),
-                    ),
-                    1,
-                    ORANGE,
-                );
-            } else {
-                // 25% 琥珀色淡染 + 2px 实色边。
-                let inner = intersect(
-                    RectI::new(
-                        box_r.x + 2,
-                        box_r.y + 2,
-                        (box_r.w - 4).max(0),
-                        (box_r.h - 4).max(0),
-                    ),
-                    vp,
-                );
-                for py in inner.y..inner.bottom() {
-                    for px in inner.x..inner.right() {
-                        let old = c.get(px, py);
-                        let mixed = (
-                            (u32::from(old.0) * 3 / 4 + 255 / 4) as u8,
-                            (u32::from(old.1) * 3 / 4 + 190 / 4) as u8,
-                            (u32::from(old.2) * 3 / 4 + 40 / 4) as u8,
-                        );
-                        c.px(px, py, mixed);
+            if let Some(box_r) = find_highlight_rect(vp, hx, hy, hw, hh) {
+                if current {
+                    c.stroke(box_r, 3, YELLOW);
+                    c.stroke(
+                        RectI::new(
+                            box_r.x + 3,
+                            box_r.y + 3,
+                            (box_r.w - 6).max(0),
+                            (box_r.h - 6).max(0),
+                        ),
+                        1,
+                        ORANGE,
+                    );
+                } else {
+                    // 25% 琥珀色淡染 + 2px 实色边。
+                    let inner = intersect(
+                        RectI::new(
+                            box_r.x + 2,
+                            box_r.y + 2,
+                            (box_r.w - 4).max(0),
+                            (box_r.h - 4).max(0),
+                        ),
+                        vp,
+                    );
+                    for py in inner.y..inner.bottom() {
+                        for px in inner.x..inner.right() {
+                            let old = c.get(px, py);
+                            let mixed = (
+                                (u32::from(old.0) * 3 / 4 + 255 / 4) as u8,
+                                (u32::from(old.1) * 3 / 4 + 190 / 4) as u8,
+                                (u32::from(old.2) * 3 / 4 + 40 / 4) as u8,
+                            );
+                            c.px(px, py, mixed);
+                        }
                     }
+                    c.stroke(box_r, 2, (255, 190, 40));
                 }
-                c.stroke(box_r, 2, (255, 190, 40));
             }
         }
     }
+}
+
+fn render_banner_and_status_bar(ctx: &mut ChromeRenderContext<'_>) {
+    let c = &mut ctx.c;
+    let texts = &mut ctx.texts;
+    let view = ctx.view;
+    let l = &ctx.l;
+    let win = ctx.win;
+    let w = ctx.w;
+    let t_status = &mut ctx.t_status;
 
     // 8. 底部 banner 细条（NO JS / NO TLS 诚实提示常驻）+ 状态栏。
     c.fill(l.banner_strip, (28, 28, 38));
@@ -2041,7 +1821,7 @@ pub fn render_toon_chrome(
     let owner_clip_w = if w >= 800 { 210 } else { 120 };
     let banner_text_w = (w - 44 - owner_clip_w - 12).max(0);
     emit_text(
-        &mut texts,
+        texts,
         win,
         RectI::new(
             40.min(w),
@@ -2055,7 +1835,7 @@ pub fn render_toon_chrome(
         TextStyle::new(11, YELLOW),
     );
     emit_text(
-        &mut texts,
+        texts,
         win,
         RectI::new(
             (w - owner_clip_w - 10).max(0),
@@ -2094,7 +1874,7 @@ pub fn render_toon_chrome(
         2,
     );
     emit_text(
-        &mut texts,
+        texts,
         win,
         st_btn,
         if st_btn.w >= 60 {
@@ -2111,14 +1891,14 @@ pub fn render_toon_chrome(
         TextStyle::new(10, INK).bold(),
     );
     add_hot(
-        &mut t_status,
+        t_status,
         st_btn,
         ChromeAction::ToggleBookmarksBar,
         true,
         win,
     );
     emit_text(
-        &mut texts,
+        texts,
         win,
         RectI::new(
             10,
@@ -2131,6 +1911,17 @@ pub fn render_toon_chrome(
         l.status_bar.y + (l.status_bar.h - 16) / 2 + 1,
         TextStyle::new(12, INK).bold(),
     );
+}
+
+fn render_suggestions_dropdown(ctx: &mut ChromeRenderContext<'_>) {
+    let c = &mut ctx.c;
+    let texts = &mut ctx.texts;
+    let view = ctx.view;
+    let l = &ctx.l;
+    let win = ctx.win;
+    let w = ctx.w;
+    let h = ctx.h;
+    let t_sugg = &mut ctx.t_sugg;
 
     // 9. Omnibox 建议下拉：仅在 omnibox_focused 且非空时显示，优先级高于书签/查找栏。
     if view.omnibox_focused && !view.suggestions.is_empty() {
@@ -2168,7 +1959,7 @@ pub fn render_toon_chrome(
             c.fill(tag_r, tag_col);
             c.stroke(tag_r, 1, INK);
             emit_text(
-                &mut texts,
+                texts,
                 win,
                 tag_r,
                 tag,
@@ -2183,7 +1974,7 @@ pub fn render_toon_chrome(
                 avail * 46 / 100
             };
             emit_text(
-                &mut texts,
+                texts,
                 win,
                 RectI::new(tag_r.right() + 8, rr.y + 2, title_clip_w, (rr.h - 4).max(1)),
                 &view.suggestions[i].title,
@@ -2194,7 +1985,7 @@ pub fn render_toon_chrome(
             if !view.suggestions[i].detail.is_empty() {
                 let dx = (tag_r.right() + 12 + title_clip_w).min(rr.right() - 2);
                 emit_text(
-                    &mut texts,
+                    texts,
                     win,
                     RectI::new(
                         dx,
@@ -2208,16 +1999,20 @@ pub fn render_toon_chrome(
                     TextStyle::new(10, MUTED_INK).italic(),
                 );
             }
-            add_hot(
-                &mut t_sugg,
-                rr,
-                ChromeAction::SelectSuggestion(i),
-                true,
-                win,
-            );
+            add_hot(t_sugg, rr, ChromeAction::SelectSuggestion(i), true, win);
         }
-        add_hot(&mut t_sugg, card, ChromeAction::MenuSurface, true, win);
+        add_hot(t_sugg, card, ChromeAction::MenuSurface, true, win);
     }
+}
+
+fn render_toast(ctx: &mut ChromeRenderContext<'_>) {
+    let c = &mut ctx.c;
+    let texts = &mut ctx.texts;
+    let view = ctx.view;
+    let l = &ctx.l;
+    let win = ctx.win;
+    let w = ctx.w;
+    let h = ctx.h;
 
     // 10. Toast 漫画卡（非交互、无热区），位于工具栏下方右端并夹在窗口内。
     if let Some(msg) = view.toast.as_deref().filter(|s| !s.is_empty()) {
@@ -2232,7 +2027,7 @@ pub fn render_toon_chrome(
             YELLOW,
         );
         emit_text(
-            &mut texts,
+            texts,
             win,
             RectI::new(tr.x + 10, tr.y + 5, (tr.w - 18).max(0), (tr.h - 10).max(1)),
             msg,
@@ -2241,6 +2036,17 @@ pub fn render_toon_chrome(
             TextStyle::new(13, INK).bold(),
         );
     }
+}
+
+fn render_main_menu(ctx: &mut ChromeRenderContext<'_>) {
+    let c = &mut ctx.c;
+    let texts = &mut ctx.texts;
+    let view = ctx.view;
+    let l = &ctx.l;
+    let win = ctx.win;
+    let w = ctx.w;
+    let h = ctx.h;
+    let t_menu = &mut ctx.t_menu;
 
     // 11. 主菜单下拉卡片。
     if let Some(items) = view.main_menu.as_ref() {
@@ -2254,15 +2060,25 @@ pub fn render_toon_chrome(
         }
         let cy = l.toolbar_bottom.min((h - total_h.min(h) - 4).max(0)).max(0);
         draw_main_menu_card(
-            &mut c,
-            &mut texts,
+            c,
+            texts,
             win,
             RectI::new(cx, cy, card_w, total_h.min(h)),
             items,
             view,
-            &mut t_menu,
+            t_menu,
         );
     }
+}
+
+fn render_context_menu(ctx: &mut ChromeRenderContext<'_>) {
+    let c = &mut ctx.c;
+    let texts = &mut ctx.texts;
+    let view = ctx.view;
+    let win = ctx.win;
+    let w = ctx.w;
+    let h = ctx.h;
+    let mut t_context = std::mem::take(&mut ctx.t_context);
 
     // 12. 右键上下文菜单（最高优先级热区，位置夹在窗口内）。
     if let Some(cm) = view.context_menu.as_ref() {
@@ -2319,7 +2135,7 @@ pub fn render_toon_chrome(
                     c.fill(rr, bg);
                     let label_col = if it.enabled { INK } else { MUTED_INK };
                     emit_menu_row_text(
-                        &mut texts,
+                        texts,
                         win,
                         rr,
                         &it.label,
@@ -2345,6 +2161,18 @@ pub fn render_toon_chrome(
         }
         add_hot(&mut t_context, card, ChromeAction::MenuSurface, true, win);
     }
+    ctx.t_context = t_context;
+}
+
+fn render_hover_bubble(ctx: &mut ChromeRenderContext<'_>) {
+    let c = &mut ctx.c;
+    let texts = &mut ctx.texts;
+    let overlay = &mut ctx.overlay;
+    let view = ctx.view;
+    let l = &ctx.l;
+    let win = ctx.win;
+    let w = ctx.w;
+    let h = ctx.h;
 
     // 13. Chrome 风格左下角悬停链接气泡（非交互、无热区），位于状态条上方。
     if let Some(hint) = view.hover_hint.as_deref().filter(|s| !s.is_empty()) {
@@ -2358,7 +2186,7 @@ pub fn render_toon_chrome(
         let br = inside_window(RectI::new(bx, by, bw, bh), win);
         c.panel(br, EDIT_CREAM, 3, 3);
         emit_text(
-            &mut texts,
+            texts,
             win,
             RectI::new(br.x + 9, br.y + 4, (br.w - 16).max(0), (br.h - 8).max(1)),
             hint,
@@ -2367,23 +2195,6 @@ pub fn render_toon_chrome(
             TextStyle::new(13, INK),
         );
     }
-
-    overlay.hot_regions = t_context;
-    overlay.hot_regions.extend(t_menu);
-    overlay.hot_regions.extend(t_sugg);
-    overlay.hot_regions.extend(t_find);
-    overlay.hot_regions.extend(t_bm);
-    overlay.hot_regions.extend(t_drawer);
-    overlay.hot_regions.extend(t_toolbar);
-    overlay.hot_regions.extend(t_tabs);
-    overlay.hot_regions.extend(t_cap);
-    overlay.hot_regions.extend(t_status);
-
-    // 全局保证 alpha=255（包括外部输入 alpha 非 255 的视口像素）。
-    for px in c.buf.as_chunks_mut::<4>().0 {
-        px[3] = 255;
-    }
-    (c.buf, overlay, texts)
 }
 
 fn emit_menu_row_text(
@@ -2511,9 +2322,5 @@ pub fn viewport_rect_for_size(width: usize, height: usize, view: &ChromeViewStat
 /// 精确语义：`overlay.hot_regions.iter().find(|r| r.enabled && r.rect.contains(x, y))`
 /// 并克隆其 `action`。
 pub fn hit_test_chrome(overlay: &ChromeOverlay, x: i32, y: i32) -> Option<ChromeAction> {
-    overlay
-        .hot_regions
-        .iter()
-        .find(|r| r.enabled && r.rect.contains(x, y))
-        .map(|r| r.action.clone())
+    first_enabled_hit(&overlay.hot_regions, x, y)
 }

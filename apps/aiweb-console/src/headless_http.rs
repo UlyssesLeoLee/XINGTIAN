@@ -7,8 +7,9 @@
 
 use crate::headless_json::{parse_json, JsonValue};
 use crate::headless_pool::PoolError;
-use std::io;
+use std::io::{self, Read};
 use std::net::TcpStream;
+use std::time::Duration;
 
 pub const MAX_HEADER_BLOCK_BYTES: usize = 65_536;
 pub const MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
@@ -50,10 +51,10 @@ impl HttpRequest {
         if self.body.iter().all(|b| b.is_ascii_whitespace()) {
             return Ok(JsonValue::Object(Vec::new()));
         }
-        let text = std::str::from_utf8(&self.body).map_err(|_| {
-            PoolError::new("invalid_argument", "request body is not valid UTF-8")
-        })?;
-        parse_json(text).map_err(|e| PoolError::new("invalid_argument", format!("invalid JSON body: {e}")))
+        let text = std::str::from_utf8(&self.body)
+            .map_err(|_| PoolError::new("invalid_argument", "request body is not valid UTF-8"))?;
+        parse_json(text)
+            .map_err(|e| PoolError::new("invalid_argument", format!("invalid JSON body: {e}")))
     }
 
     pub fn json_object_body(&self) -> Result<JsonValue, PoolError> {
@@ -122,7 +123,8 @@ impl HttpResponse {
     }
 
     pub fn with_header(mut self, name: &str, value: &str) -> Self {
-        self.extra_headers.push((name.to_string(), value.to_string()));
+        self.extra_headers
+            .push((name.to_string(), value.to_string()));
         self
     }
 
@@ -153,6 +155,7 @@ pub fn reason_phrase(status: u16) -> &'static str {
         400 => "Bad Request",
         403 => "Forbidden",
         404 => "Not Found",
+        408 => "Request Timeout",
         405 => "Method Not Allowed",
         409 => "Conflict",
         411 => "Length Required",
@@ -172,29 +175,536 @@ pub fn reason_phrase(status: u16) -> &'static str {
 /// Returns `true` when `origin` is a strict loopback HTTP(S) origin with no
 /// userinfo (`@`), path, query or fragment. An absent `Origin` header is allowed
 /// (non-browser CLI clients); a present-but-invalid `Origin` is rejected (403).
+///
+/// `bound_port` is informational only: any valid loopback port `1..=65535` (or no
+/// explicit port) is accepted because local browser pages/tools may run on a
+/// different loopback port than `aiweb-browserd`. DNS-rebinding defense relies on
+/// pinning the host itself to `127.0.0.1`, `localhost` or bracketed `[::1]` and
+/// refusing userinfo, extra labels, paths, queries and fragments.
 pub fn origin_is_allowed(origin: &str, bound_port: Option<u16>) -> bool {
-    let _ = (origin, bound_port);
-    false
+    let _ = bound_port;
+    if origin.is_empty() || origin.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return false;
+    }
+    let rest = if let Some(r) = origin.strip_prefix("http://") {
+        r
+    } else if let Some(r) = origin.strip_prefix("https://") {
+        r
+    } else {
+        return false;
+    };
+    if rest.is_empty()
+        || rest.contains('@')
+        || rest.contains('/')
+        || rest.contains('?')
+        || rest.contains('#')
+        || rest.contains('\\')
+    {
+        return false;
+    }
+    if let Some(after_bracket) = rest.strip_prefix('[') {
+        let Some(close) = after_bracket.find(']') else {
+            return false;
+        };
+        if &after_bracket[..close] != "::1" {
+            return false;
+        }
+        let tail = &after_bracket[close + 1..];
+        if tail.is_empty() {
+            return true;
+        }
+        let Some(port_str) = tail.strip_prefix(':') else {
+            return false;
+        };
+        return valid_origin_port(port_str);
+    }
+    let mut parts = rest.split(':');
+    let Some(host) = parts.next() else {
+        return false;
+    };
+    let port_part = parts.next();
+    if parts.next().is_some() {
+        return false; // bare IPv6 or multiple colons rejected
+    }
+    if !(host.eq_ignore_ascii_case("localhost") || host == "127.0.0.1") {
+        return false;
+    }
+    match port_part {
+        Some(p) => valid_origin_port(p),
+        None => true,
+    }
+}
+
+fn valid_origin_port(s: &str) -> bool {
+    !s.is_empty()
+        && s.bytes().all(|b| b.is_ascii_digit())
+        && s.parse::<u32>().is_ok_and(|p| (1..=65535).contains(&p))
 }
 
 pub fn percent_decode(input: &str, plus_as_space: bool) -> Result<String, String> {
-    let _ = (input, plus_as_space);
-    Err("not_implemented".to_string())
+    fn hex_val(b: u8) -> Option<u8> {
+        match b {
+            b'0'..=b'9' => Some(b - b'0'),
+            b'a'..=b'f' => Some(b - b'a' + 10),
+            b'A'..=b'F' => Some(b - b'A' + 10),
+            _ => None,
+        }
+    }
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'%' => {
+                if i + 2 >= bytes.len() {
+                    return Err(format!("truncated percent escape at byte {i}"));
+                }
+                let hi = hex_val(bytes[i + 1])
+                    .ok_or_else(|| format!("invalid percent hex at byte {}", i + 1))?;
+                let lo = hex_val(bytes[i + 2])
+                    .ok_or_else(|| format!("invalid percent hex at byte {}", i + 2))?;
+                out.push((hi << 4) | lo);
+                i += 3;
+            }
+            b'+' if plus_as_space => {
+                out.push(b' ');
+                i += 1;
+            }
+            b => {
+                out.push(b);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8(out).map_err(|_| "percent-decoded value is not valid UTF-8".to_string())
 }
 
 pub fn parse_query(raw: &str) -> Result<Vec<(String, String)>, String> {
-    let _ = raw;
-    Err("not_implemented".to_string())
+    let mut out = Vec::new();
+    if raw.is_empty() {
+        return Ok(out);
+    }
+    for segment in raw.split('&') {
+        if segment.is_empty() {
+            continue;
+        }
+        let (k, v) = match segment.split_once('=') {
+            Some((k, v)) => (k, v),
+            None => (segment, ""),
+        };
+        let key = percent_decode(k, true).map_err(|e| format!("query key decode failed: {e}"))?;
+        let value =
+            percent_decode(v, true).map_err(|e| format!("query value decode failed: {e}"))?;
+        out.push((key, value));
+    }
+    Ok(out)
+}
+
+fn find_header_end(buf: &[u8]) -> Option<(usize, usize)> {
+    for i in 0..buf.len() {
+        if i + 4 <= buf.len() && &buf[i..i + 4] == b"\r\n\r\n" {
+            return Some((i, 4));
+        }
+        if i + 2 <= buf.len() && &buf[i..i + 2] == b"\n\n" {
+            return Some((i, 2));
+        }
+    }
+    None
+}
+
+fn is_header_name_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric()
+        || matches!(
+            b,
+            b'!' | b'#'
+                | b'$'
+                | b'%'
+                | b'&'
+                | b'\''
+                | b'*'
+                | b'+'
+                | b'-'
+                | b'.'
+                | b'^'
+                | b'_'
+                | b'`'
+                | b'|'
+                | b'~'
+        )
+}
+
+fn http_timeout_err(what: &str) -> PoolError {
+    PoolError::new("timeout", format!("timed out reading HTTP {what}"))
+        .with_http_status(408)
+        .with_retryable(true)
 }
 
 /// Reads one HTTP/1.1 request from `stream` bounded by `MAX_HEADER_BLOCK_BYTES`
 /// and `MAX_BODY_BYTES` (Content-Length framing only).
+///
+/// Framing smuggling guards: multiple `Content-Length` headers are refused;
+/// `Transfer-Encoding` combined with `Content-Length` (or any non-`identity`
+/// `Transfer-Encoding`) is refused with 400 `invalid_argument`.
 pub fn read_http_request(stream: &mut TcpStream) -> Result<HttpRequest, PoolError> {
-    let _ = stream;
-    Err(PoolError::new("not_implemented", "http reader not implemented yet"))
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .map_err(io_err_to_pool)?;
+    stream
+        .set_write_timeout(Some(Duration::from_secs(10)))
+        .map_err(io_err_to_pool)?;
+
+    let mut buf: Vec<u8> = Vec::with_capacity(4096);
+    let (header_pos, terminator_len) = loop {
+        if let Some(found) = find_header_end(&buf) {
+            break found;
+        }
+        if buf.len() > MAX_HEADER_BLOCK_BYTES {
+            return Err(PoolError::new(
+                "payload_too_large",
+                format!("HTTP header block exceeds {MAX_HEADER_BLOCK_BYTES} bytes"),
+            ));
+        }
+        // Reject an overlong request line early even before headers complete.
+        let first_line_len = buf.iter().position(|&b| b == b'\n').unwrap_or(buf.len());
+        if first_line_len > 8192 {
+            return Err(PoolError::invalid_argument(
+                "HTTP request line exceeds 8192 bytes",
+            ));
+        }
+        let mut chunk = [0u8; 8192];
+        match stream.read(&mut chunk) {
+            Ok(0) => {
+                return Err(PoolError::invalid_argument(
+                    "unexpected EOF before end of HTTP headers",
+                ))
+            }
+            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+            Err(ref e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(ref e)
+                if e.kind() == io::ErrorKind::WouldBlock || e.kind() == io::ErrorKind::TimedOut =>
+            {
+                return Err(http_timeout_err("headers"));
+            }
+            Err(e) => return Err(io_err_to_pool(e)),
+        }
+    };
+
+    if header_pos + terminator_len > MAX_HEADER_BLOCK_BYTES {
+        return Err(PoolError::new(
+            "payload_too_large",
+            format!("HTTP header block exceeds {MAX_HEADER_BLOCK_BYTES} bytes"),
+        ));
+    }
+
+    let header_text = std::str::from_utf8(&buf[..header_pos])
+        .map_err(|_| PoolError::invalid_argument("HTTP header block is not valid UTF-8"))?;
+    let mut lines: Vec<&str> = header_text
+        .split('\n')
+        .map(|l| l.strip_suffix('\r').unwrap_or(l))
+        .collect();
+    while lines.last().is_some_and(|l| l.trim().is_empty()) {
+        lines.pop();
+    }
+    if lines.is_empty() || lines[0].len() > 8192 {
+        return Err(PoolError::invalid_argument(
+            "invalid or overlong HTTP request line",
+        ));
+    }
+    let req_parts: Vec<&str> = lines[0].split_whitespace().collect();
+    if req_parts.len() != 3 {
+        return Err(PoolError::invalid_argument(
+            "HTTP request line must be 'METHOD PATH VERSION'",
+        ));
+    }
+    if req_parts[2] != "HTTP/1.1" && req_parts[2] != "HTTP/1.0" {
+        return Err(PoolError::invalid_argument(format!(
+            "unsupported HTTP version '{}'",
+            req_parts[2]
+        )));
+    }
+    let method = req_parts[0].to_ascii_uppercase();
+    if method.is_empty() || !method.bytes().all(is_header_name_byte) {
+        return Err(PoolError::invalid_argument("invalid HTTP method token"));
+    }
+    let target = req_parts[1];
+    if target.is_empty() {
+        return Err(PoolError::invalid_argument("empty HTTP request target"));
+    }
+    let (raw_path, raw_query) = match target.split_once('?') {
+        Some((p, q)) => (p, Some(q)),
+        None => (target, None),
+    };
+    let path = percent_decode(raw_path, false)
+        .map_err(|e| PoolError::invalid_argument(format!("path percent-decode failed: {e}")))?;
+    if path.bytes().any(|b| b.is_ascii_control()) {
+        return Err(PoolError::invalid_argument(
+            "decoded request path contains control characters",
+        ));
+    }
+    let query = match raw_query {
+        Some(q) => parse_query(q).map_err(PoolError::invalid_argument)?,
+        None => Vec::new(),
+    };
+
+    let mut headers: Vec<(String, String)> = Vec::with_capacity(lines.len());
+    for line in lines.iter().skip(1) {
+        if line.is_empty() {
+            continue;
+        }
+        let Some(colon) = line.find(':') else {
+            return Err(PoolError::invalid_argument("HTTP header line missing ':'"));
+        };
+        let name = &line[..colon];
+        if name.is_empty() || !name.bytes().all(is_header_name_byte) {
+            return Err(PoolError::invalid_argument("invalid HTTP header name"));
+        }
+        let value = line[colon + 1..].trim();
+        if value.bytes().any(|b| b == b'\r' || b == b'\n') {
+            return Err(PoolError::invalid_argument(
+                "control newline inside header value",
+            ));
+        }
+        headers.push((name.to_ascii_lowercase(), value.to_string()));
+    }
+
+    let cl_values: Vec<&str> = headers
+        .iter()
+        .filter(|(k, _)| k == "content-length")
+        .map(|(_, v)| v.as_str())
+        .collect();
+    let te_values: Vec<&str> = headers
+        .iter()
+        .filter(|(k, _)| k == "transfer-encoding")
+        .map(|(_, v)| v.as_str())
+        .collect();
+    if !te_values.is_empty() {
+        let has_non_identity = te_values.iter().any(|v| {
+            v.split(',')
+                .any(|part| !part.trim().eq_ignore_ascii_case("identity"))
+        });
+        if has_non_identity || !cl_values.is_empty() {
+            return Err(PoolError::invalid_argument(
+                "ambiguous framing: Transfer-Encoding with Content-Length or non-identity Transfer-Encoding rejected",
+            ));
+        }
+    }
+    if cl_values.len() > 1 {
+        return Err(PoolError::invalid_argument(
+            "multiple Content-Length headers rejected",
+        ));
+    }
+    let content_length: usize = match cl_values.first() {
+        Some(raw_cl) => {
+            let trimmed = raw_cl.trim();
+            if trimmed.is_empty() || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
+                return Err(PoolError::invalid_argument("invalid Content-Length value"));
+            }
+            match trimmed.parse::<u64>() {
+                Ok(v) if v <= MAX_BODY_BYTES as u64 => v as usize,
+                Ok(_) => {
+                    return Err(PoolError::new(
+                        "payload_too_large",
+                        format!(
+                            "Content-Length exceeds maximum body size of {MAX_BODY_BYTES} bytes"
+                        ),
+                    ))
+                }
+                Err(_) => {
+                    return Err(PoolError::new(
+                        "payload_too_large",
+                        "Content-Length value overflows integer range",
+                    ))
+                }
+            }
+        }
+        None => 0,
+    };
+
+    let body_start = header_pos + terminator_len;
+    let available = buf.len().saturating_sub(body_start).min(content_length);
+    let mut body = Vec::with_capacity(content_length);
+    if available > 0 {
+        body.extend_from_slice(&buf[body_start..body_start + available]);
+    }
+    if available < content_length {
+        let prev_len = body.len();
+        body.resize(content_length, 0);
+        if let Err(e) = stream.read_exact(&mut body[prev_len..]) {
+            return Err(match e.kind() {
+                io::ErrorKind::UnexpectedEof => PoolError::invalid_argument(format!(
+                    "unexpected EOF in request body: expected {content_length} bytes"
+                )),
+                io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut => http_timeout_err("body"),
+                _ => io_err_to_pool(e),
+            });
+        }
+    }
+
+    Ok(HttpRequest {
+        method,
+        path,
+        query,
+        headers,
+        body,
+    })
 }
 
 pub fn io_err_to_pool(err: io::Error) -> PoolError {
-    PoolError::new("io_error", format!("io error: {err}"))
-        .with_http_status(500)
+    PoolError::new("io_error", format!("io error: {err}")).with_http_status(500)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+    use std::net::TcpListener;
+    use std::sync::mpsc;
+    use std::thread;
+
+    #[test]
+    fn origin_loopback_strict_allow_and_deny() {
+        for ok in [
+            "http://127.0.0.1:8790",
+            "http://localhost:8788",
+            "http://LOCALHOST",
+            "http://[::1]:8080",
+            "http://[::1]",
+            "https://127.0.0.1:443",
+        ] {
+            assert!(origin_is_allowed(ok, Some(8790)), "expected allow: {ok}");
+        }
+        for bad in [
+            "",
+            "http://evil.com",
+            "http://127.0.0.1.evil.com",
+            "http://127.0.0.1@evil.com",
+            "http://evil.com@127.0.0.1",
+            "http://192.168.1.5",
+            "https://127.0.0.1/",
+            "http://127.0.0.1:8790/",
+            "http://127.0.0.1/path",
+            "http://127.0.0.1?x=1",
+            "http://127.0.0.1#frag",
+            "http://localhost:0",
+            "http://localhost:99999",
+            "http://localhost:+80",
+            "http://::1",
+            "ftp://127.0.0.1",
+            "http://localhost:80\n",
+            " http://localhost",
+        ] {
+            assert!(
+                !origin_is_allowed(bad, Some(8790)),
+                "expected deny: {bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn percent_and_query_decoding_rules() {
+        assert_eq!(percent_decode("a%20b+c", false).unwrap(), "a b+c");
+        assert_eq!(percent_decode("a%20b+c", true).unwrap(), "a b c");
+        assert_eq!(percent_decode("%E4%B8%AD", false).unwrap(), "中");
+        assert!(percent_decode("%FF", false).is_err());
+        assert!(percent_decode("%", false).is_err());
+        assert!(percent_decode("%2G", false).is_err());
+
+        let q = parse_query("a=1&b=hello+world&flag&utf=%E4%B8%AD").unwrap();
+        assert_eq!(
+            q,
+            vec![
+                ("a".to_string(), "1".to_string()),
+                ("b".to_string(), "hello world".to_string()),
+                ("flag".to_string(), "".to_string()),
+                ("utf".to_string(), "中".to_string()),
+            ]
+        );
+        assert!(parse_query("").unwrap().is_empty());
+        assert!(parse_query("x=%ZZ").is_err());
+    }
+
+    fn with_socket<F>(client_fn: F) -> Result<HttpRequest, PoolError>
+    where
+        F: FnOnce(TcpStream) + Send + 'static,
+    {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let res = read_http_request(&mut stream);
+            let _ = tx.send(res);
+        });
+        let stream = TcpStream::connect(addr).unwrap();
+        let handle = thread::spawn(move || client_fn(stream));
+        let res = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        handle.join().unwrap();
+        res
+    }
+
+    #[test]
+    fn fragmented_post_reads_exact_content_length_and_decodes_path_query() {
+        let body = "Hello, 世界".as_bytes().to_vec();
+        let client_body = body.clone();
+        let res = with_socket(move |mut s| {
+            let part1 = b"post /api/v1/nav%69gate?scope=full&q=hello+world HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-";
+            s.write_all(part1).unwrap();
+            thread::sleep(Duration::from_millis(30));
+            let part2 = format!("Length: {}\r\nX-Custom: spaced \r\n\r\n", client_body.len());
+            s.write_all(part2.as_bytes()).unwrap();
+            let split = client_body.len() - 3;
+            s.write_all(&client_body[..split]).unwrap();
+            thread::sleep(Duration::from_millis(30));
+            s.write_all(&client_body[split..]).unwrap();
+        });
+        let req = res.unwrap();
+        assert_eq!(req.method, "POST");
+        assert_eq!(req.path, "/api/v1/navigate");
+        assert_eq!(req.header("x-custom"), Some("spaced"));
+        assert_eq!(req.query_param("scope"), Some("full"));
+        assert_eq!(req.query_param("q"), Some("hello world"));
+        assert_eq!(req.body, body);
+    }
+
+    #[test]
+    fn smuggling_and_oversize_bodies_rejected() {
+        let too_big = MAX_BODY_BYTES + 1;
+        let err = with_socket(move |mut s| {
+            let h = format!(
+                "POST /api/v1/navigate HTTP/1.1\r\nHost: x\r\nContent-Length: {too_big}\r\n\r\n"
+            );
+            s.write_all(h.as_bytes()).unwrap();
+            // Keep socket open without sending body; server must reject by header alone.
+            thread::sleep(Duration::from_millis(50));
+        })
+        .unwrap_err();
+        assert_eq!(err.code, "payload_too_large");
+        assert_eq!(err.http_status, 413);
+
+        let err2 = with_socket(|mut s| {
+            s.write_all(
+                b"POST / HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\nContent-Length: 5\r\n\r\n0\r\n\r\n",
+            )
+            .unwrap();
+        })
+        .unwrap_err();
+        assert_eq!(err2.code, "invalid_argument");
+        assert_eq!(err2.http_status, 400);
+
+        let err3 = with_socket(|mut s| {
+            s.write_all(
+                b"POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\nContent-Length: 5\r\n\r\n",
+            )
+            .unwrap();
+        })
+        .unwrap_err();
+        assert_eq!(err3.code, "invalid_argument");
+
+        let err4 = with_socket(|mut s| {
+            let pad = "a".repeat(MAX_HEADER_BLOCK_BYTES + 1024);
+            let _ = s.write_all(format!("GET / HTTP/1.1\r\nX-Pad: {pad}\r\n").as_bytes());
+        })
+        .unwrap_err();
+        assert_eq!(err4.code, "payload_too_large");
+    }
 }

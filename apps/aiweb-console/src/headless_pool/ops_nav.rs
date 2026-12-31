@@ -39,11 +39,26 @@ impl HeadlessPool {
                 .agent_navigate(tab.session.epoch(), url)
                 .map_err(PoolError::from_engine_message)?;
             let tab_id = tab.tab_id;
-            let result = with_field(
+            let mut result = with_field(
                 tab_summary_json(tab, &entry.id, idx == entry.active_tab),
                 "changed",
                 JsonValue::Bool(true),
             );
+            let css_warnings = tab.session.external_css_warnings();
+            if !css_warnings.is_empty() {
+                let items = css_warnings
+                    .iter()
+                    .map(|w| {
+                        JsonValue::Object(vec![
+                            field("index", JsonValue::num_u64(w.index as u64)),
+                            field("href", JsonValue::str(w.href.clone())),
+                            field("url", JsonValue::str(w.url.clone())),
+                            field("reason", JsonValue::str(w.reason.clone())),
+                        ])
+                    })
+                    .collect();
+                result = with_field(result, "warnings", JsonValue::Array(items));
+            }
             push_session_event(entry, "navigate", &format!("navigate {url}"), tab_id);
             Ok(result)
         })

@@ -392,6 +392,14 @@ impl Stylesheet {
             .into_iter()
             .map(|id| doc.text_content(id))
             .collect();
+        Self::from_ordered_css_parts(&parts)
+    }
+
+    /// Build one cascade from CSS text segments already ordered by document source
+    /// position (external `<link>` sheets and inline `<style>` blocks interleaved).
+    /// Joining before `parse` keeps `rule.order` globally monotonic across sheets;
+    /// inline `style` attributes are still applied after all rules in `style_for`.
+    pub fn from_ordered_css_parts(parts: &[String]) -> Self {
         Self::parse(&parts.join("\n"))
     }
 

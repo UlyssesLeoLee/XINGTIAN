@@ -9,6 +9,18 @@
 //! `browser_fill`. Neither endpoint dispatches JavaScript `input`/`change` events,
 //! submits forms or uploads files. JavaScript endpoints (`/execute/sync`,
 //! `/execute/async`) still return `unsupported operation`.
+//!
+//! Locator strategies supported: `css selector` (alias `css`), `tag name` (strict
+//! HTML tag-name character whitelist, lowercased before querying pool selectors),
+//! `link text` and `partial link text`; other strategies (including `xpath`)
+//! fail with HTTP 400 `invalid argument` without calling the pool.
+//! `/enabled` checks target-element `disabled` attribute presence only (no
+//! ancestor `<fieldset disabled>` propagation or CSS `:enabled` semantics).
+//! `/selected` returns `true` only for `<option>` elements carrying the DOM
+//! `selected` attribute (initial attribute model; non-option elements return
+//! `false`). `/element/{id}/screenshot` delegates to pool `screenshot` with
+//! `element_ref` and crops to the visible viewport intersection (or HTTP 400
+//! `invalid argument` for zero-area or fully off-viewport targets).
 
 use crate::headless_http::{HttpRequest, HttpResponse};
 use crate::headless_json::{field, JsonValue};
@@ -177,14 +189,8 @@ fn route_session<C: PoolCaller>(
         ["element", el, "selected"] => {
             method_check(req, &["GET"], || element_bool_state(caller, sid, el, false))
         }
-        ["element", _, "screenshot"] => {
-            if req.method == "GET" {
-                unsupported(
-                    "element screenshot cropping is not supported; use full-page GET /session/{id}/screenshot",
-                )
-            } else {
-                unknown_method(req)
-            }
+        ["element", el, "screenshot"] => {
+            method_check(req, &["GET"], || element_screenshot(caller, sid, el))
         }
         ["screenshot"] => method_check(req, &["GET"], || page_screenshot(caller, sid)),
         ["execute", "sync"] | ["execute", "async"] => {
@@ -737,11 +743,27 @@ fn find_element<C: PoolCaller>(
     }
 
     match using {
-        "css selector" | "css" => {
-            let limit = if multiple { 500 } else { 1 };
+        "css selector" | "css" | "tag name" => {
+            let selector = if using == "tag name" {
+                match normalize_tag_name_locator(value) {
+                    Ok(tag) => tag,
+                    Err(msg) => return invalid_arg(&msg),
+                }
+            } else {
+                value.to_string()
+            };
+            // Pool tag selectors only accept [A-Za-z0-9_-]; namespaced tags with
+            // a whitelisted ':' use the universal selector and exact tag filter.
+            let filter_by_tag = using == "tag name" && selector.contains(':');
+            let pool_selector = if filter_by_tag {
+                "*"
+            } else {
+                selector.as_str()
+            };
+            let limit = if multiple || filter_by_tag { 500 } else { 1 };
             let args = JsonValue::obj(vec![
                 field("session_id", JsonValue::str(sid)),
-                field("selector", JsonValue::str(value)),
+                field("selector", JsonValue::str(pool_selector)),
                 field("limit", JsonValue::num_u64(limit)),
             ]);
             let res = match call(caller, "find_elements", &args) {
@@ -751,16 +773,31 @@ fn find_element<C: PoolCaller>(
             let Some(items) = res.get("elements").and_then(JsonValue::as_array) else {
                 return unknown_error("find_elements result missing elements array");
             };
+            let filtered;
+            let matched_items = if filter_by_tag {
+                filtered = items
+                    .iter()
+                    .filter(|item| {
+                        item.get("tag")
+                            .and_then(JsonValue::as_str)
+                            .is_some_and(|t| t.eq_ignore_ascii_case(&selector))
+                    })
+                    .cloned()
+                    .collect::<Vec<_>>();
+                filtered.as_slice()
+            } else {
+                items
+            };
             if !multiple {
-                return match items.first() {
+                return match matched_items.first() {
                     Some(item) => match item.get("element_ref").and_then(JsonValue::as_str) {
                         Some(r) => ok_value(wrap_element(r)),
                         None => unknown_error("find_elements item missing element_ref"),
                     },
-                    None => no_such_element(&format!("no element matches selector '{value}'")),
+                    None => no_such_element(&format!("no element matches selector '{selector}'")),
                 };
             }
-            wrap_many(items)
+            wrap_many(matched_items)
         }
         "link text" | "partial link text" => {
             let partial = using == "partial link text";
@@ -801,9 +838,27 @@ fn find_element<C: PoolCaller>(
             wrap_many(&matched)
         }
         other => invalid_arg(&format!(
-            "unsupported locator strategy '{other}'; supported strategies: 'css selector', 'link text', 'partial link text' (xpath is not supported)"
+            "unsupported locator strategy '{other}'; supported strategies: 'css selector', 'tag name', 'link text', 'partial link text' (xpath is not supported)"
         )),
     }
+}
+
+/// Strict HTML tag-name whitelist: ASCII letter first, then ASCII alphanumeric,
+/// `-`, `_` or `:`. Rejects all selector combinators, whitespace, quotes and
+/// punctuation so `tag name` can never inject compound/complex CSS selectors.
+fn normalize_tag_name_locator(raw: &str) -> Result<String, String> {
+    let bytes = raw.as_bytes();
+    let valid = !bytes.is_empty()
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1..]
+            .iter()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(*b, b'-' | b'_' | b':'));
+    if !valid {
+        return Err(format!(
+            "invalid tag name '{raw}': expected ASCII letter followed by ASCII letters, digits, '-', '_' or ':'"
+        ));
+    }
+    Ok(raw.to_ascii_lowercase())
 }
 
 fn wrap_many(items: &[JsonValue]) -> HttpResponse {
@@ -970,14 +1025,51 @@ fn element_attribute<C: PoolCaller>(caller: &C, sid: &str, el: &str, name: &str)
     ok_value(val)
 }
 
+/// Element `enabled` / `selected` from DOM attributes via `element_info`:
+/// - `enabled` (`enabled == true`): `disabled` attribute absent -> `true`, present
+///   (any value, including `"false"` or `""`) -> `false`. Non-interactive elements
+///   follow the same attribute-only rule. Ancestor `<fieldset disabled>`
+///   propagation, form-owner state and CSS pseudo-class semantics are NOT modeled.
+/// - `selected` (`enabled == false`): only `<option>` with `selected` attribute
+///   present returns `true` (initial DOM attribute, not a live `<select>` model);
+///   all non-`<option>` elements return `false` per W3C semantics.
 fn element_bool_state<C: PoolCaller>(
     caller: &C,
     sid: &str,
     el: &str,
     enabled: bool,
 ) -> HttpResponse {
-    match element_info(caller, sid, el, None) {
-        Ok(_) => ok_value(JsonValue::Bool(enabled)),
+    let attr = if enabled { "disabled" } else { "selected" };
+    let info = match element_info(caller, sid, el, Some(attr)) {
+        Ok(v) => v,
+        Err(resp) => return resp,
+    };
+    let attr_present = info.get("attr_value").is_some_and(|v| !v.is_null());
+    if enabled {
+        return ok_value(JsonValue::Bool(!attr_present));
+    }
+    let tag = info
+        .get("tag")
+        .or_else(|| info.get("tag_name"))
+        .and_then(JsonValue::as_str)
+        .unwrap_or("");
+    ok_value(JsonValue::Bool(
+        tag.eq_ignore_ascii_case("option") && attr_present,
+    ))
+}
+
+fn element_screenshot<C: PoolCaller>(caller: &C, sid: &str, el: &str) -> HttpResponse {
+    let args = JsonValue::obj(vec![
+        field("session_id", JsonValue::str(sid)),
+        field("element_ref", JsonValue::str(percent_decode_segment(el))),
+        field("highlight_refs", JsonValue::Bool(false)),
+        field("full_page", JsonValue::Bool(false)),
+    ]);
+    match call(caller, "screenshot", &args) {
+        Ok(res) => match res.get("data_base64").and_then(JsonValue::as_str) {
+            Some(b64) => ok_value(JsonValue::str(b64)),
+            None => unknown_error("screenshot result missing data_base64"),
+        },
         Err(resp) => resp,
     }
 }

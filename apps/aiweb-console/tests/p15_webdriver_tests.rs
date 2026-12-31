@@ -520,25 +520,39 @@ fn find_element_wraps_standard_key_and_empty_multiple_returns_array() {
             .and_then(JsonValue::as_str),
         Some("invalid argument")
     );
+    assert!(
+        body_json(&r)
+            .get("value")
+            .and_then(|v| v.get("message"))
+            .and_then(JsonValue::as_str)
+            .is_some_and(|m| m.contains("xpath is not supported")),
+        "xpath error message must keep explicit unsupported reason"
+    );
     assert_eq!(pool.calls().len(), before, "xpath must not call pool");
 }
 
 fn element_ops_responder(op: &str, args: &JsonValue) -> Result<JsonValue, PoolError> {
     match op {
-        "element_info" => Ok(JsonValue::obj(vec![
-            ("text".into(), JsonValue::str("Click me")),
-            ("tag".into(), JsonValue::str("button")),
-            ("attr_value".into(), JsonValue::str("primary")),
-            (
-                "rect".into(),
-                JsonValue::obj(vec![
-                    ("x".into(), JsonValue::num_i64(10)),
-                    ("y".into(), JsonValue::num_i64(20)),
-                    ("w".into(), JsonValue::num_i64(100)),
-                    ("h".into(), JsonValue::num_i64(40)),
-                ]),
-            ),
-        ])),
+        "element_info" => {
+            let attr_value = match args.get("attr").and_then(JsonValue::as_str) {
+                None | Some("disabled") | Some("selected") => JsonValue::Null,
+                Some(_) => JsonValue::str("primary"),
+            };
+            Ok(JsonValue::obj(vec![
+                ("text".into(), JsonValue::str("Click me")),
+                ("tag".into(), JsonValue::str("button")),
+                ("attr_value".into(), attr_value),
+                (
+                    "rect".into(),
+                    JsonValue::obj(vec![
+                        ("x".into(), JsonValue::num_i64(10)),
+                        ("y".into(), JsonValue::num_i64(20)),
+                        ("w".into(), JsonValue::num_i64(100)),
+                        ("h".into(), JsonValue::num_i64(40)),
+                    ]),
+                ),
+            ]))
+        }
         _ => ok_default(op, args),
     }
 }
@@ -676,7 +690,6 @@ fn explicitly_unsupported_operations_never_touch_pool() {
         ("POST", "/session/s1/window/maximize"),
         ("POST", "/session/s1/window/minimize"),
         ("POST", "/session/s1/window/fullscreen"),
-        ("GET", "/session/s1/element/e1-1/screenshot"),
         ("GET", "/session/s1/cookie"),
         ("POST", "/session/s1/cookie"),
     ];

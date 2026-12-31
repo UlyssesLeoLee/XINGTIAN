@@ -71,9 +71,20 @@
   - 修复：本提交将 `ci.yml` 的 mutation 缓存键升级为独立命名空间 `red-green-mutation-shards4-v1-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}`（restore-keys 同步），使 `.mutation_target/s0..s3` 可被保存与恢复。
 - 后续最终 HEAD 的 CI run（含 `shards4-v1` 冷/热缓存两跑）结果在最终推送完成后追加记录于本文件第 6 节，远端 matrix artifact 同步核对 98/98 PASS。
 
-## 6. 最终推送后 CI 复核（待最终提交推送后追加）
+## 6. 最终推送后 CI 复核（`shards4-v1` 新缓存命名空间两轮全量实测）
 
-- 待补：最终 HEAD SHA、CI run ID、两 job 墙钟、热/冷缓存口径及远端 `red-green-matrix` artifact 核验结果。
+两轮均使用修复后的缓存键 `red-green-mutation-shards4-v1-Linux-cb62ae4...`，两 job 全部 `conclusion=success`，远端上传的 `red-green-matrix-<run_id>` artifact 经独立下载解压核验：`all_passed=True`、`total=98`、`passed=98`、红 `rc=101` 且分类 `test_failed`。
+
+| Run ID | HEAD SHA | 分片 target 缓存口径 | `offline-rust-tests` job 墙钟 | `red-green-mutation` job 墙钟 | 其中 `--shards 4` 门禁步骤 | `Post Cache` 步骤 | run 总墙钟 | 相对 P16 基线 377.0s |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| `52983160514`（Run B） | `3a32ce709e3a2e2f84ed727958372c550666d606` | 新键首轮冷分片 target（无 restore 命中，`Cache` 步骤 0s；跑完 `Post Cache` 9s 写入 597,148,092 字节新缓存） | 101.0s | **258.0s** | **229.0s** | 9.0s | **269.0s**（14:37:27Z→14:41:56Z） | **−28.7%**（最接近但未严格达 30%） |
+| `52984047840`（Run C，MANIFEST 提交） | `54a974859396350521937e17e5b99958224b7b28` | 命中 `shards4-v1` 热分片缓存（`Cache` 恢复 8s；`Post Cache` 1s 确认键已存在跳过） | 102.0s | **355.0s** | **330.0s** | 1.0s | **363.0s**（14:43:33Z→14:49:36Z） | **−3.7%**（未达标） |
+
+**诚实结论与波动分析**：
+- 三轮 `--shards 4` CI（Run A 旧缓存 342.0s、Run B 冷分片缓存 269.0s、Run C 热分片缓存 363.0s）**全部通过全部门禁与 98/98 变异红绿测试**，但 CI 墙钟在 **269s–363s** 区间大幅波动：热缓存 Run C 的门禁步骤（330s）反而比冷分片 Run B（229s）慢 101s，说明 **GitHub `ubuntu-latest` 托管机（4 vCPU、共享云实例邻居噪声）上 4 个分片同时编译/测试的 CPU 争用与宿主邻居调度噪声**对墙钟起主导作用，缓存热/冷不是唯一决定因素（Run C 恢复缓存还需额外 8s 下载解压 597MB）。
+- `offline-rust-tests` 在 P18/P19 为 **91–102s**（`run_all.sh` 步骤 65–75s），高于 P17 首次拆 job 时的 **58s**（run_all 步骤同阶段），与本阶段测试规模从 1243 增至 1331、源码/校验数据增加有关。
+- 因此 P17-04a 设定的“CI 墙钟降幅 ≥30%”目标：**最低一轮 269.0s 对应 28.7%（接近但未达），最终 MANIFEST HEAD 一轮 363.0s 对应 3.7%，整体判定未稳定达成 30%**。我们不挑选最好的一次冒充稳定达标，三轮原始数据完整呈现。并行双 job 架构与 45/60min 超时余量均工作正常，每次推送的所有门禁均全绿。
+- 本文件第 6 节补充与文档同步提交推送后触发的后续 CI run 结果，由主会话在最终交付回复中另行报告确认 `conclusion=success`（不再回改本文件，避免无限追加提交）。
 
 ## 7. 仍需人类本人完成的边界事项
 

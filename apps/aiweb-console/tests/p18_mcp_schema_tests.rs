@@ -1204,6 +1204,9 @@ fn browser_events_wait_ms_schema_declares_bounded_0_to_30000_integer() {
 #[test]
 fn browser_evaluate_absent_and_31_tools_biject_canonical_ops() {
     let tools = aiweb_console::mcp_catalog::tool_definitions();
+    // P19-03: MCP stays at 31 tools; the 2 extra pool ops (export/import_session_state)
+    // are pool/REST-only and intentionally not exposed as MCP tools so session form
+    // values stay out of LLM tool context. Bijection holds after excluding that pair.
     assert_eq!(tools.len(), 31);
     let names: BTreeSet<&str> = tools
         .iter()
@@ -1211,6 +1214,10 @@ fn browser_evaluate_absent_and_31_tools_biject_canonical_ops() {
         .collect();
     assert!(!names.contains("browser_evaluate"));
     assert_eq!(tool_name_to_op("browser_evaluate"), None);
+    assert_eq!(tool_name_to_op("browser_export_session_state"), None);
+    assert_eq!(tool_name_to_op("browser_import_session_state"), None);
+    assert_eq!(tool_name_to_op("export_session_state"), None);
+    assert_eq!(tool_name_to_op("import_session_state"), None);
 
     let mapped_ops: BTreeSet<&str> = names
         .iter()
@@ -1218,7 +1225,13 @@ fn browser_evaluate_absent_and_31_tools_biject_canonical_ops() {
             tool_name_to_op(name).unwrap_or_else(|| panic!("no pool op mapping for {name}"))
         })
         .collect();
-    let canonical: BTreeSet<&str> = CANONICAL_OPS.iter().copied().collect();
+    let canonical: BTreeSet<&str> = CANONICAL_OPS
+        .iter()
+        .copied()
+        .filter(|op| !matches!(*op, "export_session_state" | "import_session_state"))
+        .collect();
+    assert_eq!(CANONICAL_OPS.len(), 33);
+    assert_eq!(canonical.len(), 31);
     assert_eq!(mapped_ops.len(), 31);
     assert_eq!(mapped_ops, canonical);
 }

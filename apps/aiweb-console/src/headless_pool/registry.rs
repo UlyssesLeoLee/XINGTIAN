@@ -1,6 +1,6 @@
 //! Static operation plugin registry for `HeadlessPool`.
 //!
-//! All 31 canonical pool operations are registered as pure-`std` trait objects
+//! All 33 canonical pool operations are registered as pure-`std` trait objects
 //! (`Arc<dyn PoolOperationPlugin>`) in exact `CANONICAL_OPS` order. Resolution is a
 //! name lookup into a prebuilt index mapping to trait-object `execute` dispatch.
 //! No runtime dynamic library loading or unsafe ABI is involved.
@@ -120,6 +120,12 @@ fn op_type(p: &HeadlessPool, a: &JsonValue) -> Result<JsonValue, PoolError> {
 }
 fn op_input_value(p: &HeadlessPool, a: &JsonValue) -> Result<JsonValue, PoolError> {
     p.op_input_value(a)
+}
+fn op_export_session_state(p: &HeadlessPool, a: &JsonValue) -> Result<JsonValue, PoolError> {
+    p.op_export_session_state(a)
+}
+fn op_import_session_state(p: &HeadlessPool, a: &JsonValue) -> Result<JsonValue, PoolError> {
+    p.op_import_session_state(a)
 }
 
 type RawPluginSpec = (
@@ -347,6 +353,20 @@ const BUILTIN_PLUGIN_SPECS: &[RawPluginSpec] = &[
         true,
         "Read real live form value (unmasked even for password; element_info/snapshot mask password).",
         op_input_value,
+    ),
+    (
+        "export_session_state",
+        "session",
+        true,
+        "Export bounded versioned session state (URLs, scroll_y, non-password form values; no cookies/passwords; pool/REST only, intentionally not exposed as MCP tools to keep session data out of LLM tool context).",
+        op_export_session_state,
+    ),
+    (
+        "import_session_state",
+        "lifecycle",
+        false,
+        "Restore bounded session state via normal navigate/fill with live epoch and egress checks (pool/REST only, intentionally not exposed as MCP tools to keep session data out of LLM tool context).",
+        op_import_session_state,
     ),
 ];
 

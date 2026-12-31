@@ -103,11 +103,20 @@ git worktrees (detached at the caller's HEAD) and independent cargo target
 directories (`.mutation_target/s{k}` by default). All shard worktrees pass full
 `preflight_mutations` before any mutation runs; preflight errors exit with rc=2
 without modifying sources or writing the matrix. `--dry-run-plan` prints the
-deterministic LPT shard plan as JSON and exits rc=0 without touching anything.
-`--worktree-root` / `--target-root` override the parent directories of shard
-worktrees / cargo target dirs (used for isolated local runs and tests).
+deterministic compile-unit-clustered, quota-balanced shard plan as JSON and
+exits rc=0 without touching anything. `--worktree-root` / `--target-root`
+override the parent directories of shard worktrees / cargo target dirs (used
+for isolated local runs and tests).
+
+Fast linker auto-configuration: by default each process resolves a fast linker
+once (cached so all cargo invocations share one identical environment) and merges
+it into `run_test` for both sharded and legacy contexts: on Windows `rust-lld.exe`
+from `rustc --print sysroot` is used for the host target linker; on Linux `clang`
++ `ld.lld` (`-fuse-ld=lld`) are used when available. Explicit caller settings such
+as `CARGO_TARGET_<HOST>_LINKER` are never overridden. Set
+`AIWEB_GATE_NO_FAST_LINKER=1` to opt out and reproduce the default system linker.
 """
-import argparse, concurrent.futures, json, os, pathlib, subprocess, sys, time
+import argparse, concurrent.futures, json, os, pathlib, shutil, subprocess, sys, time
 from dataclasses import dataclass
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -1496,6 +1505,61 @@ class ShardContext:
     branch: str = ""
 
 
+_FAST_LINKER_ENV_CACHE: dict | None = None
+
+
+def _fast_linker_env() -> dict:
+    """Compute (once per process) fast-linker cargo env vars, or {} to opt out.
+
+    Cached so all threads/cargo calls in this process see an identical env and
+    never trigger cargo fingerprint churn. `AIWEB_GATE_NO_FAST_LINKER=1` always
+    returns {} (checked before the cache so toggling it takes effect at once).
+    """
+    global _FAST_LINKER_ENV_CACHE
+    if os.environ.get("AIWEB_GATE_NO_FAST_LINKER") == "1":
+        return {}
+    if _FAST_LINKER_ENV_CACHE is not None:
+        return dict(_FAST_LINKER_ENV_CACHE)
+    result = {}
+    try:
+        if sys.platform == "win32":
+            vv = subprocess.check_output(
+                ["rustc", "-vV"], text=True, stderr=subprocess.DEVNULL, timeout=20)
+            host = next((line.split(":", 1)[1].strip() for line in vv.splitlines()
+                         if line.startswith("host:")), "")
+            sysroot = subprocess.check_output(
+                ["rustc", "--print", "sysroot"], text=True,
+                stderr=subprocess.DEVNULL, timeout=20).strip()
+            lld = pathlib.Path(sysroot) / "lib" / "rustlib" / host / "bin" / "rust-lld.exe"
+            if not lld.is_file():
+                lld = lld.with_name("rust-lld")
+            key = f"CARGO_TARGET_{host.upper().replace('-', '_')}_LINKER"
+            if host and lld.is_file():
+                check = subprocess.run(
+                    [str(lld), "-flavor", "gnu", "--version"],
+                    capture_output=True, text=True, timeout=20)
+                if check.returncode == 0 and key not in os.environ:
+                    result[key] = str(lld)
+        elif sys.platform.startswith("linux"):
+            clang = shutil.which("clang")
+            lld = shutil.which("ld.lld")
+            if clang and lld:
+                linker_key = "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER"
+                rustflags_key = "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS"
+                if linker_key not in os.environ:
+                    result[linker_key] = clang
+                flag_key = rustflags_key if rustflags_key in os.environ else "RUSTFLAGS"
+                existing = os.environ.get(flag_key, "")
+                if "-fuse-ld" not in existing:
+                    result[flag_key] = (
+                        f"{existing} -C link-arg=-fuse-ld=lld" if existing
+                        else "-C link-arg=-fuse-ld=lld")
+    except Exception:
+        result = {}
+    _FAST_LINKER_ENV_CACHE = dict(result)
+    return result
+
+
 def run_test(test, target=TEST, package="aiweb-core", unit_bin=False, unit_lib=False,
              ctx: ShardContext | None = None):
     kind = cargo_target_kind(unit_bin=unit_bin, unit_lib=unit_lib)
@@ -1511,6 +1575,7 @@ def run_test(test, target=TEST, package="aiweb-core", unit_bin=False, unit_lib=F
         cwd = WT
         env = dict(os.environ)
         env.update(ENV)
+    env.update(_fast_linker_env())
     p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True)
     return p.returncode, (p.stdout + p.stderr)
 
@@ -1681,28 +1746,143 @@ def estimate_mutation_weight(m) -> int:
     return w
 
 
-def assign_shards(mutations, n: int) -> list[list[int]]:
-    """Greedy LPT (longest processing time first) bin packing into `n` shards.
+# Relative estimated cold-start (first compile+link of a unit binary in a shard's
+# fresh target dir) and per-item marginal rebuild+link costs. Keeping a test
+# target's mutations together in one shard avoids paying the cold link repeatedly.
+_GROUP_SETUP_BASE = {
+    "aiweb-core": 40,
+    "aiweb-console": 60,
+    "aiweb-ego": 85,
+    "aiweb-headed": 75,
+}
+_ITEM_MARGINAL_BASE = {
+    "aiweb-core": 12,
+    "aiweb-console": 18,
+    "aiweb-ego": 26,
+    "aiweb-headed": 22,
+}
 
-    Pure and deterministic: sorts by (-weight, original_index), assigns each item
-    to the shard with minimum (cumulative_weight, shard_index), then returns each
-    shard's indices sorted ascending. `n == 1` returns `[list(range(len))]`.
+
+def _unit_group_key(m) -> tuple[str, str, str]:
+    """Compile-unit identity: (package, cargo unit kind, test target or '')."""
+    unit_lib = bool(m.get("lib", False))
+    unit_bin = bool(m.get("bin", False))
+    return (
+        m.get("package", "aiweb-core"),
+        cargo_target_kind(unit_bin=unit_bin, unit_lib=unit_lib),
+        "" if unit_lib else m.get("target", TEST),
+    )
+
+
+def _group_setup_cost(key) -> int:
+    pkg, kind, _ = key
+    cost = _GROUP_SETUP_BASE.get(pkg, 40)
+    if kind == "--lib":
+        cost += 20
+    elif kind == "--bin":
+        cost += 8
+    return cost
+
+
+def _item_marginal_cost(m) -> int:
+    cost = _ITEM_MARGINAL_BASE.get(m.get("package", "aiweb-core"), 12)
+    if m.get("lib", False):
+        cost += 4
+    return cost
+
+
+def assign_shards(mutations, n: int) -> list[list[int]]:
+    """Compile-unit clustered, exact-quota deterministic shard assignment.
+
+    Bucket sizes are exactly `[base+1 if k < rem else base]` (`divmod(N, n)`).
+    Uses bounded beam search over whole compile-unit groups to minimize bucket
+    estimated cost `sum(setup of groups present) + sum(item marginal costs)`
+    (primary `max(bucket_cost)`), with a capacity-constrained group-aware greedy
+    fallback that mathematically guarantees exact target quotas. Pure, read-only,
+    and independent of Python hash randomization.
     """
     if n < 1:
         raise ValueError(f"shards must be >= 1, got {n}")
     if n == 1:
         return [list(range(len(mutations)))]
-    weights = [estimate_mutation_weight(m) for m in mutations]
-    order = sorted(range(len(mutations)), key=lambda i: (-weights[i], i))
-    loads = [0] * n
+    total_items = len(mutations)
+    base, rem = divmod(total_items, n)
+    target_sizes = tuple(base + 1 if k < rem else base for k in range(n))
+    if total_items == 0:
+        return [[] for _ in range(n)]
+
+    grouped = {}
+    for idx, m in enumerate(mutations):
+        grouped.setdefault(_unit_group_key(m), []).append(idx)
+    groups = []
+    for key, idxs in sorted(
+            grouped.items(),
+            key=lambda kv: (-len(kv[1]), -_group_setup_cost(kv[0]), kv[0])):
+        idxs_t = tuple(sorted(idxs))
+        mcosts = tuple(_item_marginal_cost(mutations[i]) for i in idxs_t)
+        groups.append((key, idxs_t, _group_setup_cost(key), mcosts, sum(mcosts)))
+
+    # State: (counts_tuple, cost_loads_tuple, group_bitmask_per_bucket, index_tuples)
+    zero_c = (0,) * n
+    zero_l = (0,) * n
+    zero_m = (0,) * n
+    zero_b = ((),) * n
+    beam = [(zero_c, zero_l, zero_m, zero_b)]
+    width = 512
+    for gi, (_, gidxs, setup, _, marginal_sum) in enumerate(groups):
+        gc = len(gidxs)
+        nxt = {}
+        for counts, loads, masks, buckets in beam:
+            for b in range(n):
+                if counts[b] + gc > target_sizes[b]:
+                    continue
+                nc = list(counts)
+                nc[b] += gc
+                nl = list(loads)
+                nl[b] += setup + marginal_sum
+                nm = list(masks)
+                nm[b] |= (1 << gi)
+                nm_t = tuple(nm)
+                if nm_t in nxt:
+                    continue
+                nb = list(buckets)
+                nb[b] = nb[b] + gidxs
+                nxt[nm_t] = (tuple(nc), tuple(nl), nm_t, tuple(nb))
+        if not nxt:
+            break
+
+        def rank(st):
+            _, loads, masks, _ = st
+            s = sum(loads)
+            dev = sum(abs(l * n - s) for l in loads)
+            return (max(loads) * n + dev, sum(l * l for l in loads), masks)
+
+        beam = sorted(nxt.values(), key=rank)[:width]
+
+    exact = [st for st in beam if st[0] == target_sizes]
+    if exact:
+        best = min(exact, key=lambda st: (
+            max(st[1]), sum(l * l for l in st[1]), tuple(sorted(b) for b in st[3])))
+        return [sorted(b) for b in best[3]]
+
+    # Guaranteed fallback: group-major items placed into non-full min-load buckets,
+    # preferring buckets already holding the same compile unit. Since sum(target_sizes)
+    # == total_items and every item goes to a non-full bucket, quotas are exact.
     buckets = [[] for _ in range(n)]
-    for i in order:
-        k = min(range(n), key=lambda j: (loads[j], j))
-        buckets[k].append(i)
-        loads[k] += weights[i]
-    for b in buckets:
-        b.sort()
-    return buckets
+    loads = [0] * n
+    counts = [0] * n
+    present = [set() for _ in range(n)]
+    for gkey, idxs, setup, mcosts, _ in groups:
+        for i, mc in zip(idxs, mcosts):
+            b = min(
+                (k for k in range(n) if counts[k] < target_sizes[k]),
+                key=lambda k: (0 if gkey in present[k] else 1, loads[k], counts[k], k))
+            already = gkey in present[b]
+            buckets[b].append(i)
+            present[b].add(gkey)
+            counts[b] += 1
+            loads[b] += mc if already else (mc + setup)
+    return [sorted(b) for b in buckets]
 
 
 def shard_paths(shards: int, k: int, worktree_root=None, target_root=None):
@@ -1784,23 +1964,36 @@ def _format_item_lines(m, entry, ok, logs, exc_msg=None):
     return lines
 
 
-def _run_shard_worker(positions, mutations, ctx):
+def _run_shard_worker(positions, mutations, ctx, shard_id=0, shard_total=None):
     """Run one shard's items serially (by ascending position) inside its context.
 
     Returns list of (position, entry, ok, lines) tuples. Never touches rg.WT or
     rg.ENV globals. Source bytes of each item are restored in run_one_mutation's
     finally block; a final best-effort worktree status check is left to cleanup.
+    Emits flushed per-item progress and a summary line without altering `lines`.
     """
+    if shard_total is None:
+        shard_total = len(positions)
     out = []
-    for pos in positions:
+    t0 = time.monotonic()
+    for done, pos in enumerate(positions, 1):
         m = mutations[pos]
+        item_t0 = time.monotonic()
         try:
             entry, ok, logs = run_one_mutation(m, ctx=ctx)
             lines = _format_item_lines(m, entry, ok, logs)
         except Exception as exc:
             entry, ok = _error_entry(m), False
             lines = _format_item_lines(m, entry, ok, [], exc_msg=str(exc))
+        item_s = time.monotonic() - item_t0
+        elapsed_s = time.monotonic() - t0
+        print(f"[shard {shard_id}] {done}/{shard_total} idx={pos} "
+              f"{'PASS' if ok else 'FAIL'} item_s={item_s:.2f} "
+              f"elapsed_s={elapsed_s:.2f}", flush=True)
         out.append((pos, entry, ok, lines))
+    ok_n = sum(1 for item in out if item[2])
+    print(f"[shard {shard_id}] summary ok={ok_n}/{len(out)} "
+          f"elapsed_s={time.monotonic() - t0:.2f}", flush=True)
     return out
 
 
@@ -1885,7 +2078,8 @@ def run_mutations_with_shards(mutations_or_indices=None, shards=1,
         all_ok = True
         if shards == 1:
             for pos, entry, ok, lines in _run_shard_worker(
-                    list(range(total)), mutations, contexts[0]):
+                    list(range(total)), mutations, contexts[0],
+                    shard_id=0, shard_total=total):
                 all_ok = all_ok and ok
                 results[pos] = entry
                 for line in lines:
@@ -1898,7 +2092,8 @@ def run_mutations_with_shards(mutations_or_indices=None, shards=1,
                         print(f"[shard {k}] running {len(s['indices'])} mutations in "
                               f"{contexts[k].wt} (target {contexts[k].target_dir})", flush=True)
                     futures.append(pool.submit(_run_shard_worker, s["indices"],
-                                               mutations, contexts[k]))
+                                               mutations, contexts[k],
+                                               shard_id=k, shard_total=len(s["indices"])))
                 for fut in futures:
                     for pos, entry, ok, lines in fut.result():
                         all_ok = all_ok and ok

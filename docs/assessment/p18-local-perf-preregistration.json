@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "frozen_at": "2026-12-31T00:00:00Z",
+  "code_sha": "938f3e2280e5d73442fbf47370fdb1826283435c",
+  "code_sha_note": "Toolchain development baseline (dev 938f3e2). Formal A/B runs in P19-04 must additionally record the exact merged commit SHA at measurement time; task_set_sha256 and seed are frozen here.",
+  "seed": 20261231,
+  "rounds_min": 5,
+  "rounds_formal_target": 5,
+  "scenarios": [
+    "l1_pool_nav_extract",
+    "l2_http_mixed",
+    "l3_long_short_mix",
+    "session_churn"
+  ],
+  "task_set_canonical_definition": "{\"version\":1,\"scenarios\":{\"l1_pool_nav_extract\":{\"sessions\":4,\"ops_per_round\":48,\"pattern\":\"16x(navigate about:home|about:guide|about:styles + extract text max_chars=400 + snapshot viewport max_chars=600)\",\"order\":\"seeded_fisher_yates_per_round\"},\"l2_http_mixed\":{\"sessions\":4,\"threads\":4,\"tasks_per_round\":32,\"task\":\"navigate + extract text max_chars=400\",\"endpoints\":{\"fast\":\"/fast\",\"slow\":\"/slow?ms=20\",\"slow_tasks_per_round\":8}},\"l3_long_short_mix\":{\"long_sessions\":4,\"short_sessions\":4,\"long_threads\":4,\"long_ops_per_thread\":4,\"long_op\":\"wait time_ms=100\",\"short_threads\":4,\"short_op\":\"alternate session_info and navigate about:home until long done and >=8 short ops\"},\"session_churn\":{\"cycles_per_round\":16,\"cycle_ops\":[\"session_create(initial_url=about:home)\",\"tab_new(initial_url=about:guide)\",\"tab_close(tab_id)\",\"session_close\"]}}}",
+  "task_set_sha256": "1436b33cf4ea93f6fe0b834fdf4776788ea35dbcfcb236da6c472c0c61c2ea53",
+  "prng_algorithm": "splitmix64",
+  "statistical_conventions": {
+    "percentile": "linear interpolation on sorted copy, pos = (p/100)*(n-1), p in [0,100]; empty slice -> 0.0",
+    "stddev": "sample standard deviation with denominator n-1 (0.0 for n<2)",
+    "paired_diff": "d_i = b_i - a_i (treatment/second minus control/first); 95% CI uses two-sided Student t table for df=1..30 and z=1.96 for df>30",
+    "bootstrap": "optional paired-index bootstrap with SeededRng fixed seed, N=2000 resamples, 2.5%/97.5% linear-interpolation percentiles",
+    "non_inferiority_margin_ratio": 1.05,
+    "non_inferiority_margin_abs_ms": 5.0
+  },
+  "exclusion_rules": {
+    "scope_exclusion": "Only scenarios outside the user's explicit --scenario selection are not executed and are reported as scope-excluded; they are never silently dropped from a selected scenario.",
+    "runtime_failures": "Runtime operation errors, timeouts, panics caught by HeadlessPool, and anomalous samples are NEVER excluded: failed operation timings remain in latency arrays and errors are counted in errors.",
+    "os_jitter": "No post-hoc outlier deletion (no IQR/mad/z-score trimming) for OS scheduling jitter, background compilation noise, GC-less allocator spikes or thermal variance.",
+    "incomplete_rounds": "Rounds are never retried-and-replaced; all requested rounds are reported in raw wall_ms arrays."
+  },
+  "decision_rule": {
+    "direction_convention": "For latency metrics lower is better: control = baseline samples, treatment = candidate samples, paired difference d_i = treatment_i - control_i (ms).",
+    "non_inferiority_formula": "Non-inferior iff (p95_treatment <= 1.05 * p95_control) AND (lower_bound_95ci(mean_diff_paired_round_wall_or_task_latencies) > -delta_abs) where delta_abs is the predeclared practical margin (default 5.0 ms for latency, or 0.05 * p95_control when explicitly scaled).",
+    "improvement_formula": "Improved iff (p95_treatment < p95_control) AND (upper_bound_95ci(mean_diff_paired) < 0), corroborated by paired bootstrap 95% CI (N=2000, fixed seed) lying entirely below 0. For throughput, reverse inequality direction and compare p50/throughput with higher-is-better convention stated in the report.",
+    "fairness_metrics": "L3 reports mixed_short_p95_ms, mixed_short_p99_ms and mixed_long_completion_ratio (= completed_long / planned_long). Any fairness admission assertion from P18-01 pool_admission_metrics is a separate follow-up once that public API is merged; this harness does not depend on private fields."
+  },
+  "evidence_boundary": "LOCAL_ENGINEERING_BENCHMARK_ONLY; NOT_FORMAL_ST_EVIDENCE; NOT_AC03_CHROMIUM_COMPARISON",
+  "deferred_formal_runs": "Formal 30min calibration soak, 2h soak and 5-round A/B on an exclusive machine wall-clock are deferred to P19-04. Local 120s runs are engineering calibration smoke only and measure in the presence of concurrent host load."
+}

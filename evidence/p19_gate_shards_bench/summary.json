@@ -1,0 +1,59 @@
+[
+  {
+    "run": 1,
+    "label": "shards4_cold_partition_targets",
+    "args": [
+      "--shards",
+      "4"
+    ],
+    "rc": 0,
+    "wall_seconds": 1840.0,
+    "all_passed": true,
+    "total": 98,
+    "passed_true": 98,
+    "red_rcs": [
+      101
+    ],
+    "red_classes": [
+      "test_failed"
+    ]
+  },
+  {
+    "run": 2,
+    "label": "shards1_warm_default_target",
+    "args": [
+      "--shards",
+      "1"
+    ],
+    "rc": 0,
+    "wall_seconds": 3146.7,
+    "all_passed": true,
+    "total": 98,
+    "passed_true": 98,
+    "red_rcs": [
+      101
+    ],
+    "red_classes": [
+      "test_failed"
+    ]
+  },
+  {
+    "run": 3,
+    "label": "shards4_warm_partition_targets",
+    "args": [
+      "--shards",
+      "4"
+    ],
+    "rc": 0,
+    "wall_seconds": 2914.65,
+    "all_passed": true,
+    "total": 98,
+    "passed_true": 98,
+    "red_rcs": [
+      101
+    ],
+    "red_classes": [
+      "test_failed"
+    ]
+  }
+]

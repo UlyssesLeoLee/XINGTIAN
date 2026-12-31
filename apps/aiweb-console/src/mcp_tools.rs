@@ -1155,12 +1155,25 @@ mod tests {
             Some(false)
         );
 
-        let stub_err = call_tool_via_pool(&pool, "browser_session_list", &JsonValue::obj(vec![]));
+        let real_list = call_tool_via_pool(&pool, "browser_session_list", &JsonValue::obj(vec![]));
         assert_eq!(
-            stub_err.get("isError").and_then(JsonValue::as_bool),
+            real_list.get("isError").and_then(JsonValue::as_bool),
+            Some(false)
+        );
+
+        let real_err = call_tool_via_pool(
+            &pool,
+            "browser_session_info",
+            &JsonValue::obj(vec![field(
+                "session_id",
+                JsonValue::str("s-does-not-exist"),
+            )]),
+        );
+        assert_eq!(
+            real_err.get("isError").and_then(JsonValue::as_bool),
             Some(true)
         );
-        assert!(stub_err
+        assert!(real_err
             .get("structuredContent")
             .unwrap()
             .get("error")

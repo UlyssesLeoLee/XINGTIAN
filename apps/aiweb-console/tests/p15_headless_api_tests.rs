@@ -1334,11 +1334,20 @@ fn rest_router_direct_status_envelopes_and_webdriver_delegation() {
         "session_not_found"
     );
 
-    // Delegation to webdriver_compat (stub in D1 worktree returns not_implemented payload).
+    // Delegation to real webdriver_compat implementation.
     let wd = handle_request(&pool, &make_req("GET", "/status", None));
-    assert!(String::from_utf8_lossy(&wd.body).contains("WebDriver router"));
+    assert_eq!(wd.status, 200);
+    let wd_json = parse_resp_json(&wd);
+    assert_eq!(
+        wd_json
+            .get("value")
+            .and_then(|v| v.get("ready"))
+            .and_then(JsonValue::as_bool),
+        Some(true)
+    );
     let wd2 = handle_request(&pool, &make_req("POST", "/session", Some("{}")));
-    assert!(String::from_utf8_lossy(&wd2.body).contains("WebDriver router"));
+    assert_eq!(wd2.status, 200);
+    assert!(String::from_utf8_lossy(&wd2.body).contains("sessionId"));
 }
 
 #[test]

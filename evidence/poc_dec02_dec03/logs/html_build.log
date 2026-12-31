@@ -1,0 +1,51 @@
+    Blocking waiting for file lock on package cache
+    Updating crates.io index
+    Blocking waiting for file lock on package cache
+     Locking 35 packages to highest Rust 1.100.1 compatible versions
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+ Downloading crates ...
+  Downloaded markup5ever_rcdom v0.40.1+unofficial
+  Downloaded xml5ever v0.40.0
+    Blocking waiting for file lock on package cache
+   Compiling siphasher v1.0.6
+   Compiling proc-macro2 v1.0.113
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling fastrand v2.5.0
+   Compiling serde_core v1.0.230
+   Compiling parking_lot_core v0.9.12
+   Compiling cfg-if v1.0.5
+   Compiling windows-link v0.2.1
+   Compiling serde v1.0.230
+   Compiling scopeguard v1.2.0
+   Compiling smallvec v1.16.7
+   Compiling new_debug_unreachable v1.0.6
+   Compiling precomputed-hash v0.1.1
+   Compiling log v0.4.35
+   Compiling memchr v2.8.4
+   Compiling tendril v0.5.1
+   Compiling lock_api v0.4.14
+   Compiling phf_shared v0.14.0
+   Compiling phf_generator v0.14.0
+   Compiling phf v0.14.0
+   Compiling phf_codegen v0.14.0
+   Compiling parking_lot v0.12.5
+   Compiling string_cache v0.11.0
+   Compiling string_cache_codegen v0.11.2
+   Compiling web_atoms v0.3.0
+   Compiling markup5ever v0.40.0
+   Compiling html5ever v0.40.1
+   Compiling xml5ever v0.40.0
+   Compiling markup5ever_rcdom v0.40.1+unofficial
+   Compiling dec03-html-poc v0.1.0 (F:\XINGTIAN_poc\dec03-html)
+warning: unused dependency `markup5ever_rcdom`
+  --> Cargo.toml:10:1
+   |
+10 | markup5ever_rcdom = "=0.40.1"
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `markup5ever_rcdom`
+warning: `dec03-html-poc` (manifest) generated 1 warning
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6m 46s

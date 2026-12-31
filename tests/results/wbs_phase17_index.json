@@ -57,16 +57,19 @@
         "WP-4.01"
       ],
       "scope": "fixture_only",
-      "status": "in_progress",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "DEC-03",
         "DD-018"
       ],
       "owner_role": "kernel-transport-dev",
       "exit_evidence": [
+        "crates/aiweb-core/src/cookie_jar.rs",
         "crates/aiweb-core/src/http_client.rs",
         "apps/aiweb-console/src/headless_pool/ops_session.rs",
-        "会话级有界 Cookie 罐模块与按 origin 连接池实现、以及新增回环传输集成测试和局部变异证伪记录（待本工作包交付）"
+        "crates/aiweb-core/tests/p17_http_transport_tests.rs",
+        "apps/aiweb-console/tests/p17_pool_transport_tests.rs",
+        "evidence/execution_2026-12-31_p17_transport.md"
       ]
     },
     {
@@ -79,16 +82,19 @@
         "WP-4.01"
       ],
       "scope": "fixture_only",
-      "status": "in_progress",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "DEC-03",
         "DD-018"
       ],
       "owner_role": "core-form-api-dev",
       "exit_evidence": [
-        "crates/aiweb-core/src/browser.rs",
+        "crates/aiweb-core/src/browser/form_value.rs",
+        "apps/aiweb-console/src/headless_pool/ops_form.rs",
         "apps/aiweb-console/src/headless_pool/caps.rs",
-        "DOM live value 状态机、新增表单操作插件模块与核心/接口集成测试及局部变异证伪记录（待本工作包交付）"
+        "crates/aiweb-core/tests/p17_form_value_tests.rs",
+        "apps/aiweb-console/tests/p17_form_api_tests.rs",
+        "evidence/execution_2026-12-31_p17_form_value.md"
       ]
     },
     {
@@ -100,15 +106,16 @@
         "WP-8.01"
       ],
       "scope": "fixture_only",
-      "status": "in_progress",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "DEC-12"
       ],
       "owner_role": "gui-toolchain-dev",
       "exit_evidence": [
-        "apps/aiweb-ego/src/main.rs",
-        "apps/aiweb-headed/src/main.rs",
-        "两 crate 新增 src/lib.rs 后的去 #[path] 测试改造、测试函数名集合零丢失核对与受影响门禁条目实测记录（待本工作包交付）"
+        "apps/aiweb-ego/src/lib.rs",
+        "apps/aiweb-headed/src/lib.rs",
+        "docs/design/AIWEB_HEADED_FROZEN_SHELL_NOTE.md",
+        "evidence/execution_2026-12-31_p17_gui_lib.md"
       ]
     },
     {
@@ -121,7 +128,7 @@
         "WP-7.01"
       ],
       "scope": "fixture_only",
-      "status": "in_progress",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "DEC-12",
         "DEC-03"
@@ -131,9 +138,10 @@
         ".github/workflows/ci.yml",
         "tests/scripts/release_gate.py",
         "tests/scripts/probe_release_readiness.py",
-        "CI 双 job 配置、release_gate 临时目录注入测试与探针口径修正测试（待本工作包交付；release_gate 无真实证据仍保持 rc=4）"
+        "apps/aiweb-console/tests/p17_release_gate_hardening_tests.rs",
+        "evidence/execution_2026-12-31_p17_ci_gov.md"
       ]
     }
   ],
-  "notes": "Initial P17 formal WBS baseline authorized by owner in conversation on 2026-12-31. Four formal work packages P17-01..P17-04 all start at in_progress with fixture_only scope; G-P17-1..4 remain achieved=false with evidence_file=null. Keeps 27 validators in run_all.sh/run_all.ps1 unchanged, no Python phase17 validator added (contract enforced by p17_docs_contract_tests.rs), official red-green mutations stay 98 items, test_registry.json keeps 56 items at status=未执行, verified_execution.json is never created, and MANIFEST.sha256 is recalibrated by the main session after merge. Optional governance ADR drafts, license mechanical sync (only after owner personally signs corrected memo), and later-phase optional items are tracked outside this four-WP formal ID set."
+  "notes": "P17 formal WBS authorized by owner on 2026-12-31; after Wave 1 merged into dev (merge HEAD 32d5791), four formal work packages P17-01..P17-04 were promoted to fixture_tests_passed with scope=fixture_only. G-P17-1..4 remain achieved=false with evidence_file=null. Keeps 27 validators in run_all.sh/run_all.ps1 unchanged, no Python phase17 validator added (contract enforced by p17_docs_contract_tests.rs), official red-green mutations stay 98 items, test_registry.json keeps 56 items at status=未执行, verified_execution.json is never created, and MANIFEST.sha256 is recalibrated by the main session after merge. Optional governance ADR drafts (16 ADR files all DRAFT_PENDING_SIGNATURE), license mechanical sync (only after owner personally signs corrected memo), GOV-POC-A archive and D-5 CODEOWNERS/manual sandbox spike are tracked outside this four-WP formal ID set."
 }

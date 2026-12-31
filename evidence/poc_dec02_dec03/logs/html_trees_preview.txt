@@ -1,0 +1,54 @@
+=== H01_adoption_b_i
+H5: #doc[html[](head[](),body[](b[](i[](#text("x"))),i[](#text("y"))))]
+SE: #doc[b[](i[](#text("x"))),#text("y")]
+=== H02_table_foster_div
+H5: #doc[html[](head[](),body[](div[](#text("x")),table[](tbody[](tr[](td[](#text("1")))))))]
+SE: #doc[table[](div[](#text("x")),tr[](td[](#text("1"))))]
+=== H03_p_autoclose
+H5: #doc[html[](head[](),body[](p[](#text("a")),p[](#text("b"))))]
+SE: #doc[p[](#text("a")),p[](#text("b"))]
+=== H04_implicit_head_body
+H5: #doc[html[](head[](title[](#text("T"))),body[](div[](#text("X"))))]
+SE: #doc[title[](#text("T")),div[](#text("X"))]
+=== H05_nested_a
+H5: #doc[html[](head[](),body[](a[href="1"](#text("a")),a[href="2"](#text("b")),#text("c")))]
+SE: #doc[a[href="1"](#text("a"),a[href="2"](#text("b")),#text("c"))]
+=== H06_nested_form
+H5: #doc[html[](head[](),body[](form[id="a"](input[name="x"]())))]
+SE: #doc[form[id="a"](form[id="b"](input[name="x"]()))]
+=== H07_dup_attrs
+H5: #doc[html[](head[](),body[](div[class="x",id="a"](#text("z"))))]
+SE: #doc[div[class="x",id="a"](#text("z"))]
+=== H08_weird_attr_malformed_end
+H5: #doc[html[](head[](),body[](div[=bad="",foo="bar"](#text("z"),)))]
+SE: #doc[div[bad="",foo="bar"](#text("z</ div>"))]
+=== H09_utf8_entities
+H5: #doc[html[](head[](),body[](p[](#text("中文😀\u{a0}�😀©&bogus;"))))]
+SE: #doc[p[](#text("中文😀 �😀&copy;&bogus;"))]
+=== H10_implicit_tbody
+H5: #doc[html[](head[](),body[](table[](tbody[](tr[](td[](#text("1")),td[](#text("2")))))))]
+SE: #doc[table[](tr[](td[](#text("1")),td[](#text("2"))))]
+=== H11_foster_text
+H5: #doc[html[](head[](),body[](#text("abc"),table[](tbody[](tr[](td[](#text("ok")))))))]
+SE: #doc[table[](#text("abc"),tr[](td[](#text("ok"))))]
+=== H12_nonvoid_selfclose
+H5: #doc[html[](head[](),body[](div[](#text("after"),span[](#text("s")))))]
+SE: #doc[div[](),#text("after"),span[](#text("s"))]
+=== H13_li_autoclose
+H5: #doc[html[](head[](),body[](ul[](li[](#text("1")),li[](#text("2")))))]
+SE: #doc[ul[](li[](#text("1")),li[](#text("2")))]
+=== H14_table_form
+H5: #doc[html[](head[](),body[](table[](form[](),tbody[](tr[](td[](#text("x")))))))]
+SE: #doc[table[](form[](tr[](td[](#text("x")))))]
+=== H15_rawtext_script
+H5: #doc[html[](head[](script[](#text("if(a<b){x='"))),body[](#text("'}after()")))]
+SE: #doc[script[](#text("if(a<b){x='")),#text("'}after()")]
+=== H16_malformed_lt
+H5: #doc[html[](head[](),body[](div[](#text("a < b "),p[](#text("c")))))]
+SE: #doc[div[](#text("a < b "),p[](#text("c")))]
+=== H17_select_in_table
+H5: #doc[html[](head[](),body[](select[](option[](#text("o"))),table[]()))]
+SE: #doc[table[](select[](option[](#text("o"))))]
+=== H18_deep_unclosed
+H5: #doc[html[](head[](),body[](section[](h3[](#text("head"),div[](#text("body")))),#text("tail")))]
+SE: #doc[section[](h3[](#text("head"),div[](#text("body")))),#text("tail")]

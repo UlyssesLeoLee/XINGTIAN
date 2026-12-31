@@ -1,0 +1,58 @@
+HTML5EVER_VERSION=0.40.1 RCDOM_VERSION=0.40.1+unofficial TRAIT_SWAP_COMPILE=PASS
+GEOMETRY_ORACLE_STATUS=partial_oracle_not_installed
+CASE H01_adoption_b_i rule='adoption agency' exact=false body_exact=false tag_f1=0.5000 edge_f1=0.4444 h5_ms=0.3307 self_ms=0.0335 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](),body[](b[](i[](#text("x"))),i[](#text("y"))))]
+  SELF: #doc[b[](i[](#text("x"))),#text("y")]
+CASE H02_table_foster_div rule='foster parenting + implicit tbody' exact=false body_exact=false tag_f1=0.6667 edge_f1=0.4286 h5_ms=0.0873 self_ms=0.0186 diff=html5ever 构造 html/head/body 骨架，自研未补齐；html5ever 有隐式 tbody，自研无
+  H5: #doc[html[](head[](),body[](div[](#text("x")),table[](tbody[](tr[](td[](#text("1")))))))]
+  SELF: #doc[table[](div[](#text("x")),tr[](td[](#text("1"))))]
+CASE H03_p_autoclose rule='p auto close' exact=false body_exact=true tag_f1=0.5714 edge_f1=0.5000 h5_ms=0.0265 self_ms=0.0122 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](),body[](p[](#text("a")),p[](#text("b"))))]
+  SELF: #doc[p[](#text("a")),p[](#text("b"))]
+CASE H04_implicit_head_body rule='implicit html/head/body' exact=false body_exact=false tag_f1=0.5714 edge_f1=0.5000 h5_ms=0.0425 self_ms=0.0152 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](title[](#text("T"))),body[](div[](#text("X"))))]
+  SELF: #doc[title[](#text("T")),div[](#text("X"))]
+CASE H05_nested_a rule='nested a reconstruction' exact=false body_exact=false tag_f1=0.5714 edge_f1=0.3636 h5_ms=0.0525 self_ms=0.0155 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](),body[](a[href="1"](#text("a")),a[href="2"](#text("b")),#text("c")))]
+  SELF: #doc[a[href="1"](#text("a"),a[href="2"](#text("b")),#text("c"))]
+CASE H06_nested_form rule='nested form ignored' exact=false body_exact=false tag_f1=0.5000 edge_f1=0.3333 h5_ms=0.0473 self_ms=0.0187 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](),body[](form[id="a"](input[name="x"]())))]
+  SELF: #doc[form[id="a"](form[id="b"](input[name="x"]()))]
+CASE H07_dup_attrs rule='duplicate attr first wins' exact=false body_exact=true tag_f1=0.4000 edge_f1=0.4000 h5_ms=0.0394 self_ms=0.0110 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](),body[](div[class="x",id="a"](#text("z"))))]
+  SELF: #doc[div[class="x",id="a"](#text("z"))]
+CASE H08_weird_attr_malformed_end rule='weird attr / malformed end tag' exact=false body_exact=false tag_f1=0.4000 edge_f1=0.4000 h5_ms=0.0324 self_ms=0.0087 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](),body[](div[=bad="",foo="bar"](#text("z"),)))]
+  SELF: #doc[div[bad="",foo="bar"](#text("z</ div>"))]
+CASE H09_utf8_entities rule='UTF-8 + entity table' exact=false body_exact=false tag_f1=0.4000 edge_f1=0.4000 h5_ms=0.1114 self_ms=0.0103 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](),body[](p[](#text("中文😀\u{a0}�😀©&bogus;"))))]
+  SELF: #doc[p[](#text("中文😀 �😀&copy;&bogus;"))]
+CASE H10_implicit_tbody rule='implicit tbody' exact=false body_exact=false tag_f1=0.6667 edge_f1=0.5714 h5_ms=0.0507 self_ms=0.0159 diff=html5ever 构造 html/head/body 骨架，自研未补齐；html5ever 有隐式 tbody，自研无
+  H5: #doc[html[](head[](),body[](table[](tbody[](tr[](td[](#text("1")),td[](#text("2")))))))]
+  SELF: #doc[table[](tr[](td[](#text("1")),td[](#text("2"))))]
+CASE H11_foster_text rule='foster text before table' exact=false body_exact=false tag_f1=0.6000 edge_f1=0.3333 h5_ms=0.0474 self_ms=0.0124 diff=html5ever 构造 html/head/body 骨架，自研未补齐；html5ever 有隐式 tbody，自研无
+  H5: #doc[html[](head[](),body[](#text("abc"),table[](tbody[](tr[](td[](#text("ok")))))))]
+  SELF: #doc[table[](#text("abc"),tr[](td[](#text("ok"))))]
+CASE H12_nonvoid_selfclose rule='non-void self-closing ignored' exact=false body_exact=false tag_f1=0.5714 edge_f1=0.2857 h5_ms=0.0318 self_ms=0.0090 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](),body[](div[](#text("after"),span[](#text("s")))))]
+  SELF: #doc[div[](),#text("after"),span[](#text("s"))]
+CASE H13_li_autoclose rule='li auto close' exact=false body_exact=true tag_f1=0.6667 edge_f1=0.7273 h5_ms=0.0325 self_ms=0.0114 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](),body[](ul[](li[](#text("1")),li[](#text("2")))))]
+  SELF: #doc[ul[](li[](#text("1")),li[](#text("2")))]
+CASE H14_table_form rule='form inside table foster parent' exact=false body_exact=false tag_f1=0.6667 edge_f1=0.5000 h5_ms=0.0607 self_ms=0.0147 diff=html5ever 构造 html/head/body 骨架，自研未补齐；html5ever 有隐式 tbody，自研无
+  H5: #doc[html[](head[](),body[](table[](form[](),tbody[](tr[](td[](#text("x")))))))]
+  SELF: #doc[table[](form[](tr[](td[](#text("x")))))]
+CASE H15_rawtext_script rule='script rawtext close' exact=false body_exact=false tag_f1=0.4000 edge_f1=0.3333 h5_ms=0.0395 self_ms=0.0077 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](script[](#text("if(a<b){x='"))),body[](#text("'}after()")))]
+  SELF: #doc[script[](#text("if(a<b){x='")),#text("'}after()")]
+CASE H16_malformed_lt rule='stray lt and misplaced doctype' exact=false body_exact=true tag_f1=0.5714 edge_f1=0.6667 h5_ms=0.0435 self_ms=0.0109 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](),body[](div[](#text("a < b "),p[](#text("c")))))]
+  SELF: #doc[div[](#text("a < b "),p[](#text("c")))]
+CASE H17_select_in_table rule='select in table' exact=false body_exact=false tag_f1=0.6667 edge_f1=0.4444 h5_ms=0.0428 self_ms=0.0121 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](),body[](select[](option[](#text("o"))),table[]()))]
+  SELF: #doc[table[](select[](option[](#text("o"))))]
+CASE H18_deep_unclosed rule='heading/div scope close' exact=false body_exact=true tag_f1=0.6667 edge_f1=0.6667 h5_ms=0.0408 self_ms=0.0139 diff=html5ever 构造 html/head/body 骨架，自研未补齐
+  H5: #doc[html[](head[](),body[](section[](h3[](#text("head"),div[](#text("body")))),#text("tail")))]
+  SELF: #doc[section[](h3[](#text("head"),div[](#text("body")))),#text("tail")]
+SUMMARY {   "cases_total": 18,   "exact_full_tree_matches": 0,   "exact_full_tree_match_rate": 0.000000,   "body_fragment_exact_matches": 5,   "body_fragment_exact_match_rate": 0.277778,   "mean_tag_multiset_f1": 0.558730,   "mean_parent_child_tag_edge_f1": 0.461047,   "html5ever_panics": 0,   "self_parser_panics": 0,   "trait_swap_compile": "PASS",   "geometry_oracle_status": "partial_oracle_not_installed" } 
+GREEN_ASSERTIONS=PASS

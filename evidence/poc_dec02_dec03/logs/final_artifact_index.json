@@ -1,0 +1,30 @@
+{
+  "POC_REPORT_DEC02_DEC03.md": {
+    "bytes": 71140,
+    "sha256": "297922e2f8ee72eec8412682522a23116e3cb54d1578c127b2fcf98c36181d64"
+  },
+  "boa_results.json": {
+    "bytes": 4996,
+    "sha256": "ce734bf3a0714c54fabce2a444bec756db3c42904e412e53ceeb91051f95050a"
+  },
+  "boa_license_closure.json": {
+    "bytes": 21436,
+    "sha256": "985f1c065b69c93abe8e70f2b61bea2c57146db924a76bbbd5508c874fb70548"
+  },
+  "html_cases_results.json": {
+    "bytes": 9282,
+    "sha256": "ad54fddb12967f0d901dad5447a2e84b9f300cf62a98239ba75864de59cb2dc2"
+  },
+  "html_license_closure.json": {
+    "bytes": 5828,
+    "sha256": "1a9946a062bb86e1a50d1b53029b074818d897ffe858c584a9e3b8f2fede4386"
+  },
+  "stylo_license_closure.json": {
+    "bytes": 22727,
+    "sha256": "59d1ef812e43fa2984c160ab2adbb24df53cbc60baa165602c33965c6a37179a"
+  },
+  "poc_summary.json": {
+    "bytes": 804,
+    "sha256": "e0faec6ead18727ffc42d4e418bc89a87fa22271cdd9b515f587320539a6a47b"
+  }
+}

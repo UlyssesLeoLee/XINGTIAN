@@ -1,0 +1,58 @@
+   Compiling dec02-boa-poc v0.1.0 (F:\XINGTIAN_poc\dec02-boa)
+error[E0603]: struct `JsFunction` is private
+   --> src\main.rs:115:45
+    |
+115 | ...   let f = boa_engine::object::JsFunction::from_object(obj).map_err(|e| e).and_then(|f| f.call(&JsValue::undefined(), &[], c))?;
+    |                                   ^^^^^^^^^^ private struct
+    |
+note: the struct `JsFunction` is defined here
+   --> E:\DevCache\cargo\registry\src\index.crates.io-1949cf8c6b5b557f\boa_engine-0.22.0\src\object\mod.rs:42:16
+    |
+ 42 | pub(crate) use builtins::*;
+    |                ^^^^^^^^
+help: import `JsFunction` directly
+    |
+115 -                 let f = boa_engine::object::JsFunction::from_object(obj).map_err(|e| e).and_then(|f| f.call(&JsValue::undefined(), &[], c))?;
+115 +                 let f = boa_engine::object::builtins::jsfunction::JsFunction(obj).map_err(|e| e).and_then(|f| f.call(&JsValue::undefined(), &[], c))?;
+    |
+
+error[E0599]: no method named `cloned` found for enum `Option<JsObject>` in the current scope
+   --> src\main.rs:110:67
+    |
+110 |     let cb = args.get(0).cloned().unwrap_or_default().as_object().cloned();
+    |                                                                  -^^^^^^--
+    |                                                                  ||
+    |                                                                  |this method is only available on `Option<&_>`
+    |                                                                  help: consider removing the `.cloned()` call
+
+error[E0599]: no method named `map_err` found for enum `Option<T>` in the current scope
+    --> src\main.rs:115:74
+     |
+ 115 | ...   let f = boa_engine::object::JsFunction::from_object(obj).map_err(|e| e).and_then(|f| f.call(&JsValue::undefined(), &[], c))?;
+     |                                                                ^^^^^^^
+     |
+help: there is a method `map_or` with a similar name, but with different arguments
+    --> E:\DevCache\rustup\toolchains\stable-x86_64-pc-windows-msvc\lib/rustlib/src/rust\library/core\src\option.rs:1224:5
+     |
+1224 | /     pub const fn map_or<U, F>(self, default: U, f: F) -> U
+1225 | |     where
+1226 | |         F: [const] FnOnce(T) -> U + [const] Destruct,
+1227 | |         U: [const] Destruct,
+     | |____________________________^
+
+error[E0277]: the trait bound `Job: From<NativeJob>` is not satisfied
+   --> src\main.rs:118:29
+    |
+118 |             ctx.enqueue_job(Job::from(job));
+    |                             ^^^ the trait `From<NativeJob>` is not implemented for `Job`
+    |
+    = help: `Job` implements trait `From<T>`:
+              From<NativeAsyncJob>
+              From<boa_engine::job::GenericJob>
+              From<boa_engine::job::IntervalJob>
+              From<boa_engine::job::PromiseJob>
+              From<boa_engine::job::TimeoutJob>
+
+Some errors have detailed explanations: E0277, E0599, E0603.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `dec02-boa-poc` (bin "dec02-boa-poc") due to 4 previous errors

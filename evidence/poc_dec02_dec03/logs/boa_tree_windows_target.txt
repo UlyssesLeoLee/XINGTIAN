@@ -1,0 +1,279 @@
+dec02-boa-poc v0.1.0 (F:\XINGTIAN_poc\dec02-boa)
+└── boa_engine v0.22.0
+    ├── aligned-vec v0.6.4
+    │   └── equator v0.4.2
+    │       └── equator-macro v0.4.2 (proc-macro)
+    │           ├── proc-macro2 v1.0.113
+    │           │   └── unicode-ident v1.0.27
+    │           ├── quote v1.0.47
+    │           │   └── proc-macro2 v1.0.113 (*)
+    │           └── syn v2.0.119
+    │               ├── proc-macro2 v1.0.113 (*)
+    │               ├── quote v1.0.47 (*)
+    │               └── unicode-ident v1.0.27
+    ├── arrayvec v0.7.9
+    ├── async-channel v2.5.0
+    │   ├── concurrent-queue v2.5.0
+    │   │   └── crossbeam-utils v0.8.23
+    │   ├── event-listener-strategy v0.5.4
+    │   │   ├── event-listener v5.4.2
+    │   │   │   ├── parking v2.2.1
+    │   │   │   └── pin-project-lite v0.2.19
+    │   │   └── pin-project-lite v0.2.19
+    │   ├── futures-core v0.3.34
+    │   └── pin-project-lite v0.2.19
+    ├── bitflags v2.13.4
+    ├── boa_ast v0.22.0
+    │   ├── bitflags v2.13.4
+    │   ├── boa_interner v0.22.0
+    │   │   ├── boa_gc v0.22.0
+    │   │   │   ├── arrayvec v0.7.9
+    │   │   │   ├── boa_macros v0.22.0 (proc-macro)
+    │   │   │   │   ├── cfg-if v1.0.5
+    │   │   │   │   ├── cow-utils v0.1.3
+    │   │   │   │   ├── proc-macro2 v1.0.113 (*)
+    │   │   │   │   ├── quote v1.0.47 (*)
+    │   │   │   │   ├── syn v3.0.14
+    │   │   │   │   │   ├── proc-macro2 v1.0.113 (*)
+    │   │   │   │   │   ├── quote v1.0.47 (*)
+    │   │   │   │   │   └── unicode-ident v1.0.27
+    │   │   │   │   └── synstructure v0.14.0
+    │   │   │   │       ├── proc-macro2 v1.0.113 (*)
+    │   │   │   │       ├── quote v1.0.47 (*)
+    │   │   │   │       └── syn v3.0.14 (*)
+    │   │   │   ├── boa_string v0.22.0
+    │   │   │   │   ├── fast-float2 v0.2.4
+    │   │   │   │   ├── itoa v1.0.19
+    │   │   │   │   ├── pastey v0.2.4 (proc-macro)
+    │   │   │   │   ├── rustc-hash v2.1.5
+    │   │   │   │   ├── ryu-js v1.0.4
+    │   │   │   │   └── static_assertions v1.1.0
+    │   │   │   ├── hashbrown v0.17.2
+    │   │   │   │   ├── allocator-api2 v0.2.22
+    │   │   │   │   ├── equivalent v1.0.3
+    │   │   │   │   └── foldhash v0.2.0
+    │   │   │   └── thin-vec v0.2.21
+    │   │   ├── boa_macros v0.22.0 (proc-macro) (*)
+    │   │   ├── hashbrown v0.17.2 (*)
+    │   │   ├── indexmap v2.15.0
+    │   │   │   ├── equivalent v1.0.3
+    │   │   │   └── hashbrown v0.17.2 (*)
+    │   │   ├── once_cell v1.21.4
+    │   │   ├── phf v0.14.0
+    │   │   │   ├── phf_macros v0.14.0 (proc-macro)
+    │   │   │   │   ├── phf_generator v0.14.0
+    │   │   │   │   │   ├── fastrand v2.5.0
+    │   │   │   │   │   └── phf_shared v0.14.0
+    │   │   │   │   │       └── siphasher v1.0.6
+    │   │   │   │   ├── phf_shared v0.14.0 (*)
+    │   │   │   │   ├── proc-macro2 v1.0.113 (*)
+    │   │   │   │   ├── quote v1.0.47 (*)
+    │   │   │   │   └── syn v2.0.119 (*)
+    │   │   │   └── phf_shared v0.14.0
+    │   │   │       └── siphasher v1.0.6
+    │   │   ├── rustc-hash v2.1.5
+    │   │   └── static_assertions v1.1.0
+    │   ├── boa_macros v0.22.0 (proc-macro) (*)
+    │   ├── boa_string v0.22.0 (*)
+    │   ├── indexmap v2.15.0 (*)
+    │   ├── num-bigint v0.5.1
+    │   │   ├── num-integer v0.1.47
+    │   │   │   └── num-traits v0.2.19
+    │   │   │       [build-dependencies]
+    │   │   │       └── autocfg v1.5.2
+    │   │   ├── num-traits v0.2.19 (*)
+    │   │   └── serde v1.0.230
+    │   │       ├── serde_core v1.0.230
+    │   │       └── serde_derive v1.0.230 (proc-macro)
+    │   │           ├── proc-macro2 v1.0.113 (*)
+    │   │           ├── quote v1.0.47 (*)
+    │   │           └── syn v3.0.14 (*)
+    │   ├── rustc-hash v2.1.5
+    │   └── strum v0.28.0
+    │       └── strum_macros v0.28.0 (proc-macro)
+    │           ├── heck v0.5.0
+    │           ├── proc-macro2 v1.0.113 (*)
+    │           ├── quote v1.0.47 (*)
+    │           └── syn v2.0.119 (*)
+    ├── boa_gc v0.22.0 (*)
+    ├── boa_interner v0.22.0 (*)
+    ├── boa_macros v0.22.0 (proc-macro) (*)
+    ├── boa_parser v0.22.0
+    │   ├── bitflags v2.13.4
+    │   ├── boa_ast v0.22.0 (*)
+    │   ├── boa_interner v0.22.0 (*)
+    │   ├── boa_macros v0.22.0 (proc-macro) (*)
+    │   ├── fast-float2 v0.2.4
+    │   ├── icu_properties v2.3.0
+    │   │   ├── displaydoc v0.2.7 (proc-macro)
+    │   │   │   ├── proc-macro2 v1.0.113 (*)
+    │   │   │   ├── quote v1.0.47 (*)
+    │   │   │   └── syn v3.0.14 (*)
+    │   │   ├── icu_collections v2.3.0
+    │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   ├── potential_utf v0.1.6
+    │   │   │   │   └── zerovec v0.11.9
+    │   │   │   │       ├── yoke v0.8.4
+    │   │   │   │       │   ├── stable_deref_trait v1.2.1
+    │   │   │   │       │   ├── yoke-derive v0.8.4 (proc-macro)
+    │   │   │   │       │   │   ├── proc-macro2 v1.0.113 (*)
+    │   │   │   │       │   │   ├── quote v1.0.47 (*)
+    │   │   │   │       │   │   ├── syn v3.0.14 (*)
+    │   │   │   │       │   │   └── synstructure v0.14.0 (*)
+    │   │   │   │       │   └── zerofrom v0.1.8
+    │   │   │   │       │       └── zerofrom-derive v0.1.8 (proc-macro)
+    │   │   │   │       │           ├── proc-macro2 v1.0.113 (*)
+    │   │   │   │       │           ├── quote v1.0.47 (*)
+    │   │   │   │       │           ├── syn v3.0.14 (*)
+    │   │   │   │       │           └── synstructure v0.14.0 (*)
+    │   │   │   │       ├── zerofrom v0.1.8 (*)
+    │   │   │   │       └── zerovec-derive v0.11.7 (proc-macro)
+    │   │   │   │           ├── proc-macro2 v1.0.113 (*)
+    │   │   │   │           ├── quote v1.0.47 (*)
+    │   │   │   │           └── syn v3.0.14 (*)
+    │   │   │   ├── utf8_iter v1.1.0
+    │   │   │   │   └── utf_types v1.0.0
+    │   │   │   ├── yoke v0.8.4 (*)
+    │   │   │   ├── zerofrom v0.1.8 (*)
+    │   │   │   └── zerovec v0.11.9 (*)
+    │   │   ├── icu_locale_core v2.4.0
+    │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   ├── litemap v0.8.3
+    │   │   │   ├── tinystr v0.8.5
+    │   │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   │   └── zerovec v0.11.9 (*)
+    │   │   │   ├── writeable v0.6.4
+    │   │   │   └── zerovec v0.11.9 (*)
+    │   │   ├── icu_properties_data v2.3.0
+    │   │   ├── icu_provider v2.4.0
+    │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   ├── icu_locale_core v2.4.0 (*)
+    │   │   │   ├── writeable v0.6.4
+    │   │   │   ├── yoke v0.8.4 (*)
+    │   │   │   ├── zerofrom v0.1.8 (*)
+    │   │   │   ├── zerotrie v0.2.5
+    │   │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   │   ├── yoke v0.8.4 (*)
+    │   │   │   │   └── zerofrom v0.1.8 (*)
+    │   │   │   └── zerovec v0.11.9 (*)
+    │   │   ├── zerotrie v0.2.5 (*)
+    │   │   └── zerovec v0.11.9 (*)
+    │   ├── num-bigint v0.5.1 (*)
+    │   ├── num-traits v0.2.19 (*)
+    │   ├── regress v0.12.0
+    │   │   └── memchr v2.8.4
+    │   └── rustc-hash v2.1.5
+    ├── boa_string v0.22.0 (*)
+    ├── bytemuck v1.25.2
+    │   └── bytemuck_derive v1.12.1 (proc-macro)
+    │       ├── proc-macro2 v1.0.113 (*)
+    │       ├── quote v1.0.47 (*)
+    │       └── syn v3.0.14 (*)
+    ├── cfg-if v1.0.5
+    ├── cow-utils v0.1.3
+    ├── dashmap v6.2.1
+    │   ├── cfg-if v1.0.5
+    │   ├── crossbeam-utils v0.8.23
+    │   ├── hashbrown v0.14.5
+    │   ├── lock_api v0.4.14
+    │   │   └── scopeguard v1.2.0
+    │   ├── once_cell v1.21.4
+    │   └── parking_lot_core v0.9.12
+    │       ├── cfg-if v1.0.5
+    │       ├── smallvec v1.16.7
+    │       └── windows-link v0.2.1
+    ├── dynify v0.1.2
+    │   └── dynify-macros v0.1.2 (proc-macro)
+    │       ├── proc-macro2 v1.0.113 (*)
+    │       ├── quote v1.0.47 (*)
+    │       └── syn v2.0.119 (*)
+    ├── fast-float2 v0.2.4
+    ├── futures-concurrency v7.7.1
+    │   ├── fixedbitset v0.5.9
+    │   ├── futures-core v0.3.34
+    │   ├── futures-lite v2.7.0
+    │   │   ├── fastrand v2.5.0
+    │   │   ├── futures-core v0.3.34
+    │   │   ├── futures-io v0.3.34
+    │   │   ├── parking v2.2.1
+    │   │   └── pin-project-lite v0.2.19
+    │   ├── pin-project v1.2.0
+    │   │   └── pin-project-internal v1.2.0 (proc-macro)
+    │   │       ├── proc-macro2 v1.0.113 (*)
+    │   │       ├── quote v1.0.47 (*)
+    │   │       └── syn v3.0.14 (*)
+    │   └── smallvec v1.16.7
+    ├── futures-lite v2.7.0 (*)
+    ├── hashbrown v0.17.2 (*)
+    ├── icu_normalizer v2.3.0
+    │   ├── icu_collections v2.3.0 (*)
+    │   ├── icu_normalizer_data v2.3.0
+    │   ├── icu_provider v2.4.0 (*)
+    │   ├── smallvec v1.16.7
+    │   ├── utf16_iter v1.1.0
+    │   │   └── utf_types v1.0.0
+    │   ├── write16 v1.0.0
+    │   └── zerovec v0.11.9 (*)
+    ├── indexmap v2.15.0 (*)
+    ├── intrusive-collections v0.10.3
+    ├── itertools v0.15.0
+    │   └── either v1.19.0
+    ├── num-bigint v0.5.1 (*)
+    ├── num-integer v0.1.47 (*)
+    ├── num-traits v0.2.19 (*)
+    ├── num_enum v0.7.7
+    │   ├── num_enum_derive v0.7.7 (proc-macro)
+    │   │   ├── proc-macro-crate v3.5.0
+    │   │   │   └── toml_edit v0.25.22+spec-1.1.0
+    │   │   │       ├── indexmap v2.15.0
+    │   │   │       │   ├── equivalent v1.0.3
+    │   │   │       │   └── hashbrown v0.17.2
+    │   │   │       ├── toml_datetime v1.1.3+spec-1.1.0
+    │   │   │       ├── toml_parser v1.1.7+spec-1.1.0
+    │   │   │       │   └── winnow v1.0.5
+    │   │   │       └── winnow v1.0.5
+    │   │   ├── proc-macro2 v1.0.113 (*)
+    │   │   ├── quote v1.0.47 (*)
+    │   │   └── syn v3.0.14 (*)
+    │   └── rustversion v1.0.23 (proc-macro)
+    ├── oneshot v0.2.1
+    ├── pastey v0.2.4 (proc-macro)
+    ├── portable-atomic v1.15.0
+    ├── rand v0.10.5
+    │   ├── chacha20 v0.10.2
+    │   │   ├── cfg-if v1.0.5
+    │   │   ├── cpufeatures v0.3.2
+    │   │   └── rand_core v0.10.1
+    │   ├── getrandom v0.4.4
+    │   │   ├── cfg-if v1.0.5
+    │   │   └── rand_core v0.10.1
+    │   └── rand_core v0.10.1
+    ├── regress v0.12.0 (*)
+    ├── rustc-hash v2.1.5
+    ├── ryu-js v1.0.4
+    ├── serde v1.0.230 (*)
+    ├── serde_json v1.0.158
+    │   ├── itoa v1.0.19
+    │   ├── memchr v2.8.4
+    │   ├── serde_core v1.0.230
+    │   └── zmij v1.0.23
+    ├── small_btree v0.1.0
+    │   └── arrayvec v0.7.9
+    ├── static_assertions v1.1.0
+    ├── tag_ptr v0.1.0
+    ├── tap v1.0.1
+    ├── thin-vec v0.2.21
+    ├── thiserror v2.0.28
+    │   └── thiserror-impl v2.0.28 (proc-macro)
+    │       ├── proc-macro2 v1.0.113 (*)
+    │       ├── quote v1.0.47 (*)
+    │       ├── syn v3.0.14 (*)
+    │       └── unicode-ident v1.0.27
+    └── time v0.3.55
+        ├── deranged v0.5.9
+        ├── num-conv v0.2.2
+        ├── powerfmt v0.2.1
+        ├── time-core v0.1.9
+        └── time-macros v0.2.32 (proc-macro)
+            ├── num-conv v0.2.2
+            └── time-core v0.1.9

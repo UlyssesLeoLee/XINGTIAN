@@ -1,0 +1,12 @@
+   Compiling dec02-boa-poc v0.1.0 (F:\XINGTIAN_poc\dec02-boa)
+error[E0599]: no method named `cloned` found for enum `Option<JsObject>` in the current scope
+   --> src\main.rs:110:54
+    |
+110 |     let cb = args.get(0).and_then(|v| v.as_object()).cloned();
+    |                                                     -^^^^^^--
+    |                                                     ||
+    |                                                     |this method is only available on `Option<&_>`
+    |                                                     help: consider removing the `.cloned()` call
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `dec02-boa-poc` (bin "dec02-boa-poc") due to 1 previous error

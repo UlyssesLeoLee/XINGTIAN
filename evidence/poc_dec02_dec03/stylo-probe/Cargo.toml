@@ -1,0 +1,7 @@
+[workspace]
+[package]
+name = "stylo-probe"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+stylo = "=0.26.0"

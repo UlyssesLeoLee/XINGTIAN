@@ -1,0 +1,34 @@
+=== BOA unique_third_party=135 unique_names=133 tree_sha256=92dad3b519927b5f7e4845e3ef96c99efa455ceb2beb224ed3a7d697321bb18f lock_sha256=bd8c072562023b8842773832968232aa3c35685f3d71bb8c5b11cea807fb86a5
+  MIT OR Apache-2.0: 64
+  Apache-2.0 OR MIT: 19
+  Unicode-3.0: 18
+  MIT: 16
+  Unlicense OR MIT: 10
+  BSD-3-Clause OR MIT OR Apache-2.0: 2
+  Zlib OR Apache-2.0 OR MIT: 2
+  (MIT OR Apache-2.0) AND Unicode-3.0: 1
+  Apache-2.0 OR BSL-1.0: 1
+  MIT OR Apache-2.0 OR LGPL-2.1-or-later: 1
+  Zlib: 1
+  FLAGGED (15): boa_ast@0.22.0[Unlicense OR MIT|other_non_allowlisted_review]; boa_engine@0.22.0[Unlicense OR MIT|other_non_allowlisted_review]; boa_gc@0.22.0[Unlicense OR MIT|other_non_allowlisted_review]; boa_interner@0.22.0[Unlicense OR MIT|other_non_allowlisted_review]; boa_macros@0.22.0[Unlicense OR MIT|other_non_allowlisted_review]; boa_parser@0.22.0[Unlicense OR MIT|other_non_allowlisted_review]; boa_string@0.22.0[Unlicense OR MIT|other_non_allowlisted_review]; bytemuck@1.25.2[Zlib OR Apache-2.0 OR MIT|other_non_allowlisted_review]; bytemuck_derive@1.12.1[Zlib OR Apache-2.0 OR MIT|other_non_allowlisted_review]; foldhash@0.2.0[Zlib|other_non_allowlisted_review]; memchr@2.8.4[Unlicense OR MIT|other_non_allowlisted_review]; r-efi@7.2.0[MIT OR Apache-2.0 OR LGPL-2.1-or-later|copyleft_or_weak_copyleft_attention]; ryu-js@1.0.4[Apache-2.0 OR BSL-1.0|other_non_allowlisted_review]; small_btree@0.1.0[Unlicense OR MIT|other_non_allowlisted_review]; tag_ptr@0.1.0[Unlicense OR MIT|other_non_allowlisted_review]
+=== HTML unique_third_party=35 unique_names=35 tree_sha256=4b9ad3891f56aec84eaf2b364f8e1e68c898b389d3ceda3743124040c1375adb lock_sha256=b672ecc853d926691127e5794c34a065582cbe72f0401403685d9a7053f6bf70
+  MIT OR Apache-2.0: 25
+  MIT: 7
+  (MIT OR Apache-2.0) AND Unicode-3.0: 1
+  Apache-2.0 OR MIT: 1
+  Unlicense OR MIT: 1
+  FLAGGED (1): memchr@2.8.4[Unlicense OR MIT|other_non_allowlisted_review]
+=== STYLO(metadata-only) unique_third_party=142 unique_names=140 tree_sha256=d1a31b76757649d8eb726aeb475d738c2ed8b6a518cdd21ec8900b6bc703cba5 lock_sha256=7c50d47242d7e80b8821cefa0b336377604881e3cd8b72e2c190d2a893c55851
+  MIT OR Apache-2.0: 65
+  Unicode-3.0: 22
+  MIT: 21
+  MPL-2.0: 14
+  Apache-2.0 OR MIT: 10
+  MIT/Apache-2.0: 2
+  Unlicense OR MIT: 2
+  Unlicense/MIT: 2
+  (Apache-2.0 OR MIT) AND BSD-3-Clause: 1
+  (MIT OR Apache-2.0) AND Unicode-3.0: 1
+  Apache-2.0 / MIT: 1
+  Zlib: 1
+  FLAGGED (19): app_units@0.7.8[MPL-2.0|copyleft_or_weak_copyleft_attention]; byteorder@1.5.1[Unlicense OR MIT|other_non_allowlisted_review]; cssparser-macros@0.7.1[MPL-2.0|copyleft_or_weak_copyleft_attention]; cssparser@0.38.0[MPL-2.0|copyleft_or_weak_copyleft_attention]; dtoa-short@0.3.5[MPL-2.0|copyleft_or_weak_copyleft_attention]; foldhash@0.2.0[Zlib|other_non_allowlisted_review]; same-file@1.0.6[Unlicense/MIT|other_non_allowlisted_review]; selectors@0.44.0[MPL-2.0|copyleft_or_weak_copyleft_attention]; stylo@0.26.0[MPL-2.0|copyleft_or_weak_copyleft_attention]; stylo_atoms@0.26.0[MPL-2.0|copyleft_or_weak_copyleft_attention]; stylo_derive@0.26.0[MPL-2.0|copyleft_or_weak_copyleft_attention]; stylo_dom@0.26.0[MPL-2.0|copyleft_or_weak_copyleft_attention]; stylo_static_prefs@0.26.0[MPL-2.0|copyleft_or_weak_copyleft_attention]; stylo_traits@0.26.0[MPL-2.0|copyleft_or_weak_copyleft_attention]; to_shmem@0.9.0[MPL-2.0|copyleft_or_weak_copyleft_attention]; to_shmem_derive@0.3.0[MPL-2.0|copyleft_or_weak_copyleft_attention]; uluru@3.1.0[MPL-2.0|copyleft_or_weak_copyleft_attention]; walkdir@2.5.1[Unlicense/MIT|other_non_allowlisted_review]; winapi-util@0.1.11[Unlicense OR MIT|other_non_allowlisted_review]

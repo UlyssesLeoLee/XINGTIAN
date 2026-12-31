@@ -160,7 +160,8 @@ fn wbs_phase17_index_parses_and_enforces_whitelist_and_unachieved_gates() {
             ALLOWED_STATUS.contains(&status),
             "bad status token: {status}"
         );
-        assert_eq!(status, "in_progress", "initial baseline status for {id}");
+        assert_eq!(status, "fixture_tests_passed", "merged WP status for {id}");
+        assert_eq!(scope, "fixture_only", "scope stays fixture_only for {id}");
         assert!(ALLOWED_SCOPE.contains(&scope), "bad scope token: {scope}");
 
         let parents = wp

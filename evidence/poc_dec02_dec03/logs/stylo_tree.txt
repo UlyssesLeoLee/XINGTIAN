@@ -1,0 +1,338 @@
+stylo-probe v0.1.0 (F:\XINGTIAN_poc\stylo-probe)
+└── stylo v0.26.0
+    ├── app_units v0.7.8
+    │   ├── num-traits v0.2.19
+    │   │   [build-dependencies]
+    │   │   └── autocfg v1.5.2
+    │   └── serde v1.0.230
+    │       ├── serde_core v1.0.230
+    │       └── serde_derive v1.0.230 (proc-macro)
+    │           ├── proc-macro2 v1.0.113
+    │           │   └── unicode-ident v1.0.27
+    │           ├── quote v1.0.47
+    │           │   └── proc-macro2 v1.0.113 (*)
+    │           └── syn v3.0.14
+    │               ├── proc-macro2 v1.0.113 (*)
+    │               ├── quote v1.0.47 (*)
+    │               └── unicode-ident v1.0.27
+    ├── arrayvec v0.7.9
+    ├── atomic_refcell v0.1.14
+    ├── bitflags v2.13.4
+    ├── byteorder v1.5.1
+    ├── cssparser v0.38.0
+    │   ├── cssparser-macros v0.7.1 (proc-macro)
+    │   │   ├── quote v1.0.47 (*)
+    │   │   └── syn v3.0.14 (*)
+    │   ├── dtoa-short v0.3.5
+    │   │   └── dtoa v1.0.11
+    │   ├── itoa v1.0.19
+    │   ├── phf v0.14.0
+    │   │   ├── phf_macros v0.14.0 (proc-macro)
+    │   │   │   ├── phf_generator v0.14.0
+    │   │   │   │   ├── fastrand v2.5.0
+    │   │   │   │   └── phf_shared v0.14.0
+    │   │   │   │       └── siphasher v1.0.6
+    │   │   │   ├── phf_shared v0.14.0 (*)
+    │   │   │   ├── proc-macro2 v1.0.113 (*)
+    │   │   │   ├── quote v1.0.47 (*)
+    │   │   │   └── syn v2.0.119
+    │   │   │       ├── proc-macro2 v1.0.113 (*)
+    │   │   │       ├── quote v1.0.47 (*)
+    │   │   │       └── unicode-ident v1.0.27
+    │   │   └── phf_shared v0.14.0 (*)
+    │   ├── serde v1.0.230 (*)
+    │   └── smallvec v1.16.7
+    ├── derive_more v2.1.1
+    │   └── derive_more-impl v2.1.1 (proc-macro)
+    │       ├── proc-macro2 v1.0.113 (*)
+    │       ├── quote v1.0.47 (*)
+    │       └── syn v2.0.119 (*)
+    │       [build-dependencies]
+    │       └── rustc_version v0.4.1
+    │           └── semver v1.0.28
+    ├── encoding_rs v0.8.44
+    │   ├── cfg-if v1.0.5
+    │   ├── core_detect v1.0.0
+    │   ├── multiversion_no_op v1.0.0 (proc-macro)
+    │   ├── scopeguard v1.2.0
+    │   └── simdutf8 v0.1.5
+    │   [build-dependencies]
+    │   └── rustversion v1.0.23 (proc-macro)
+    ├── euclid v0.22.14
+    │   ├── num-traits v0.2.19 (*)
+    │   └── serde v1.0.230 (*)
+    ├── hashbrown v0.17.2
+    │   ├── allocator-api2 v0.2.22
+    │   ├── equivalent v1.0.3
+    │   └── foldhash v0.2.0
+    ├── icu_segmenter v2.4.0
+    │   ├── core_maths v0.1.1
+    │   │   └── libm v0.2.16
+    │   ├── icu_collections v2.4.0
+    │   │   ├── displaydoc v0.2.7 (proc-macro)
+    │   │   │   ├── proc-macro2 v1.0.113 (*)
+    │   │   │   ├── quote v1.0.47 (*)
+    │   │   │   └── syn v3.0.14 (*)
+    │   │   ├── potential_utf v0.1.6
+    │   │   │   ├── writeable v0.6.4
+    │   │   │   └── zerovec v0.11.9
+    │   │   │       ├── yoke v0.8.4
+    │   │   │       │   ├── stable_deref_trait v1.2.1
+    │   │   │       │   ├── yoke-derive v0.8.4 (proc-macro)
+    │   │   │       │   │   ├── proc-macro2 v1.0.113 (*)
+    │   │   │       │   │   ├── quote v1.0.47 (*)
+    │   │   │       │   │   ├── syn v3.0.14 (*)
+    │   │   │       │   │   └── synstructure v0.14.0
+    │   │   │       │   │       ├── proc-macro2 v1.0.113 (*)
+    │   │   │       │   │       ├── quote v1.0.47 (*)
+    │   │   │       │   │       └── syn v3.0.14 (*)
+    │   │   │       │   └── zerofrom v0.1.8
+    │   │   │       │       └── zerofrom-derive v0.1.8 (proc-macro)
+    │   │   │       │           ├── proc-macro2 v1.0.113 (*)
+    │   │   │       │           ├── quote v1.0.47 (*)
+    │   │   │       │           ├── syn v3.0.14 (*)
+    │   │   │       │           └── synstructure v0.14.0 (*)
+    │   │   │       ├── zerofrom v0.1.8 (*)
+    │   │   │       └── zerovec-derive v0.11.7 (proc-macro)
+    │   │   │           ├── proc-macro2 v1.0.113 (*)
+    │   │   │           ├── quote v1.0.47 (*)
+    │   │   │           └── syn v3.0.14 (*)
+    │   │   ├── utf8_iter v1.1.0
+    │   │   │   └── utf_types v1.0.0
+    │   │   ├── yoke v0.8.4 (*)
+    │   │   ├── zerofrom v0.1.8 (*)
+    │   │   └── zerovec v0.11.9 (*)
+    │   ├── icu_locale_fallback v2.4.0
+    │   │   ├── icu_locale_core v2.4.0
+    │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   ├── litemap v0.8.3
+    │   │   │   ├── tinystr v0.8.5
+    │   │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   │   └── zerovec v0.11.9 (*)
+    │   │   │   ├── writeable v0.6.4
+    │   │   │   └── zerovec v0.11.9 (*)
+    │   │   ├── icu_locale_fallback_data v2.4.0
+    │   │   ├── icu_provider v2.4.0
+    │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   ├── icu_locale_core v2.4.0 (*)
+    │   │   │   ├── stable_deref_trait v1.2.1
+    │   │   │   ├── writeable v0.6.4
+    │   │   │   ├── yoke v0.8.4 (*)
+    │   │   │   ├── zerofrom v0.1.8 (*)
+    │   │   │   ├── zerotrie v0.2.5
+    │   │   │   │   ├── displaydoc v0.2.7 (proc-macro) (*)
+    │   │   │   │   ├── yoke v0.8.4 (*)
+    │   │   │   │   └── zerofrom v0.1.8 (*)
+    │   │   │   └── zerovec v0.11.9 (*)
+    │   │   ├── potential_utf v0.1.6 (*)
+    │   │   ├── tinystr v0.8.5 (*)
+    │   │   └── zerovec v0.11.9 (*)
+    │   ├── icu_provider v2.4.0 (*)
+    │   ├── icu_segmenter_data v2.4.0
+    │   ├── potential_utf v0.1.6 (*)
+    │   ├── smallvec v1.16.7
+    │   ├── utf8_iter v1.1.0 (*)
+    │   ├── zerotrie v0.2.5 (*)
+    │   └── zerovec v0.11.9 (*)
+    ├── indexmap v2.15.0
+    │   ├── equivalent v1.0.3
+    │   └── hashbrown v0.17.2 (*)
+    ├── itertools v0.14.0
+    │   └── either v1.19.0
+    ├── itoa v1.0.19
+    ├── log v0.4.35
+    ├── malloc_size_of_derive v0.1.3 (proc-macro)
+    │   ├── proc-macro2 v1.0.113 (*)
+    │   ├── syn v2.0.119 (*)
+    │   └── synstructure v0.13.2
+    │       ├── proc-macro2 v1.0.113 (*)
+    │       ├── quote v1.0.47 (*)
+    │       └── syn v2.0.119 (*)
+    ├── mime v0.3.18
+    ├── new_debug_unreachable v1.0.6
+    ├── num-derive v0.4.2 (proc-macro)
+    │   ├── proc-macro2 v1.0.113 (*)
+    │   ├── quote v1.0.47 (*)
+    │   └── syn v2.0.119 (*)
+    ├── num-integer v0.1.47
+    │   └── num-traits v0.2.19 (*)
+    ├── num-traits v0.2.19 (*)
+    ├── num_cpus v1.17.0
+    ├── parking_lot v0.12.5
+    │   ├── lock_api v0.4.14
+    │   │   └── scopeguard v1.2.0
+    │   └── parking_lot_core v0.9.12
+    │       ├── cfg-if v1.0.5
+    │       ├── smallvec v1.16.7
+    │       └── windows-link v0.2.1
+    ├── precomputed-hash v0.1.1
+    ├── rand v0.8.8
+    │   └── rand_core v0.6.4
+    ├── rayon v1.12.0
+    │   ├── either v1.19.0
+    │   └── rayon-core v1.13.0
+    │       ├── crossbeam-deque v0.8.8
+    │       │   ├── crossbeam-epoch v0.9.21
+    │       │   │   └── crossbeam-utils v0.8.23
+    │       │   └── crossbeam-utils v0.8.23
+    │       └── crossbeam-utils v0.8.23
+    ├── rayon-core v1.13.0 (*)
+    ├── rustc-hash v2.1.5
+    ├── selectors v0.44.0
+    │   ├── bitflags v2.13.4
+    │   ├── cssparser v0.38.0 (*)
+    │   ├── derive_more v2.1.1 (*)
+    │   ├── hashbrown v0.17.2 (*)
+    │   ├── log v0.4.35
+    │   ├── new_debug_unreachable v1.0.6
+    │   ├── precomputed-hash v0.1.1
+    │   ├── rustc-hash v2.1.5
+    │   ├── servo_arc v0.7.0
+    │   │   ├── serde v1.0.230 (*)
+    │   │   └── stable_deref_trait v1.2.1
+    │   ├── smallvec v1.16.7
+    │   ├── to_shmem v0.9.0
+    │   │   ├── cssparser v0.38.0 (*)
+    │   │   ├── hashbrown v0.17.2 (*)
+    │   │   ├── servo_arc v0.7.0 (*)
+    │   │   ├── smallbitvec v2.6.1
+    │   │   ├── smallvec v1.16.7
+    │   │   ├── string_cache v0.11.0
+    │   │   │   ├── new_debug_unreachable v1.0.6
+    │   │   │   ├── parking_lot v0.12.5 (*)
+    │   │   │   ├── phf_shared v0.14.0 (*)
+    │   │   │   ├── precomputed-hash v0.1.1
+    │   │   │   └── serde v1.0.230 (*)
+    │   │   └── thin-vec v0.2.21
+    │   │       └── serde v1.0.230 (*)
+    │   └── to_shmem_derive v0.3.0 (proc-macro)
+    │       ├── darling v0.20.11
+    │       │   ├── darling_core v0.20.11
+    │       │   │   ├── fnv v1.0.7
+    │       │   │   ├── ident_case v1.0.1
+    │       │   │   ├── proc-macro2 v1.0.113 (*)
+    │       │   │   ├── quote v1.0.47 (*)
+    │       │   │   └── syn v2.0.119 (*)
+    │       │   └── darling_macro v0.20.11 (proc-macro)
+    │       │       ├── darling_core v0.20.11 (*)
+    │       │       ├── quote v1.0.47 (*)
+    │       │       └── syn v2.0.119 (*)
+    │       ├── proc-macro2 v1.0.113 (*)
+    │       ├── quote v1.0.47 (*)
+    │       ├── syn v2.0.119 (*)
+    │       └── synstructure v0.13.2 (*)
+    ├── serde v1.0.230 (*)
+    ├── servo_arc v0.7.0 (*)
+    ├── siphasher v1.0.6
+    ├── smallbitvec v2.6.1
+    ├── smallvec v1.16.7
+    ├── static_assertions v1.1.0
+    ├── string_cache v0.11.0 (*)
+    ├── strum v0.28.0
+    ├── strum_macros v0.28.0 (proc-macro)
+    │   ├── heck v0.5.0
+    │   ├── proc-macro2 v1.0.113 (*)
+    │   ├── quote v1.0.47 (*)
+    │   └── syn v2.0.119 (*)
+    ├── stylo_atoms v0.26.0
+    │   └── string_cache v0.11.0 (*)
+    │   [build-dependencies]
+    │   └── string_cache_codegen v0.11.2
+    │       ├── phf_generator v0.14.0 (*)
+    │       ├── phf_shared v0.14.0 (*)
+    │       ├── proc-macro2 v1.0.113 (*)
+    │       └── quote v1.0.47 (*)
+    ├── stylo_derive v0.26.0 (proc-macro)
+    │   ├── darling v0.20.11 (*)
+    │   ├── proc-macro2 v1.0.113 (*)
+    │   ├── quote v1.0.47 (*)
+    │   ├── syn v2.0.119 (*)
+    │   └── synstructure v0.13.2 (*)
+    ├── stylo_dom v0.26.0
+    │   ├── bitflags v2.13.4
+    │   └── stylo_malloc_size_of v0.26.0
+    │       ├── app_units v0.7.8 (*)
+    │       ├── cssparser v0.38.0 (*)
+    │       ├── euclid v0.22.14 (*)
+    │       ├── hashbrown v0.17.2 (*)
+    │       ├── parking_lot v0.12.5 (*)
+    │       ├── selectors v0.44.0 (*)
+    │       ├── servo_arc v0.7.0 (*)
+    │       ├── smallbitvec v2.6.1
+    │       ├── smallvec v1.16.7
+    │       ├── string_cache v0.11.0 (*)
+    │       ├── thin-vec v0.2.21 (*)
+    │       └── void v1.0.2
+    ├── stylo_malloc_size_of v0.26.0 (*)
+    ├── stylo_static_prefs v0.26.0
+    │   [build-dependencies]
+    │   └── toml v1.2.3+spec-1.1.0
+    │       ├── serde_core v1.0.230
+    │       ├── serde_spanned v1.1.3
+    │       │   └── serde_core v1.0.230
+    │       ├── toml_datetime v1.1.3+spec-1.1.0
+    │       │   └── serde_core v1.0.230
+    │       ├── toml_parser v1.1.7+spec-1.1.0
+    │       │   └── winnow v1.0.5
+    │       ├── toml_writer v1.2.0+spec-1.1.0
+    │       └── winnow v1.0.5
+    ├── stylo_traits v0.26.0
+    │   ├── app_units v0.7.8 (*)
+    │   ├── bitflags v2.13.4
+    │   ├── cssparser v0.38.0 (*)
+    │   ├── euclid v0.22.14 (*)
+    │   ├── malloc_size_of_derive v0.1.3 (proc-macro) (*)
+    │   ├── selectors v0.44.0 (*)
+    │   ├── serde v1.0.230 (*)
+    │   ├── servo_arc v0.7.0 (*)
+    │   ├── stylo_atoms v0.26.0 (*)
+    │   ├── stylo_malloc_size_of v0.26.0 (*)
+    │   ├── thin-vec v0.2.21 (*)
+    │   ├── to_shmem v0.9.0 (*)
+    │   ├── to_shmem_derive v0.3.0 (proc-macro) (*)
+    │   └── url v2.5.9
+    │       ├── form_urlencoded v1.2.3
+    │       │   └── percent-encoding v2.3.2
+    │       ├── idna v1.1.0
+    │       │   ├── idna_adapter v1.2.2
+    │       │   │   ├── icu_normalizer v2.4.0
+    │       │   │   │   ├── icu_collections v2.4.0 (*)
+    │       │   │   │   ├── icu_normalizer_data v2.4.0
+    │       │   │   │   ├── icu_provider v2.4.0 (*)
+    │       │   │   │   ├── smallvec v1.16.7
+    │       │   │   │   └── zerovec v0.11.9 (*)
+    │       │   │   └── icu_properties v2.4.0
+    │       │   │       ├── displaydoc v0.2.7 (proc-macro) (*)
+    │       │   │       ├── icu_collections v2.4.0 (*)
+    │       │   │       ├── icu_locale_core v2.4.0 (*)
+    │       │   │       ├── icu_properties_data v2.4.0
+    │       │   │       ├── icu_provider v2.4.0 (*)
+    │       │   │       ├── zerotrie v0.2.5 (*)
+    │       │   │       └── zerovec v0.11.9 (*)
+    │       │   ├── smallvec v1.16.7
+    │       │   └── utf8_iter v1.1.0 (*)
+    │       ├── percent-encoding v2.3.2
+    │       ├── serde v1.0.230 (*)
+    │       └── serde_derive v1.0.230 (proc-macro) (*)
+    ├── thin-vec v0.2.21 (*)
+    ├── to_shmem v0.9.0 (*)
+    ├── to_shmem_derive v0.3.0 (proc-macro) (*)
+    ├── uluru v3.1.0
+    │   └── arrayvec v0.7.9
+    ├── url v2.5.9 (*)
+    ├── void v1.0.2
+    └── web_atoms v0.3.0
+        ├── phf v0.14.0 (*)
+        └── string_cache v0.11.0 (*)
+        [build-dependencies]
+        ├── phf_codegen v0.14.0
+        │   ├── phf_generator v0.14.0 (*)
+        │   └── phf_shared v0.14.0 (*)
+        └── string_cache_codegen v0.11.2 (*)
+    [build-dependencies]
+    └── walkdir v2.5.1
+        ├── same-file v1.0.6
+        │   └── winapi-util v0.1.11
+        │       └── windows-sys v0.61.2
+        │           └── windows-link v0.2.1
+        └── winapi-util v0.1.11 (*)

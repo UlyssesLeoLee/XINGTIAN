@@ -1,0 +1,889 @@
+{
+  "status": "DRAFT_PENDING_SIGNATURE",
+  "root_package_excluded": "stylo-probe",
+  "packages_in_metadata_including_root": 143,
+  "unique_third_party_name_version_count": 142,
+  "unique_third_party_crate_name_count": 140,
+  "cargo_tree_sha256": "d1a31b76757649d8eb726aeb475d738c2ed8b6a518cdd21ec8900b6bc703cba5",
+  "cargo_lock_sha256": "7c50d47242d7e80b8821cefa0b336377604881e3cd8b72e2c190d2a893c55851",
+  "license_groups": {
+    "MIT OR Apache-2.0": {
+      "count": 65,
+      "packages": [
+        "allocator-api2@0.2.22",
+        "arrayvec@0.7.9",
+        "bitflags@2.13.4",
+        "cfg-if@1.0.5",
+        "crossbeam-deque@0.8.8",
+        "crossbeam-epoch@0.9.21",
+        "crossbeam-utils@0.8.23",
+        "displaydoc@0.2.7",
+        "dtoa@1.0.11",
+        "either@1.19.0",
+        "euclid@0.22.14",
+        "form_urlencoded@1.2.3",
+        "hashbrown@0.17.2",
+        "heck@0.5.0",
+        "hermit-abi@0.5.3",
+        "idna@1.1.0",
+        "itertools@0.14.0",
+        "itoa@1.0.19",
+        "libc@0.2.192",
+        "lock_api@0.4.14",
+        "log@0.4.35",
+        "malloc_size_of_derive@0.1.3",
+        "mime@0.3.18",
+        "num-derive@0.4.2",
+        "num-integer@0.1.47",
+        "num-traits@0.2.19",
+        "num_cpus@1.17.0",
+        "parking_lot@0.12.5",
+        "parking_lot_core@0.9.12",
+        "percent-encoding@2.3.2",
+        "proc-macro2@1.0.113",
+        "quote@1.0.47",
+        "rand@0.8.8",
+        "rand_core@0.6.4",
+        "rayon-core@1.13.0",
+        "rayon@1.12.0",
+        "rustc_version@0.4.1",
+        "rustversion@1.0.23",
+        "scopeguard@1.2.0",
+        "semver@1.0.28",
+        "serde@1.0.230",
+        "serde_core@1.0.230",
+        "serde_derive@1.0.230",
+        "serde_spanned@1.1.3",
+        "servo_arc@0.7.0",
+        "simdutf8@0.1.5",
+        "siphasher@1.0.6",
+        "smallbitvec@2.6.1",
+        "smallvec@1.16.7",
+        "stable_deref_trait@1.2.1",
+        "static_assertions@1.1.0",
+        "string_cache@0.11.0",
+        "string_cache_codegen@0.11.2",
+        "stylo_malloc_size_of@0.26.0",
+        "syn@2.0.119",
+        "syn@3.0.14",
+        "thin-vec@0.2.21",
+        "toml@1.2.3+spec-1.1.0",
+        "toml_datetime@1.1.3+spec-1.1.0",
+        "toml_parser@1.1.7+spec-1.1.0",
+        "toml_writer@1.2.0+spec-1.1.0",
+        "url@2.5.9",
+        "web_atoms@0.3.0",
+        "windows-link@0.2.1",
+        "windows-sys@0.61.2"
+      ]
+    },
+    "Unicode-3.0": {
+      "count": 22,
+      "packages": [
+        "icu_collections@2.4.0",
+        "icu_locale_core@2.4.0",
+        "icu_locale_fallback@2.4.0",
+        "icu_locale_fallback_data@2.4.0",
+        "icu_normalizer@2.4.0",
+        "icu_normalizer_data@2.4.0",
+        "icu_properties@2.4.0",
+        "icu_properties_data@2.4.0",
+        "icu_provider@2.4.0",
+        "icu_segmenter@2.4.0",
+        "icu_segmenter_data@2.4.0",
+        "litemap@0.8.3",
+        "potential_utf@0.1.6",
+        "tinystr@0.8.5",
+        "writeable@0.6.4",
+        "yoke-derive@0.8.4",
+        "yoke@0.8.4",
+        "zerofrom-derive@0.1.8",
+        "zerofrom@0.1.8",
+        "zerotrie@0.2.5",
+        "zerovec-derive@0.11.7",
+        "zerovec@0.11.9"
+      ]
+    },
+    "MIT": {
+      "count": 21,
+      "packages": [
+        "core_maths@0.1.1",
+        "darling@0.20.11",
+        "darling_core@0.20.11",
+        "darling_macro@0.20.11",
+        "derive_more-impl@2.1.1",
+        "derive_more@2.1.1",
+        "libm@0.2.16",
+        "new_debug_unreachable@1.0.6",
+        "phf@0.14.0",
+        "phf_codegen@0.14.0",
+        "phf_generator@0.14.0",
+        "phf_macros@0.14.0",
+        "phf_shared@0.14.0",
+        "precomputed-hash@0.1.1",
+        "redox_syscall@0.5.18",
+        "strum@0.28.0",
+        "strum_macros@0.28.0",
+        "synstructure@0.13.2",
+        "synstructure@0.14.0",
+        "void@1.0.2",
+        "winnow@1.0.5"
+      ]
+    },
+    "MPL-2.0": {
+      "count": 14,
+      "packages": [
+        "app_units@0.7.8",
+        "cssparser-macros@0.7.1",
+        "cssparser@0.38.0",
+        "dtoa-short@0.3.5",
+        "selectors@0.44.0",
+        "stylo@0.26.0",
+        "stylo_atoms@0.26.0",
+        "stylo_derive@0.26.0",
+        "stylo_dom@0.26.0",
+        "stylo_static_prefs@0.26.0",
+        "stylo_traits@0.26.0",
+        "to_shmem@0.9.0",
+        "to_shmem_derive@0.3.0",
+        "uluru@3.1.0"
+      ]
+    },
+    "Apache-2.0 OR MIT": {
+      "count": 10,
+      "packages": [
+        "atomic_refcell@0.1.14",
+        "autocfg@1.5.2",
+        "equivalent@1.0.3",
+        "fastrand@2.5.0",
+        "idna_adapter@1.2.2",
+        "indexmap@2.15.0",
+        "multiversion_no_op@1.0.0",
+        "rustc-hash@2.1.5",
+        "utf8_iter@1.1.0",
+        "utf_types@1.0.0"
+      ]
+    },
+    "MIT/Apache-2.0": {
+      "count": 2,
+      "packages": [
+        "core_detect@1.0.0",
+        "ident_case@1.0.1"
+      ]
+    },
+    "Unlicense OR MIT": {
+      "count": 2,
+      "packages": [
+        "byteorder@1.5.1",
+        "winapi-util@0.1.11"
+      ]
+    },
+    "Unlicense/MIT": {
+      "count": 2,
+      "packages": [
+        "same-file@1.0.6",
+        "walkdir@2.5.1"
+      ]
+    },
+    "(Apache-2.0 OR MIT) AND BSD-3-Clause": {
+      "count": 1,
+      "packages": [
+        "encoding_rs@0.8.44"
+      ]
+    },
+    "(MIT OR Apache-2.0) AND Unicode-3.0": {
+      "count": 1,
+      "packages": [
+        "unicode-ident@1.0.27"
+      ]
+    },
+    "Apache-2.0 / MIT": {
+      "count": 1,
+      "packages": [
+        "fnv@1.0.7"
+      ]
+    },
+    "Zlib": {
+      "count": 1,
+      "packages": [
+        "foldhash@0.2.0"
+      ]
+    }
+  },
+  "non_allowlisted_flagged_count": 19,
+  "non_allowlisted_flagged": [
+    {
+      "package": "app_units@0.7.8",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "byteorder@1.5.1",
+      "license": "Unlicense OR MIT",
+      "category": "other_non_allowlisted_review"
+    },
+    {
+      "package": "cssparser-macros@0.7.1",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "cssparser@0.38.0",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "dtoa-short@0.3.5",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "foldhash@0.2.0",
+      "license": "Zlib",
+      "category": "other_non_allowlisted_review"
+    },
+    {
+      "package": "same-file@1.0.6",
+      "license": "Unlicense/MIT",
+      "category": "other_non_allowlisted_review"
+    },
+    {
+      "package": "selectors@0.44.0",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "stylo@0.26.0",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "stylo_atoms@0.26.0",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "stylo_derive@0.26.0",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "stylo_dom@0.26.0",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "stylo_static_prefs@0.26.0",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "stylo_traits@0.26.0",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "to_shmem@0.9.0",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "to_shmem_derive@0.3.0",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "uluru@3.1.0",
+      "license": "MPL-2.0",
+      "category": "copyleft_or_weak_copyleft_attention"
+    },
+    {
+      "package": "walkdir@2.5.1",
+      "license": "Unlicense/MIT",
+      "category": "other_non_allowlisted_review"
+    },
+    {
+      "package": "winapi-util@0.1.11",
+      "license": "Unlicense OR MIT",
+      "category": "other_non_allowlisted_review"
+    }
+  ],
+  "allowlist_definition": [
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "MIT",
+    "Unicode-3.0"
+  ],
+  "packages_detail": {
+    "allocator-api2@0.2.22": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "app_units@0.7.8": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "arrayvec@0.7.9": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "atomic_refcell@0.1.14": {
+      "license": "Apache-2.0 OR MIT",
+      "license_file": null
+    },
+    "autocfg@1.5.2": {
+      "license": "Apache-2.0 OR MIT",
+      "license_file": null
+    },
+    "bitflags@2.13.4": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "byteorder@1.5.1": {
+      "license": "Unlicense OR MIT",
+      "license_file": null
+    },
+    "cfg-if@1.0.5": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "core_detect@1.0.0": {
+      "license": "MIT/Apache-2.0",
+      "license_file": null
+    },
+    "core_maths@0.1.1": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "crossbeam-deque@0.8.8": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "crossbeam-epoch@0.9.21": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "crossbeam-utils@0.8.23": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "cssparser-macros@0.7.1": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "cssparser@0.38.0": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "darling@0.20.11": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "darling_core@0.20.11": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "darling_macro@0.20.11": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "derive_more-impl@2.1.1": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "derive_more@2.1.1": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "displaydoc@0.2.7": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "dtoa-short@0.3.5": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "dtoa@1.0.11": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "either@1.19.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "encoding_rs@0.8.44": {
+      "license": "(Apache-2.0 OR MIT) AND BSD-3-Clause",
+      "license_file": null
+    },
+    "equivalent@1.0.3": {
+      "license": "Apache-2.0 OR MIT",
+      "license_file": null
+    },
+    "euclid@0.22.14": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "fastrand@2.5.0": {
+      "license": "Apache-2.0 OR MIT",
+      "license_file": null
+    },
+    "fnv@1.0.7": {
+      "license": "Apache-2.0 / MIT",
+      "license_file": null
+    },
+    "foldhash@0.2.0": {
+      "license": "Zlib",
+      "license_file": null
+    },
+    "form_urlencoded@1.2.3": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "hashbrown@0.17.2": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "heck@0.5.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "hermit-abi@0.5.3": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "icu_collections@2.4.0": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "icu_locale_core@2.4.0": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "icu_locale_fallback@2.4.0": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "icu_locale_fallback_data@2.4.0": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "icu_normalizer@2.4.0": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "icu_normalizer_data@2.4.0": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "icu_properties@2.4.0": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "icu_properties_data@2.4.0": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "icu_provider@2.4.0": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "icu_segmenter@2.4.0": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "icu_segmenter_data@2.4.0": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "ident_case@1.0.1": {
+      "license": "MIT/Apache-2.0",
+      "license_file": null
+    },
+    "idna@1.1.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "idna_adapter@1.2.2": {
+      "license": "Apache-2.0 OR MIT",
+      "license_file": null
+    },
+    "indexmap@2.15.0": {
+      "license": "Apache-2.0 OR MIT",
+      "license_file": null
+    },
+    "itertools@0.14.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "itoa@1.0.19": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "libc@0.2.192": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "libm@0.2.16": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "litemap@0.8.3": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "lock_api@0.4.14": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "log@0.4.35": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "malloc_size_of_derive@0.1.3": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "mime@0.3.18": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "multiversion_no_op@1.0.0": {
+      "license": "Apache-2.0 OR MIT",
+      "license_file": null
+    },
+    "new_debug_unreachable@1.0.6": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "num-derive@0.4.2": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "num-integer@0.1.47": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "num-traits@0.2.19": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "num_cpus@1.17.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "parking_lot@0.12.5": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "parking_lot_core@0.9.12": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "percent-encoding@2.3.2": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "phf@0.14.0": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "phf_codegen@0.14.0": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "phf_generator@0.14.0": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "phf_macros@0.14.0": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "phf_shared@0.14.0": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "potential_utf@0.1.6": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "precomputed-hash@0.1.1": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "proc-macro2@1.0.113": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "quote@1.0.47": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "rand@0.8.8": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "rand_core@0.6.4": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "rayon-core@1.13.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "rayon@1.12.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "redox_syscall@0.5.18": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "rustc-hash@2.1.5": {
+      "license": "Apache-2.0 OR MIT",
+      "license_file": null
+    },
+    "rustc_version@0.4.1": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "rustversion@1.0.23": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "same-file@1.0.6": {
+      "license": "Unlicense/MIT",
+      "license_file": null
+    },
+    "scopeguard@1.2.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "selectors@0.44.0": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "semver@1.0.28": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "serde@1.0.230": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "serde_core@1.0.230": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "serde_derive@1.0.230": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "serde_spanned@1.1.3": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "servo_arc@0.7.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "simdutf8@0.1.5": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "siphasher@1.0.6": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "smallbitvec@2.6.1": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "smallvec@1.16.7": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "stable_deref_trait@1.2.1": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "static_assertions@1.1.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "string_cache@0.11.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "string_cache_codegen@0.11.2": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "strum@0.28.0": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "strum_macros@0.28.0": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "stylo@0.26.0": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "stylo_atoms@0.26.0": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "stylo_derive@0.26.0": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "stylo_dom@0.26.0": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "stylo_malloc_size_of@0.26.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "stylo_static_prefs@0.26.0": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "stylo_traits@0.26.0": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "syn@2.0.119": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "syn@3.0.14": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "synstructure@0.13.2": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "synstructure@0.14.0": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "thin-vec@0.2.21": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "tinystr@0.8.5": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "to_shmem@0.9.0": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "to_shmem_derive@0.3.0": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "toml@1.2.3+spec-1.1.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "toml_datetime@1.1.3+spec-1.1.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "toml_parser@1.1.7+spec-1.1.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "toml_writer@1.2.0+spec-1.1.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "uluru@3.1.0": {
+      "license": "MPL-2.0",
+      "license_file": null
+    },
+    "unicode-ident@1.0.27": {
+      "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "license_file": null
+    },
+    "url@2.5.9": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "utf8_iter@1.1.0": {
+      "license": "Apache-2.0 OR MIT",
+      "license_file": null
+    },
+    "utf_types@1.0.0": {
+      "license": "Apache-2.0 OR MIT",
+      "license_file": null
+    },
+    "void@1.0.2": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "walkdir@2.5.1": {
+      "license": "Unlicense/MIT",
+      "license_file": null
+    },
+    "web_atoms@0.3.0": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "winapi-util@0.1.11": {
+      "license": "Unlicense OR MIT",
+      "license_file": null
+    },
+    "windows-link@0.2.1": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "windows-sys@0.61.2": {
+      "license": "MIT OR Apache-2.0",
+      "license_file": null
+    },
+    "winnow@1.0.5": {
+      "license": "MIT",
+      "license_file": null
+    },
+    "writeable@0.6.4": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "yoke-derive@0.8.4": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "yoke@0.8.4": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "zerofrom-derive@0.1.8": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "zerofrom@0.1.8": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "zerotrie@0.2.5": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "zerovec-derive@0.11.7": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    },
+    "zerovec@0.11.9": {
+      "license": "Unicode-3.0",
+      "license_file": null
+    }
+  }
+}

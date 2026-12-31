@@ -1,0 +1,61 @@
+   Compiling dec03-html-poc v0.1.0 (F:\XINGTIAN_poc\dec03-html)
+warning: constant `OUTLINE_SKIP_TAGS` is never used
+  --> F:\XINGTIAN\crates\aiweb-core\src\html.rs:34:7
+   |
+34 | const OUTLINE_SKIP_TAGS: &[&str] = &["head", "script", "style", "noscript", "template", "title"];
+   |       ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `OUTLINE_BLOCK_TAGS` is never used
+  --> F:\XINGTIAN\crates\aiweb-core\src\html.rs:36:7
+   |
+36 | const OUTLINE_BLOCK_TAGS: &[&str] = &[
+   |       ^^^^^^^^^^^^^^^^^^
+
+warning: method `attr` is never used
+  --> F:\XINGTIAN\crates\aiweb-core\src\html.rs:86:12
+   |
+85 | impl ElementData {
+   | ---------------- method in this implementation
+86 |     pub fn attr(&self, name: &str) -> Option<&str> {
+   |            ^^^^
+
+warning: fields `id` and `parent` are never read
+   --> F:\XINGTIAN\crates\aiweb-core\src\html.rs:103:9
+    |
+102 | pub struct DomNode {
+    |            ------- fields in this struct
+103 |     pub id: NodeId,
+    |         ^^
+104 |     pub parent: Option<NodeId>,
+    |         ^^^^^^
+    |
+    = note: `DomNode` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: methods `parent`, `attr`, `body`, `find_by_id`, `links`, and `to_outline_text` are never used
+   --> F:\XINGTIAN\crates\aiweb-core\src\html.rs:504:12
+    |
+341 | impl HtmlDocument {
+    | ----------------- methods in this implementation
+...
+504 |     pub fn parent(&self, id: NodeId) -> Option<NodeId> {
+    |            ^^^^^^
+...
+515 |     pub fn attr(&self, id: NodeId, name: &str) -> Option<&str> {
+    |            ^^^^
+...
+539 |     pub fn body(&self) -> NodeId {
+    |            ^^^^
+...
+561 |     pub fn find_by_id(&self, id_value: &str) -> Option<NodeId> {
+    |            ^^^^^^^^^^
+...
+572 |     pub fn links(&self) -> Vec<(NodeId, String, String)> {
+    |            ^^^^^
+...
+586 |     pub fn to_outline_text(&self, max_chars: usize) -> String {
+    |            ^^^^^^^^^^^^^^^
+
+warning: `dec03-html-poc` (bin "dec03-html-poc") generated 5 warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.27s

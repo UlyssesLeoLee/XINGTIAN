@@ -1,0 +1,10 @@
+   Compiling dec02-boa-poc v0.1.0 (F:\XINGTIAN_poc\dec02-boa)
+error: argument never used
+   --> src\main.rs:459:104
+    |
+458 | ...   "{{\"id\":\"Promise_microtask\",\"fixture1_before_run_jobs\":{},\"fixture1_after\":{},\"fixture1_expected\":{},\"fixture1_match\":{},\"fixture2_after\":{},\"fixture2_match\":{},\"frozen_upstream_oracle_installed\":false}}",
+    |       ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ formatting specifier missing
+459 | ...   json_s(&mt_before), json_s(&mt_after), json_s(expected_mt), mt_match, json_s(&mt2), mt2_match, json_s(&generic_trap)
+    |                                                                                                      ^^^^^^^^^^^^^^^^^^^^^ argument never used
+
+error: could not compile `dec02-boa-poc` (bin "dec02-boa-poc") due to 1 previous error

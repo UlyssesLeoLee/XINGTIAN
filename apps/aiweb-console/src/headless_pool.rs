@@ -9,8 +9,9 @@
 //! actor queue and no worker thread hop.
 //!
 //! Operations are dispatched through a static pure-`std` trait-object operation
-//! plugin registry (`PoolOperationPlugin`), all 31 canonical operations registered
-//! in `CANONICAL_OPS` order.
+//! plugin registry (`PoolOperationPlugin`), all 33 canonical operations registered
+//! in `CANONICAL_OPS` order (32 and 33 — session state export/import — are pool/REST
+//! only and intentionally not exposed as MCP tools).
 //!
 //! All public operations go through [`HeadlessPool::execute`] with a canonical
 //! operation name and a JSON object of arguments. Session resolution rule:
@@ -33,6 +34,7 @@ mod ops_form;
 mod ops_nav;
 mod ops_observe;
 mod ops_session;
+mod ops_state_io;
 mod pool;
 mod registry;
 mod resource_budget;

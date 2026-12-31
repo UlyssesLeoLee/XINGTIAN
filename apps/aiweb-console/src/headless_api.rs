@@ -97,6 +97,9 @@ fn flat_op_spec(seg: &str) -> Option<(&'static str, &'static [&'static str])> {
         "session_info" => Some(("session_info", GET_POST)),
         "session_create" => Some(("session_create", POST_ONLY)),
         "session_close" => Some(("session_close", POST_ONLY)),
+        // P19-03 pool/REST-only state IO (deliberately absent from MCP catalog).
+        "export_session_state" => Some(("export_session_state", POST_ONLY)),
+        "import_session_state" => Some(("import_session_state", POST_ONLY)),
         _ => None,
     }
 }
@@ -197,6 +200,30 @@ fn resolve_route(req: &HttpRequest) -> Result<RouteTarget, PoolError> {
                 &["GET", "DELETE"],
             )),
         },
+        ["sessions", "state", sub @ ("export" | "import")] => {
+            check_method(req, &["POST"])?;
+            let op = if *sub == "export" {
+                "export_session_state"
+            } else {
+                "import_session_state"
+            };
+            Ok(RouteTarget {
+                op: op.to_string(),
+                args: build_args(req, None, &[])?,
+            })
+        }
+        ["sessions", sid, "state", sub @ ("export" | "import")] => {
+            check_method(req, &["POST"])?;
+            let op = if *sub == "export" {
+                "export_session_state"
+            } else {
+                "import_session_state"
+            };
+            Ok(RouteTarget {
+                op: op.to_string(),
+                args: build_args(req, Some(sid), &[])?,
+            })
+        }
         ["sessions", sid, "tabs"] => match req.method.as_str() {
             "GET" => Ok(RouteTarget {
                 op: "tab_list".to_string(),
@@ -306,7 +333,7 @@ pub fn handle_request(pool: &HeadlessPool, req: &HttpRequest) -> HttpResponse {
     }
 
     // Read-only pool admission/resource metrics endpoint (diagnostic route, NOT a
-    // canonical operation — `CANONICAL_OPS` remains 31 entries in canonical order).
+    // canonical operation — `CANONICAL_OPS` holds the 33 pool operations).
     if req.path == "/api/v1/pool_metrics" {
         if req.method != "GET" {
             return error_response(&method_not_allowed(&req.method, &req.path, &["GET"]));

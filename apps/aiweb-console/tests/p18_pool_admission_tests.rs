@@ -274,9 +274,12 @@ fn default_admission_config_and_canonical_ops_31_unchanged() {
         "fill",
         "type",
         "input_value",
+        // P19-03 pool/REST-only state IO ops (MCP catalog remains 31 tools).
+        "export_session_state",
+        "import_session_state",
     ];
     assert_eq!(CANONICAL_OPS, &expected_ops);
-    assert_eq!(CANONICAL_OPS.len(), 31);
+    assert_eq!(CANONICAL_OPS.len(), 33);
     let caps = pool.capabilities();
     assert_eq!(
         caps.get("limits")

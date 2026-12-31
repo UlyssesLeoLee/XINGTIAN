@@ -214,12 +214,20 @@ fn resp_json(resp: &HttpResponse) -> JsonValue {
 
 #[test]
 fn pool_ops_31_plugins_and_capabilities_reflect_form_support() {
-    assert_eq!(CANONICAL_OPS.len(), 31);
-    for op in ["fill", "type", "input_value"] {
+    // P19-03: pool CANONICAL_OPS is 31 + 2 pool/REST-only state IO ops = 33; the
+    // export/import_session_state pair is intentionally not on MCP (stays 31 tools).
+    assert_eq!(CANONICAL_OPS.len(), 33);
+    for op in [
+        "fill",
+        "type",
+        "input_value",
+        "export_session_state",
+        "import_session_state",
+    ] {
         assert!(CANONICAL_OPS.contains(&op), "missing canonical op {op}");
     }
     let plugins = pool_operation_plugins();
-    assert_eq!(plugins.len(), 31);
+    assert_eq!(plugins.len(), 33);
     let pool = HeadlessPool::new();
     assert_eq!(pool.operation_plugins(), plugins);
     let names: Vec<&str> = plugins.iter().map(|p| p.name).collect();

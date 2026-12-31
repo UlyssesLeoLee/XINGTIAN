@@ -66,6 +66,10 @@ pub fn capabilities_document() -> JsonValue {
         field("form_fill_semantics", JsonValue::str("fill replaces live value; type appends; input_value returns real live value")),
         field("form_js_events_dispatched", JsonValue::Bool(false)),
         field("form_action_post_supported", JsonValue::Bool(false)),
+        field(
+            "session_state_io_note",
+            JsonValue::str("export_session_state and import_session_state are pool/REST only: intentionally not exposed as MCP tools to keep session data out of LLM tool context. Cookie export and password values are never exported."),
+        ),
         field("file_upload_supported", JsonValue::Bool(false)),
         field("image_rendering_supported", JsonValue::Bool(false)),
         field("unsupported_tools", JsonValue::arr(vec![
@@ -122,4 +126,7 @@ pub const CANONICAL_OPS: &[&str] = &[
     "fill",
     "type",
     "input_value",
+    // P19-03: pool/REST-only state export/import; intentionally NOT in MCP catalog.
+    "export_session_state",
+    "import_session_state",
 ];

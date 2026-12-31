@@ -745,7 +745,9 @@ fn handoff_epoch_fencing_under_concurrency_and_batch_non_nesting() {
 #[test]
 fn operation_plugin_registry_descriptors_and_unknown_op_contract() {
     let plugins = pool_operation_plugins();
-    assert_eq!(plugins.len(), 31);
+    // P19-03: pool has 33 canonical ops (31 MCP-advertised + export/import_session_state
+    // which are pool/REST-only and intentionally absent from the 31-tool MCP catalog).
+    assert_eq!(plugins.len(), 33);
     let pool = HeadlessPool::new();
     assert_eq!(pool.operation_plugins(), plugins);
 

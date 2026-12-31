@@ -401,3 +401,31 @@ Week 0 人类决策（D-1..D-6、LICENSE 签署、Linux/GitHub 环境）
 - `op_tab_new` 无条件设 active、`op_events` 返回 `entry.next_event_seq`：`apps/aiweb-console/src/headless_pool/ops_session.rs`（`op_tab_new`）、`ops_observe.rs`（`op_events`）、`webdriver_compat.rs`（`new_window`）
 - GUI 门禁与 SEC 钉点：`tests/scripts/run_red_green_gate.py`（98 项 `MUTATIONS`，`kind = "--bin" if unit_bin else "--test"`）、`tests/scripts/validate_sec_catalog_v19.py:79,448-475`、`apps/aiweb-console/src/ui.rs`
 - 阶段 WBS 校验规则：`tests/scripts/validate_wbs.py`、`tests/scripts/validate_wbs_phase14.py`（`allowed_scopes`/`allowed_status`/`check_exit_evidence_files`/`check_md_table_scope_status` 与 `parent_wps` 检查，P15/P16 对应 `apps/aiweb-console/tests/p15_docs_contract_tests.rs`/`p16_docs_contract_tests.rs`）
+
+---
+
+## 12. Owner 开工授权记录（2026-12-31）
+
+> **记录性质说明**：本节仅如实记录 owner 在对话中的授权事实与代理执行边界，**不构成代理代签**。本计划 frontmatter 的 `status: DRAFT_PENDING_SIGNATURE` 与文首签署栏（`签署：___` / `日期：___`）保持原样不动，仍待 owner 本人决定是否及何时正式签署。
+
+### 12.1 Owner 授权原话与确认范围
+
+Owner 于 2026-12-31 对话中明确回复：“**全部按推荐默认，开工后续所有内容**”。据此确认 §2 全部 6 项决策门采用推荐默认选项，并授权启动 P17–P19 全部主线工作包及计划内可选包。
+
+### 12.2 D-1 至 D-6 逐项确认结果
+
+| 决策门 | 已确认选项 | 执行边界与硬约束 |
+|---|---|---|
+| **D-1** 内核技术路线 | **路线 A：纯 `std` 零依赖子集深化** | P17–P19 主线坚持零第三方 crate；不引入 rustls/Boa 等依赖到交付 workspace，不接入外部 Chromium sidecar 到交付主线。 |
+| **D-2** 自研 TLS / JS | **明确禁止** | 禁止在工程计划中自研 TLS 1.3 密码栈或完整 JS 引擎；`https://` 继续在建 socket 前以 `https_tls_unsupported_pure_std` 拒绝且绝不降级明文；JS 相关接口继续显式返回不支持。 |
+| **D-3** LICENSE 收敛 | **选项 A：统一为纯 MIT** | 严格遵循“**先修备忘录事实基线（F3/F4 改为 5 包事实）→ owner 本人签字 → 再机械同步 Cargo.toml / SBOM.json / LICENSE_MATRIX 与校验器**”顺序。**当前 `LICENSE_DECISION_MEMO.md` 尚未由 owner 签署，因此本授权不触发 `LICENSE`、`Cargo.toml`、`SBOM.json` 任何改动。** |
+| **D-4** 上游决策隔离 POC | **授权仓库外隔离 POC** | 授权在交付仓库之外的 `F:/XINGTIAN_poc/` 目录开展上游 DEC-02（JS 引擎）/ DEC-03（HTML/CSS 解析）候选组件隔离实验（含访问 crates.io 获取已核对版本与许可证的候选包）；**绝不改动交付 workspace 的依赖与任何 `Cargo.toml` / `Cargo.lock`**，POC 产出仅作六维评估材料，是否解锁路线 B 由后续 ADR 人类表决决定。 |
+| **D-5** Linux 环境与 GitHub 治理 | **托管 `ubuntu-24.04` 尖刺 + 仓库内 CODEOWNERS/CI 支持** | 授权在 CI 中使用 GitHub 托管 `ubuntu-24.04` 环境开展 Linux 沙箱尖刺与门禁运行，并在仓库内提交 `CODEOWNERS` 与工作流支持文件。**GitHub 网页端 `p0-release` Environment 的 required reviewers（必需评审人）保护规则仍需人类管理员在网页配置，代理不越权替代。** |
+| **D-6** `aiweb-headed` 定位 | **保留为冻结薄壳并 lib 化** | 保留 crate 与二进制壳，补 `src/lib.rs` 去 `#[path]` 重复编译，正式标注为“冻结的 P10 fixture 展示层”，不投新功能、不删除、不并入 `aiweb-ego`。 |
+
+### 12.3 授权开工范围、推送边界与持续红线
+
+1. **授权启动的工作包范围**：P17–P19 全部主线工作包（含 P17 正式 WBS 先行基线、P17 各主线轨道、P18/P19 各主线包）以及**计划内可选包**——包括缺失上游 ADR 证据包草案（仅写 `DRAFT_PENDING_SIGNATURE`、签署栏留空的初稿）、有界会话状态导出/恢复（计划中标记为可选的 P19 会话状态导出包）、路线 B/C 纯文档预研文档（不触碰交付 `src/` 生产代码与 Cargo 文件）、性能/稳定性 soak 与本地预注册配对 A/B 校准实跑（结果标注非正式 ST 出关证据）。
+2. **D-3 与外部配置的例外**：D-3 纯 MIT 机械同步仍须待备忘录事实修正并经 **owner 本人签字**后方可单独执行；GitHub 网页 `p0-release` Environment required reviewers 由人类管理员配置；ADR/DEC/计划/备忘录签署栏一律由人类本人签署，代理绝不代签。
+3. **Git 推送授权与边界**：授权主会话在完成本地合并验收与质量门后推送至 **`origin/dev`**。**严禁改动 `main` 分支，严禁修改已发布 `v0.14.0` tag（保持原指向提交），严禁自行创建或发布任何新 tag / GitHub Release**（是否发版由 owner 另行明确决定）。
+4. **持续治理红线**：`test_registry.json` 56 项保持 `未执行`；绝不创建正式 `tests/results/verified_execution.json`（临时目录样本测试不得写入仓库路径）；母 WBS `AC-01..AC-04` 与阶段 `G-P1x-*`/`G-P17-*`/`G-P18-*`/`G-P19-*` 门槛在无真实签署证据前保持 `achieved=false` 且 `evidence_file=null`；`release_gate.py` 无真实证据时保持 `rc=4`；`run_all.sh`/`run_all.ps1` 保持 27 个离线校验器行与顺序不变；官方红绿门禁计划保持 98 项（除获批映射修正外不改）；`SEC v1.0..v1.11` 文件不改；`MANIFEST.sha256` 由主会话在合并后按 HEAD 规范 blob 统一重算并独立提交；并行开发使用独立 worktree 与独立 `CARGO_TARGET_DIR`，严禁使用 `rm -rf`。

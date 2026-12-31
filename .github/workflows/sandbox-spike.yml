@@ -1,9 +1,16 @@
-name: Linux Sandbox Environment Spike (manual only)
+name: Linux Sandbox Environment Spike (manual and sandbox-spike branches)
 
-# Manual-only spike per D-5. Intentionally NO push / pull_request triggers:
-# never run untrusted-PR code in sandbox spike contexts and never disturb dev push CI.
+# GitHub workflow_dispatch requires the workflow file on the repository default
+# branch (main), so a push trigger scoped strictly to sandbox-spike/** branches
+# lets the owner launch the spike from a dedicated branch without touching main.
+# Still NO pull_request trigger and no dev/main branch push trigger: untrusted PR
+# code is never executed here and regular branch CI is undisturbed.
+# Probe remains non-destructive and is NOT a sandbox acceptance gate.
 'on':
   workflow_dispatch:
+  push:
+    branches:
+      - 'sandbox-spike/**'
 
 permissions:
   contents: read

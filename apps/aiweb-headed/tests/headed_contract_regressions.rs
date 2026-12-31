@@ -4,8 +4,7 @@
 //! **不是**浏览器 / 无头浏览器 / DOM / JS / 沙箱 / 安全验收证据。
 //! 与无头内核零依赖、零共享进程、零共享会话状态、零网络监听。
 
-#[path = "../src/main.rs"]
-mod app;
+use aiweb_headed as app;
 
 use app::{contract, model, parse_cli, run_cli, win32, Mode};
 
@@ -243,7 +242,7 @@ fn red_p10_01_headless_mode_rejected() {
     assert_eq!(run_cli(&argv(&["--mode", "headless", "--help"])), 2);
     assert_eq!(contract::HEADLESS_MODE_REFUSED, "headless_mode_refused");
 
-    let main_src = include_str!("../src/main.rs");
+    let main_src = include_str!("../src/lib.rs");
     let branch = main_src
         .split("if cli.mode == Mode::Headless")
         .nth(1)
@@ -293,7 +292,7 @@ fn red_p10_01_unknown_scenario_rejected() {
         Some(contract::INVALID_ARGUMENTS)
     );
     assert_eq!(contract::UNKNOWN_SCENARIO, "unknown_scenario");
-    assert!(include_str!("../src/main.rs").contains("eprintln!(\"{}: {}\", code"));
+    assert!(include_str!("../src/lib.rs").contains("eprintln!(\"{}: {}\", code"));
 }
 
 #[test]
@@ -328,7 +327,7 @@ fn red_p10_01_no_aiweb_core_dependency() {
         assert!(!line.contains('='), "third-party dependency found: {line}");
     }
     assert!(!toml.contains("aiweb-core") && !toml.contains("aiweb_core"));
-    let main_src = include_str!("../src/main.rs");
+    let main_src = include_str!("../src/lib.rs");
     assert!(!main_src.contains("aiweb_core"));
     assert!(!main_src.contains("extern crate"));
     for mention in main_src.lines().filter(|l| l.contains("aiweb-core")) {
@@ -345,7 +344,7 @@ fn red_p10_01_no_aiweb_core_dependency() {
 #[test]
 fn red_p10_01_no_network_listener_or_egress() {
     for source in [
-        include_str!("../src/main.rs"),
+        include_str!("../src/lib.rs"),
         include_str!("../src/contract.rs"),
         include_str!("../src/model.rs"),
         include_str!("../src/window.rs"),
@@ -371,7 +370,7 @@ fn red_p10_01_banner_declares_non_kernel_fixture() {
     assert!(body.contains("\"acceptance\":\"fixture_only\""));
     assert!(body.contains(&format!("\"boundary\":\"{}\"", contract::BOUNDARY)));
     assert!(
-        include_str!("../src/main.rs").contains("refused: use aiweb-console or aiwebctl instead")
+        include_str!("../src/lib.rs").contains("refused: use aiweb-console or aiwebctl instead")
     );
 }
 
@@ -392,7 +391,7 @@ fn red_p10_01_bounded_output_no_audit_file() {
         }
     }
     for source in [
-        include_str!("../src/main.rs"),
+        include_str!("../src/lib.rs"),
         include_str!("../src/contract.rs"),
         include_str!("../src/model.rs"),
         include_str!("../src/window.rs"),
@@ -456,7 +455,7 @@ fn red_p10_02_view_model_rejects_untrusted_url_or_html() {
 #[test]
 fn red_p10_02_view_model_has_no_shared_console_session_state() {
     let model_src = include_str!("../src/model.rs");
-    let main_src = include_str!("../src/main.rs");
+    let main_src = include_str!("../src/lib.rs");
     for forbidden in ["aiweb_console", "aiweb-console", "session::", "trace::"] {
         assert!(
             !model_src.contains(forbidden),
@@ -466,10 +465,10 @@ fn red_p10_02_view_model_has_no_shared_console_session_state() {
     for forbidden in ["aiweb_console", "session::", "trace::", "extern crate"] {
         assert!(
             !main_src.contains(forbidden),
-            "shared console symbol {forbidden} in main.rs"
+            "shared console symbol {forbidden} in lib.rs"
         );
     }
-    // main.rs 中唯一的 aiweb-console 字样是拒绝 headless 时的帮助文案，不是导入或状态引用。
+    // lib.rs 中唯一的 aiweb-console 字样是拒绝 headless 时的帮助文案，不是导入或状态引用。
     let references: Vec<&str> = main_src
         .lines()
         .filter(|line| line.contains("aiweb-console"))

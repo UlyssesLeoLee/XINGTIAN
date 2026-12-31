@@ -3,8 +3,7 @@
 //! Honest boundary: in-memory tab/bookmark/history model only (`NOT durable audit
 //! evidence`), pure-std HTML/CSS subset, LoopbackOnly HTTP default, no JS, no TLS.
 
-#[path = "../src/main.rs"]
-mod app;
+use aiweb_ego as app;
 
 #[allow(unused_imports)]
 use app::ego;

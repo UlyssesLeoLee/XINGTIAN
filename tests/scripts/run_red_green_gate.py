@@ -738,7 +738,7 @@ MUTATIONS = [
     },
     {
         "defect": "P10-01 headless mode refusal removed",
-        "file": "apps/aiweb-headed/src/main.rs",
+        "file": "apps/aiweb-headed/src/lib.rs",
         "test": "red_p10_01_headless_mode_rejected",
         "target": "headed_contract_regressions",
         "package": "aiweb-headed",
@@ -767,7 +767,7 @@ MUTATIONS = [
     },
     {
         "defect": "P10-01 unknown --mode silently accepted",
-        "file": "apps/aiweb-headed/src/main.rs",
+        "file": "apps/aiweb-headed/src/lib.rs",
         "test": "red_p10_01_unknown_mode_rejected",
         "target": "headed_contract_regressions",
         "package": "aiweb-headed",
@@ -826,7 +826,7 @@ MUTATIONS = [
     },
     {
         "defect": "P11-01 headless mode refusal removed",
-        "file": "apps/aiweb-ego/src/main.rs",
+        "file": "apps/aiweb-ego/src/lib.rs",
         "test": "red_p11_01_headless_mode_refused",
         "target": "ego_contract_regressions",
         "package": "aiweb-ego",

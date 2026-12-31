@@ -6,11 +6,10 @@
 //! 不证明 Chromium/完整浏览器兼容性，不构成安全验收、OS 沙箱证明、持久审计证据或
 //! ego(lite) 功能对等；3D 窗口本体在测试中以纯逻辑/离屏方式验证，绝不打开阻塞 GUI。
 
-#[path = "../src/main.rs"]
-mod app;
+use aiweb_ego as app;
 
 #[allow(unused_imports)]
-use app::ego; // legacy render3d.rs refers to crate::ego when included via #[path]
+use app::ego;
 
 use std::fs;
 use std::path::PathBuf;

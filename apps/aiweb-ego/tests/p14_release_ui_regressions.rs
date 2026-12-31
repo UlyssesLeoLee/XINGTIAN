@@ -1,8 +1,7 @@
 //! v0.14.0 发布前 UI 审核修复回归测试（纯逻辑与纯软件渲染，绝不弹 GUI 窗口）。
 #![allow(dead_code)]
 
-#[path = "../src/main.rs"]
-mod app;
+use aiweb_ego as app;
 
 use app::browser_window::{
     arrow_key_returns_to_edit, resize_border_hit_code, scheme_hint_for, wheel_delta_from_wparam,

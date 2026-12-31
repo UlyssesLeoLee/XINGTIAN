@@ -3,8 +3,7 @@
 //! 边界声明：验证透视投影、z-buffer、卡通平涂与黑色粗描边的确定性像素输出；
 //! 不代表浏览器渲染引擎、DOM 布局或安全验收。
 
-#[path = "../src/main.rs"]
-mod app;
+use aiweb_ego as app;
 
 use app::{contract, ego, render3d, window};
 

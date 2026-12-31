@@ -1,8 +1,7 @@
 //! P14 对抗式卡通渲染与窗口交互回归测试（纯软件渲染 + 纯逻辑状态机，绝不弹 GUI 窗口）。
 #![allow(dead_code)]
 
-#[path = "../src/main.rs"]
-mod app;
+use aiweb_ego as app;
 
 use app::browser_window::{
     build_main_menu_items, dispatch_context_command, esc_layer_for_focus, is_find_edit_change,

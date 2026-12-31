@@ -24,6 +24,7 @@
 //! silently hitting a different node. Snapshot refs use `@N` and rely on
 //! `BrowserSession`'s built-in `StaleSnapshot` protection.
 
+mod admission;
 mod caps;
 mod error;
 mod ops_batch;
@@ -34,19 +35,26 @@ mod ops_observe;
 mod ops_session;
 mod pool;
 mod registry;
+mod resource_budget;
 mod selector;
 mod session;
 mod util;
 mod value_util;
 
+pub use admission::{
+    AdmissionConfig, DEFAULT_COMMAND_TIMEOUT_MS, DEFAULT_MAX_IN_FLIGHT, DEFAULT_MAX_PENDING,
+    DEFAULT_MAX_PER_SESSION_PENDING, DEFAULT_QUEUE_TIMEOUT_MS,
+};
 pub use caps::{
     capabilities_document, CANONICAL_OPS, COMMAND_TIMEOUT_SECS, DEFAULT_VIEWPORT_HEIGHT,
     DEFAULT_VIEWPORT_WIDTH, MAX_BATCH_STEPS, MAX_EVENTS_PER_SESSION, MAX_SESSIONS,
     MAX_TABS_PER_SESSION,
 };
 pub use error::PoolError;
+pub use ops_observe::SCREENSHOT_MAX_WIDTH_LIMIT;
 pub use pool::HeadlessPool;
 pub use registry::{pool_operation_plugins, PoolOpDescriptor, PoolOperationPlugin};
+pub use resource_budget::{PoolAdmissionMetrics, SCREENSHOT_INTERMEDIATE_BUDGET_BYTES};
 pub use selector::selector_query;
 
 #[cfg(test)]

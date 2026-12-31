@@ -6,8 +6,9 @@ pub const MAX_BATCH_STEPS: usize = 32;
 pub const MAX_EVENTS_PER_SESSION: usize = 500;
 pub const DEFAULT_VIEWPORT_WIDTH: f32 = 1280.0;
 pub const DEFAULT_VIEWPORT_HEIGHT: f32 = 800.0;
-/// Kept for capability compatibility and TCP handler compatibility. Per-session
-/// lock scoping replaces the old single-worker command queue timeout.
+/// Default soft command budget (queue + execution) in seconds. Kept for
+/// capability and TCP handler compatibility; enforced by the admission gate as a
+/// cooperative soft deadline (no hard OS thread preemption).
 pub const COMMAND_TIMEOUT_SECS: u64 = 30;
 
 /// Canonical capability + limitation descriptor. Returned verbatim by
@@ -42,6 +43,20 @@ pub fn capabilities_document() -> JsonValue {
             field("max_batch_steps", JsonValue::num_u64(MAX_BATCH_STEPS as u64)),
             field("max_events_per_session", JsonValue::num_u64(MAX_EVENTS_PER_SESSION as u64)),
             field("command_timeout_secs", JsonValue::num_u64(COMMAND_TIMEOUT_SECS)),
+            field("admission_permit_limit_default", JsonValue::num_u64(super::admission::DEFAULT_MAX_IN_FLIGHT as u64)),
+            field("admission_max_pending_default", JsonValue::num_u64(super::admission::DEFAULT_MAX_PENDING as u64)),
+            field("admission_max_per_session_pending_default", JsonValue::num_u64(super::admission::DEFAULT_MAX_PER_SESSION_PENDING as u64)),
+            field("screenshot_intermediate_budget_bytes", JsonValue::num_u64(super::resource_budget::SCREENSHOT_INTERMEDIATE_BUDGET_BYTES as u64)),
+        ])),
+        field("command_deadline_model", JsonValue::Object(vec![
+            field("semantics", JsonValue::str("soft_deadline_no_thread_preemption")),
+            field("hard_cancellation_supported", JsonValue::Bool(false)),
+            field("enforced_scope", JsonValue::str("condvar_admission_queue_wait_and_cooperative_wait_op_plus_post_execution_budget_check")),
+            field("error_code_on_timeout", JsonValue::str("command_timeout")),
+            field("http_status_on_timeout", JsonValue::num_u64(504)),
+            field("overload_error_code", JsonValue::str("pool_overloaded")),
+            field("overload_http_status", JsonValue::num_u64(429)),
+            field("boundary_note", JsonValue::str("Queue waits stop at the condvar deadline and cooperative wait ops stop sleeping when budget expires. Pure compute or socket IO already executing on the caller thread cannot be force-killed by pure std: if it finishes after the soft deadline, the result is discarded and command_timeout (504) is returned while the caller thread finishes naturally and releases its permit. Socket fetches also keep their own HttpFetcher timeout_ms budget.")),
         ])),
         field("element_ref_format", JsonValue::str("e<generation>-<node_id>")),
         field("snapshot_ref_format", JsonValue::str("@N (generation-checked)")),

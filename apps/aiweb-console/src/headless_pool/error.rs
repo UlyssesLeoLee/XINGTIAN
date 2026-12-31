@@ -114,9 +114,9 @@ fn default_http_status(code: &str) -> u16 {
         "stale_snapshot" | "stale_element_reference" | "control_owner_conflict" => 409,
         "payload_too_large" => 413,
         "unsupported_media_type" => 415,
-        "capacity_exceeded" => 429,
+        "capacity_exceeded" | "pool_overloaded" => 429,
+        "command_timeout" | "timeout" => 504,
         "worker_unavailable" => 503,
-        "timeout" => 504,
         _ => 400,
     }
 }

@@ -3,28 +3,12 @@
 //! Boundary: controlled in-process fixture; NOT browser / headless browser /
 //! sandbox / security acceptance; loopback-only listener for AI invocation display.
 //!
-//! The console is a binary-only crate, so the modules under test are included
-//! by path into this integration-test crate; no process/network is started.
+//! The modules under test are imported from the `aiweb_console` library crate;
+//! no process/network is started.
 
-#[path = "../src/api.rs"]
-mod api;
-#[path = "../src/contract.rs"]
-mod contract;
-#[path = "../src/http.rs"]
-mod http;
-#[path = "../src/scenarios.rs"]
-mod scenarios;
-#[path = "../src/session.rs"]
-mod session;
-#[path = "../src/trace.rs"]
-mod trace;
-#[path = "../src/transcript.rs"]
-mod transcript;
-#[path = "../src/ui.rs"]
-mod ui;
-
-use api::handle_request;
-use http::render_response;
+use aiweb_console::api::handle_request;
+use aiweb_console::http::render_response;
+use aiweb_console::{session, ui};
 
 fn begin() -> std::sync::MutexGuard<'static, ()> {
     let guard = session::TEST_LOCK

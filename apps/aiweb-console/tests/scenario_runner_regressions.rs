@@ -5,9 +5,7 @@
 //! Boundary: controlled in-process fixture sequencing checks only; NOT browser /
 //! headless browser / sandbox / security / network acceptance evidence.
 
-#[path = "../src/scenarios.rs"]
-mod scenarios;
-
+use aiweb_console::scenarios;
 use std::collections::BTreeSet;
 
 const EXPECTED_IDS: [&str; 8] = [

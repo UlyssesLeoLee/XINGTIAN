@@ -6,10 +6,7 @@
 //! NOT browser / headless browser / sandbox / security / durable audit acceptance evidence.
 //! Session state lives in process memory only and is lost on restart.
 
-#[path = "../src/scenarios.rs"]
-mod scenarios;
-#[path = "../src/session.rs"]
-mod session;
+use aiweb_console::{scenarios, session};
 
 fn scenario_result(id: &str) -> scenarios::ScenarioResult {
     match scenarios::run_scenario(id) {

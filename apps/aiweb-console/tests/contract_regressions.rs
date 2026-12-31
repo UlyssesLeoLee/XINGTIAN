@@ -6,12 +6,7 @@
 //! NOT browser / headless browser / sandbox / security / durable audit acceptance evidence.
 //! Only checks in-memory contract descriptions and pure-std SHA-256 vectors.
 
-#[path = "../src/contract.rs"]
-mod contract;
-#[path = "../src/http.rs"]
-mod http;
-#[path = "../src/scenarios.rs"]
-mod scenarios;
+use aiweb_console::{contract, http, scenarios};
 
 #[test]
 fn red_p8_01_contract_fixture_only_boundary() {

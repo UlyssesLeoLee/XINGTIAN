@@ -8,18 +8,7 @@
 //! audit acceptance evidence. All state lives in process memory only and is lost
 //! on restart.
 
-#[path = "../src/contract.rs"]
-mod contract;
-#[path = "../src/http.rs"]
-mod http;
-#[path = "../src/scenarios.rs"]
-mod scenarios;
-#[path = "../src/session.rs"]
-mod session;
-#[path = "../src/trace.rs"]
-mod trace;
-#[path = "../src/transcript.rs"]
-mod transcript;
+use aiweb_console::{contract, scenarios, session, trace, transcript};
 
 fn begin() -> std::sync::MutexGuard<'static, ()> {
     let guard = session::TEST_LOCK

@@ -4,7 +4,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use aiweb_console::headless_json::{field, JsonValue};
-use aiweb_console::headless_pool::HeadlessPool;
+use aiweb_console::headless_pool::{AdmissionConfig, HeadlessPool};
 use aiweb_console::perf_stats::{summarize, ProcessSampler, SeededRng, SummaryStats};
 
 use crate::fixture::session_args;
@@ -45,6 +45,12 @@ pub struct ScenarioContext<'a> {
     pub base_url: &'a str,
     pub rounds: usize,
     pub seed: u64,
+    pub admission_permits: usize,
+}
+
+fn pool_with_permits(admission_permits: usize) -> HeadlessPool {
+    HeadlessPool::new()
+        .with_admission_config(AdmissionConfig::default().with_max_in_flight(admission_permits))
 }
 
 fn exec_timed(pool: &HeadlessPool, op: &str, args: &JsonValue) -> (f64, bool) {
@@ -65,6 +71,7 @@ struct ScenarioMeta<'a> {
     name: &'a str,
     rounds: usize,
     seed: u64,
+    admission_permits: usize,
     task_set_sha256: &'a str,
     latency_scope: &'a str,
 }
@@ -88,6 +95,7 @@ fn build_scenario_json(
         name,
         rounds,
         seed,
+        admission_permits,
         task_set_sha256,
         latency_scope,
     } = meta;
@@ -112,6 +120,10 @@ fn build_scenario_json(
         field("scenario", JsonValue::str(name)),
         field("rounds", JsonValue::num_u64(rounds as u64)),
         field("seed", JsonValue::num_u64(seed)),
+        field(
+            "admission_permits",
+            JsonValue::num_u64(admission_permits as u64),
+        ),
         field("task_set_sha256", JsonValue::str(task_set_sha256)),
         field("latency_scope", JsonValue::str(latency_scope)),
         field("wall_ms", floats_json(&walls)),
@@ -158,7 +170,7 @@ fn resource_bounds() -> (u64, u64) {
 }
 
 fn run_l1(ctx: &ScenarioContext, task_set_sha256: &str) -> JsonValue {
-    let pool = HeadlessPool::new();
+    let pool = pool_with_permits(ctx.admission_permits);
     let mut setup_errors = 0u64;
     for i in 0..4 {
         let sid = format!("l1_{i}");
@@ -240,6 +252,7 @@ fn run_l1(ctx: &ScenarioContext, task_set_sha256: &str) -> JsonValue {
             name: "l1_pool_nav_extract",
             rounds: ctx.rounds,
             seed: ctx.seed,
+            admission_permits: ctx.admission_permits,
             task_set_sha256,
             latency_scope: "all_pool_ops (about: pages, zero external network)",
         },
@@ -269,7 +282,7 @@ enum L2Task {
 }
 
 fn run_l2(ctx: &ScenarioContext, task_set_sha256: &str) -> JsonValue {
-    let pool = HeadlessPool::new();
+    let pool = pool_with_permits(ctx.admission_permits);
     let mut setup_errors = 0u64;
     for i in 0..4 {
         let sid = format!("l2_{i}");
@@ -373,6 +386,7 @@ fn run_l2(ctx: &ScenarioContext, task_set_sha256: &str) -> JsonValue {
             name: "l2_http_mixed",
             rounds: ctx.rounds,
             seed: ctx.seed,
+            admission_permits: ctx.admission_permits,
             task_set_sha256,
             latency_scope: "all_pool_ops (loopback /fast and /slow?ms=20 navigate+extract)",
         },
@@ -517,7 +531,7 @@ fn run_l3_round(pool: &HeadlessPool, seed: u64) -> (f64, Vec<f64>, Vec<f64>, u64
 }
 
 fn run_l3(ctx: &ScenarioContext, task_set_sha256: &str) -> JsonValue {
-    let pool = HeadlessPool::new();
+    let pool = pool_with_permits(ctx.admission_permits);
     let mut setup_errors = 0u64;
     for i in 0..4 {
         for prefix in ["l3_long_", "l3_short_"] {
@@ -592,6 +606,7 @@ fn run_l3(ctx: &ScenarioContext, task_set_sha256: &str) -> JsonValue {
             name: "l3_long_short_mix",
             rounds: ctx.rounds,
             seed: ctx.seed,
+            admission_permits: ctx.admission_permits,
             task_set_sha256,
             latency_scope:
                 "short_task_ops (session_info + navigate about:home during concurrent long waits)",
@@ -638,7 +653,7 @@ fn run_l3(ctx: &ScenarioContext, task_set_sha256: &str) -> JsonValue {
 }
 
 fn run_churn(ctx: &ScenarioContext, task_set_sha256: &str) -> JsonValue {
-    let pool = HeadlessPool::new();
+    let pool = pool_with_permits(ctx.admission_permits);
     let (rss_start, cpu_start) = resource_bounds();
     let sampler = ProcessSampler::new();
     let mut rounds_data = Vec::new();
@@ -701,6 +716,7 @@ fn run_churn(ctx: &ScenarioContext, task_set_sha256: &str) -> JsonValue {
             name: "session_churn",
             rounds: ctx.rounds,
             seed: ctx.seed,
+            admission_permits: ctx.admission_permits,
             task_set_sha256,
             latency_scope: "all_pool_ops in session/tab create-close cycles (64 ops/round)",
         },
@@ -729,11 +745,13 @@ pub fn run_named_scenario(
     rounds: usize,
     seed: u64,
     task_set_sha256: &str,
+    admission_permits: usize,
 ) -> JsonValue {
     let ctx = ScenarioContext {
         base_url,
         rounds,
         seed,
+        admission_permits: admission_permits.max(1),
     };
     match name {
         "l1_pool_nav_extract" => run_l1(&ctx, task_set_sha256),

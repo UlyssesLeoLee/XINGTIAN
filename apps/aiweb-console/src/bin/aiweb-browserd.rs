@@ -1,6 +1,12 @@
 //! `aiweb-browserd`: localhost-only HTTP daemon for the pure-`std` native
 //! HTML/CSS subset engine (`aiweb-core`).
 //!
+//! Transport: HTTP/1.1 persistent connections (keep-alive by default unless
+//! `Connection: close`; HTTP/1.0 opt-in via `Connection: keep-alive`) with exact
+//! `Content-Length` request framing on a per-connection `BufReader`, bounded per
+//! connection by 512 requests and a 5s idle keep-alive read timeout. Still no
+//! WebSocket, no SSE push and no HTTPS/TLS.
+//!
 //! Honesty boundary: this is NOT Chromium/WebKit compatible, has NO JavaScript,
 //! NO HTTPS/TLS and NO WebSocket; outbound HTTP egress defaults to loopback-only
 //! (`EgressPolicy::LoopbackOnly`), binding is restricted to `127.0.0.1`, and all
@@ -8,7 +14,7 @@
 //! durable audit evidence; OS sandbox = false, security acceptance = false).
 
 use std::env;
-use std::io::Write;
+use std::io::{BufReader, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::process;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -17,11 +23,16 @@ use std::thread;
 use std::time::Duration;
 
 use aiweb_console::headless_api::handle_request;
-use aiweb_console::headless_http::{read_http_request, HttpResponse};
+use aiweb_console::headless_http::{
+    connection_should_keep_alive, try_read_http_request_buf_versioned, HttpResponse,
+};
 use aiweb_console::headless_json::{field, JsonValue};
 use aiweb_console::headless_pool::{HeadlessPool, PoolError};
 
 const MAX_CONCURRENT_CONNECTIONS: usize = 64;
+const MAX_REQUESTS_PER_CONNECTION: usize = 512;
+const FIRST_REQUEST_TIMEOUT_SECS: u64 = 10;
+const IDLE_KEEP_ALIVE_TIMEOUT_SECS: u64 = 5;
 const DEFAULT_PORT: u16 = 8790;
 
 const USAGE: &str = "\
@@ -65,21 +76,56 @@ fn write_busy_response(stream: &mut TcpStream) {
     let _ = stream.flush();
 }
 
-fn handle_one_connection(mut stream: TcpStream, pool: HeadlessPool) {
+fn handle_one_connection(stream: TcpStream, pool: HeadlessPool) {
     let _ = stream.set_nodelay(true);
-    let response = match read_http_request(&mut stream) {
-        Ok(req) => handle_request(&pool, &req),
-        Err(err) => HttpResponse::json(
-            err.http_status,
-            &JsonValue::Object(vec![
-                field("ok", JsonValue::Bool(false)),
-                field("error", err.to_json()),
-            ]),
-        ),
-    };
-    let bytes = response.to_http_bytes();
-    let _ = stream.write_all(&bytes);
-    let _ = stream.flush();
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
+    let mut reader = BufReader::new(stream);
+    for index in 0..MAX_REQUESTS_PER_CONNECTION {
+        let idle_secs = if index == 0 {
+            FIRST_REQUEST_TIMEOUT_SECS
+        } else {
+            IDLE_KEEP_ALIVE_TIMEOUT_SECS
+        };
+        if reader
+            .get_mut()
+            .set_read_timeout(Some(Duration::from_secs(idle_secs)))
+            .is_err()
+        {
+            break;
+        }
+        match try_read_http_request_buf_versioned(&mut reader) {
+            Ok(None) => break, // clean EOF at request boundary: close silently
+            Ok(Some((req, version))) => {
+                let mut keep_alive = connection_should_keep_alive(&version, &req.headers)
+                    && index + 1 < MAX_REQUESTS_PER_CONNECTION;
+                let mut response = handle_request(&pool, &req);
+                if response.status >= 500 {
+                    keep_alive = false;
+                }
+                response.set_connection_keep_alive(keep_alive);
+                let bytes = response.to_http_bytes();
+                if reader.get_mut().write_all(&bytes).is_err() || reader.get_mut().flush().is_err()
+                {
+                    break;
+                }
+                if !keep_alive {
+                    break;
+                }
+            }
+            Err(err) => {
+                // Framing errors can leave the byte stream desynchronised: send
+                // the error with `Connection: close` and close the socket.
+                let body = JsonValue::Object(vec![
+                    field("ok", JsonValue::Bool(false)),
+                    field("error", err.to_json()),
+                ]);
+                let response = HttpResponse::json(err.http_status, &body).with_keep_alive(false);
+                let _ = reader.get_mut().write_all(&response.to_http_bytes());
+                let _ = reader.get_mut().flush();
+                break;
+            }
+        }
+    }
 }
 
 fn main() {

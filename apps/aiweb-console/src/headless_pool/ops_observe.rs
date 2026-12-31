@@ -267,10 +267,19 @@ impl HeadlessPool {
                 .with_http_status(404));
             }
             let tag = session.doc().tag_name(node_id).unwrap_or("");
-            let text = truncate_chars(
+            let password_masked = session.is_password_input(node_id);
+            let raw_text = truncate_chars(
                 &collapse_whitespace(&session.doc().text_content(node_id)),
                 2000,
             );
+            // Password is masked in both `text` and live `value` on element_info;
+            // use `input_value` to read the real live password programmatically.
+            let text = if password_masked {
+                aiweb_core::layout::PASSWORD_MASK.to_string()
+            } else {
+                raw_text
+            };
+            let live_value = session.display_form_value(node_id);
             let rect = find_node_rect(tab, node_id);
             let scroll_y = session.scroll_y();
             let viewport_rect = rect.map(|r| {
@@ -282,6 +291,9 @@ impl HeadlessPool {
                 })
             });
             let attr_value = match &attr_name {
+                Some(name) if password_masked && name == "value" => {
+                    JsonValue::str(aiweb_core::layout::PASSWORD_MASK)
+                }
                 Some(name) => session
                     .doc()
                     .attr(node_id, name)
@@ -294,6 +306,7 @@ impl HeadlessPool {
                 field("generation", JsonValue::num_u64(gen)),
                 field("tag", JsonValue::str(tag)),
                 field("text", JsonValue::str(text)),
+                field("value", live_value.map_or(JsonValue::Null, JsonValue::str)),
                 field("rect", rect.map_or(JsonValue::Null, rect_json)),
                 field("viewport_rect", viewport_rect.unwrap_or(JsonValue::Null)),
                 field("href", resolved_href(session, node_id)),

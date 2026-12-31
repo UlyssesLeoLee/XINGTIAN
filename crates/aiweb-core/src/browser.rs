@@ -12,18 +12,28 @@
 //! model, not a real OS privilege boundary. Non-link controls activated via
 //! `activate_ref` return their label and do not synthesize form submission/JS
 //! actions; `activate_ref` returns the new URL when it navigates and the control
-//! label for non-link controls.
+//! label for non-link controls. Text form values (`fill` replaces, `type` appends)
+//! live in session memory separate from HTML `value` attributes, capped at
+//! 64 KiB; `password` values are masked as a fixed `********` string in layout,
+//! snapshot labels and `element_info` text/value (only `input_value` returns the
+//! real live value). Mutating form values dispatches NO JavaScript `input` or
+//! `change` events, performs NO form action POST submission, and refuses
+//! `type=file` uploads.
 
 use crate::css::Stylesheet;
 use crate::handoff::{ControlOwner, HandoffSession};
 use crate::html::{collapse_whitespace, HtmlDocument, NodeId};
 use crate::http_client::{HttpFetcher, PageFetcher};
 use crate::layout::{
-    hit_test, layout_document, InteractiveKind, LayoutResult, PaintItem, Rect, TextRun,
+    hit_test, layout_document_with_values, InteractiveKind, LayoutResult, PaintItem, Rect, TextRun,
 };
 use crate::page::{PageHandle, PageRegistry};
 use crate::url::Url;
 use crate::EngineError;
+use std::collections::HashMap;
+
+mod form_value;
+pub use form_value::{FormValueError, MAX_FORM_VALUE_BYTES, PASSWORD_MASK};
 
 /// Chrome-like discrete zoom presets for the bounded native HTML/CSS subset layout.
 /// These are pure-std layout primitives, NOT Chromium compatibility or security acceptance.
@@ -84,6 +94,9 @@ pub struct BrowserSession {
     /// Bounded in-memory cache for generated `about:` pages so Back/Forward/Reload
     /// can restore them. In-memory only, `NOT durable audit evidence`.
     generated_pages: Vec<(String, String)>,
+    /// Per-node live text form values (input/textarea/select). Separate from HTML
+    /// `value` attributes; reset from the new DOM only on successful navigation.
+    live_values: HashMap<NodeId, String>,
 }
 
 const MAX_GENERATED_PAGES: usize = 32;
@@ -146,9 +159,13 @@ fn compute_scaled_layout(
     styles: &Stylesheet,
     viewport_width: f32,
     zoom: f32,
+    live_values: Option<&HashMap<NodeId, String>>,
 ) -> LayoutResult {
     let z = sanitize_zoom(zoom);
-    scale_layout(layout_document(doc, styles, viewport_width / z), z)
+    scale_layout(
+        layout_document_with_values(doc, styles, viewport_width / z, live_values),
+        z,
+    )
 }
 
 fn run_matches(run: &TextRun, q_lower_chars: &[char]) -> Vec<(usize, usize, String)> {
@@ -234,7 +251,8 @@ impl BrowserSession {
         let vw = clamp_vw(viewport_width);
         let doc = HtmlDocument::parse("");
         let styles = Stylesheet::default();
-        let layout = compute_scaled_layout(&doc, &styles, vw, 1.0);
+        let live_values = form_value::initial_live_values(&doc);
+        let layout = compute_scaled_layout(&doc, &styles, vw, 1.0, Some(&live_values));
         Ok(Self {
             tenant: space_id.to_string(),
             registry,
@@ -258,6 +276,7 @@ impl BrowserSession {
             back_stack: Vec::new(),
             forward_stack: Vec::new(),
             generated_pages: Vec::new(),
+            live_values,
         })
     }
 
@@ -323,7 +342,14 @@ impl BrowserSession {
 
         let doc = HtmlDocument::parse(&html_text);
         let styles = Stylesheet::from_html_styles(&doc);
-        let layout = compute_scaled_layout(&doc, &styles, self.viewport_width, self.zoom);
+        let live_values = form_value::initial_live_values(&doc);
+        let layout = compute_scaled_layout(
+            &doc,
+            &styles,
+            self.viewport_width,
+            self.zoom,
+            Some(&live_values),
+        );
 
         let new_handle = self
             .registry
@@ -348,6 +374,7 @@ impl BrowserSession {
         self.doc = doc;
         self.styles = styles;
         self.layout = layout;
+        self.live_values = live_values;
         self.generation = next_gen;
         self.scroll_y = 0.0;
         self.refs.clear();
@@ -405,9 +432,14 @@ impl BrowserSession {
         self.scroll_by(0.0);
     }
 
-    fn relayout(&mut self) {
-        self.layout =
-            compute_scaled_layout(&self.doc, &self.styles, self.viewport_width, self.zoom);
+    pub(crate) fn relayout(&mut self) {
+        self.layout = compute_scaled_layout(
+            &self.doc,
+            &self.styles,
+            self.viewport_width,
+            self.zoom,
+            Some(&self.live_values),
+        );
     }
 
     /// Whether a back-history entry exists. Pure check with no side effects.
@@ -542,17 +574,24 @@ impl BrowserSession {
         display_url: &str,
         html: &str,
         new_handle: PageHandle,
-        precomputed: Option<(HtmlDocument, Stylesheet, LayoutResult)>,
+        precomputed: Option<(HtmlDocument, Stylesheet)>,
     ) {
-        let (doc, styles, layout) = match precomputed {
+        let (doc, styles) = match precomputed {
             Some(v) => v,
             None => {
                 let doc = HtmlDocument::parse(html);
                 let styles = Stylesheet::from_html_styles(&doc);
-                let layout = compute_scaled_layout(&doc, &styles, self.viewport_width, self.zoom);
-                (doc, styles, layout)
+                (doc, styles)
             }
         };
+        let live_values = form_value::initial_live_values(&doc);
+        let layout = compute_scaled_layout(
+            &doc,
+            &styles,
+            self.viewport_width,
+            self.zoom,
+            Some(&live_values),
+        );
         let next_gen = self
             .generation
             .saturating_add(1)
@@ -570,6 +609,7 @@ impl BrowserSession {
         self.doc = doc;
         self.styles = styles;
         self.layout = layout;
+        self.live_values = live_values;
         self.generation = next_gen;
         self.scroll_y = 0.0;
         self.refs.clear();
@@ -607,7 +647,6 @@ impl BrowserSession {
         }
         let doc = HtmlDocument::parse(html);
         let styles = Stylesheet::from_html_styles(&doc);
-        let layout = compute_scaled_layout(&doc, &styles, self.viewport_width, self.zoom);
         let new_handle = self
             .registry
             .navigate(&self.tenant, &self.handle)
@@ -616,13 +655,7 @@ impl BrowserSession {
         push_history(&mut self.back_stack, old_url_text);
         self.forward_stack.clear();
         let canonical_url = url.to_url_string();
-        self.commit_generated_page(
-            url,
-            display_url,
-            html,
-            new_handle,
-            Some((doc, styles, layout)),
-        );
+        self.commit_generated_page(url, display_url, html, new_handle, Some((doc, styles)));
         self.remember_generated_page(display_url, html);
         if canonical_url != display_url {
             self.remember_generated_page(&canonical_url, html);

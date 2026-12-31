@@ -745,7 +745,7 @@ fn handoff_epoch_fencing_under_concurrency_and_batch_non_nesting() {
 #[test]
 fn operation_plugin_registry_descriptors_and_unknown_op_contract() {
     let plugins = pool_operation_plugins();
-    assert_eq!(plugins.len(), 28);
+    assert_eq!(plugins.len(), 31);
     let pool = HeadlessPool::new();
     assert_eq!(pool.operation_plugins(), plugins);
 

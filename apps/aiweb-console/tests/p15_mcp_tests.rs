@@ -115,7 +115,7 @@ fn real_stdio_subprocess_protocol_and_honesty_smoke() {
             .and_then(|r| r.get("tools"))
             .and_then(JsonValue::as_array)
             .map(<[JsonValue]>::len),
-        Some(28)
+        Some(31)
     );
 
     send_line(
@@ -157,20 +157,35 @@ fn real_stdio_subprocess_protocol_and_honesty_smoke() {
 
     send_line(
         &mut stdin,
-        r#"{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"browser_fill","arguments":{"ref":"@1","value":"x"}}}"#,
+        r#"{"jsonrpc":"2.0","id":60,"method":"tools/call","params":{"name":"browser_navigate","arguments":{"url":"about:styles"}}}"#,
+    );
+    let nav_styles = recv_json_line(&rx);
+    assert_eq!(
+        nav_styles
+            .get("result")
+            .and_then(|r| r.get("isError"))
+            .and_then(JsonValue::as_bool),
+        Some(false)
+    );
+
+    send_line(
+        &mut stdin,
+        r#"{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"browser_fill","arguments":{"selector":"input","value":"x"}}}"#,
     );
     let fill_res = recv_json_line(&rx);
     let fill_tool = fill_res.get("result").unwrap();
     assert_eq!(
         fill_tool.get("isError").and_then(JsonValue::as_bool),
-        Some(true)
+        Some(false),
+        "browser_fill on text input must succeed: {fill_tool}"
     );
-    let fill_text = fill_tool.get("content").unwrap().as_array().unwrap()[0]
-        .get("text")
-        .unwrap()
-        .as_str()
-        .unwrap();
-    assert!(fill_text.contains("input value model"));
+    assert_eq!(
+        fill_tool
+            .get("structuredContent")
+            .and_then(|s| s.get("value"))
+            .and_then(JsonValue::as_str),
+        Some("x")
+    );
 
     send_line(&mut stdin, "{not json");
     let parse_err = recv_json_line(&rx);
@@ -210,8 +225,8 @@ fn real_stdio_subprocess_protocol_and_honesty_smoke() {
     let captured = lines.lock().unwrap();
     assert_eq!(
         captured.len(),
-        8,
-        "expected exactly 8 JSON-RPC responses, got: {captured:?}"
+        9,
+        "expected exactly 9 JSON-RPC responses, got: {captured:?}"
     );
     for line in captured.iter() {
         let v = parse_json(line).expect("every non-empty stdout line must be pure JSON");

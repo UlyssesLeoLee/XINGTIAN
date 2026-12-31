@@ -1180,7 +1180,12 @@ fn red_p13_browser_per_space_isolation_and_context_from_real_dom() {
         .find(|r| r.label == "Search here")
         .unwrap();
     assert_eq!(search.role, "input");
-    let pw = alpha_snap.refs.iter().find(|r| r.label == "pw123").unwrap();
+    // P17-02: password inputs are masked as fixed ******** in snapshot labels.
+    let pw = alpha_snap
+        .refs
+        .iter()
+        .find(|r| r.label == "********")
+        .unwrap();
     assert_eq!(pw.role, "input");
     let cb = alpha_snap
         .refs

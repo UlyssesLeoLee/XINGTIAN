@@ -1072,7 +1072,7 @@ mod tests {
         )
         .unwrap();
         let lr = listed.get("result").unwrap();
-        assert_eq!(lr.get("tools").unwrap().as_array().unwrap().len(), 28);
+        assert_eq!(lr.get("tools").unwrap().as_array().unwrap().len(), 31);
         assert_eq!(
             lr.get("resultType").and_then(JsonValue::as_str),
             Some("complete")

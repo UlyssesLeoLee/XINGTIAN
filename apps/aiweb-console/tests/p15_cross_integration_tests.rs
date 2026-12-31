@@ -373,7 +373,7 @@ fn cross_mcp_stdio_end_to_end_with_real_pool() {
         .and_then(|r| r.get("tools"))
         .and_then(JsonValue::as_array)
         .unwrap();
-    assert_eq!(tools.len(), 28);
+    assert_eq!(tools.len(), 31);
     assert!(tools
         .iter()
         .all(|t| t.get("name").and_then(JsonValue::as_str) != Some("browser_evaluate")));

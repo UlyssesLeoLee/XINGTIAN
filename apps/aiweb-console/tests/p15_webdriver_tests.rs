@@ -673,8 +673,6 @@ fn explicitly_unsupported_operations_never_touch_pool() {
     let unsupported_paths = [
         ("POST", "/session/s1/execute/sync"),
         ("POST", "/session/s1/execute/async"),
-        ("POST", "/session/s1/element/e1-1/value"),
-        ("POST", "/session/s1/element/e1-1/clear"),
         ("POST", "/session/s1/window/maximize"),
         ("POST", "/session/s1/window/minimize"),
         ("POST", "/session/s1/window/fullscreen"),
@@ -696,6 +694,82 @@ fn explicitly_unsupported_operations_never_touch_pool() {
         );
         assert_eq!(pool.calls().len(), before, "{path} must not call pool");
     }
+}
+
+#[test]
+fn element_value_and_clear_call_type_and_fill_pool_ops() {
+    let pool = MockPool::new(ok_default);
+    let r = handle_webdriver_with(
+        &pool,
+        &req(
+            "POST",
+            "/session/s1/element/e1-2/value",
+            r#"{"text":"abc"}"#,
+        ),
+    );
+    assert_eq!(r.status, 200);
+    assert!(body_json(&r).get("value").unwrap().is_null());
+    let calls = pool.calls();
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0].0, "type");
+    assert_eq!(
+        calls[0].1.get("element_ref").and_then(JsonValue::as_str),
+        Some("e1-2")
+    );
+    assert_eq!(
+        calls[0].1.get("value").and_then(JsonValue::as_str),
+        Some("abc")
+    );
+
+    let pool_arr = MockPool::new(ok_default);
+    let r = handle_webdriver_with(
+        &pool_arr,
+        &req(
+            "POST",
+            "/session/s1/element/e1-2/value",
+            r#"{"value":["ab","cd"]}"#,
+        ),
+    );
+    assert_eq!(r.status, 200);
+    let calls_arr = pool_arr.calls();
+    assert_eq!(calls_arr[0].0, "type");
+    assert_eq!(
+        calls_arr[0].1.get("value").and_then(JsonValue::as_str),
+        Some("abcd")
+    );
+
+    let pool_clear = MockPool::new(ok_default);
+    let r = handle_webdriver_with(
+        &pool_clear,
+        &req("POST", "/session/s1/element/e1-2/clear", "{}"),
+    );
+    assert_eq!(r.status, 200);
+    assert!(body_json(&r).get("value").unwrap().is_null());
+    let calls_clear = pool_clear.calls();
+    assert_eq!(calls_clear[0].0, "fill");
+    assert_eq!(
+        calls_clear[0].1.get("value").and_then(JsonValue::as_str),
+        Some("")
+    );
+
+    // Malformed bodies are invalid argument and never call pool.
+    let pool_bad = MockPool::new(ok_default);
+    let r = handle_webdriver_with(
+        &pool_bad,
+        &req("POST", "/session/s1/element/e1-2/value", "{}"),
+    );
+    assert_eq!(r.status, 400);
+    assert_eq!(
+        body_json(&r)
+            .get("value")
+            .and_then(|v| v.get("error"))
+            .and_then(JsonValue::as_str),
+        Some("invalid argument")
+    );
+    assert!(pool_bad.calls().is_empty());
+
+    let r = handle_webdriver_with(&pool, &req("GET", "/session/s1/element/e1-2/value", ""));
+    assert_eq!(r.status, 405);
 }
 
 #[test]

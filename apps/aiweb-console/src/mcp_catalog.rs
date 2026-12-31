@@ -23,7 +23,8 @@ pub const SUPPORTED_PROTOCOL_VERSIONS: &[&str] = &[
 pub const HONESTY_BOUNDARY_TEXT: &str = "aiweb-native honesty boundary:\n\
 - Pure-std self-developed HTML/CSS subset layout and software rasterizer; NOT Chromium/WebKit compatible.\n\
 - NO JavaScript engine: browser_evaluate does not exist and never executes script.\n\
-- NO writable DOM input value model: browser_fill/browser_type and key/option emulation are not offered.\n\
+- Writable DOM text form values exist ONLY as an in-memory live value model: browser_fill replaces, browser_type appends, browser_input_value returns the real live value. Max value 64 KiB (65536 UTF-8 bytes); type=file, checkbox/radio and unknown select options are refused. Passwords are masked as fixed ******** in layout, snapshot labels and element_info text/value (only browser_input_value exposes the real value). Form input NEVER dispatches JavaScript input/change events.\n\
+- NO form action POST submission, NO file upload (type=file), NO keyboard key event synthesis (browser_press_key), NO image rendering (images are not fetched or painted).\n\
 - NO HTTPS/TLS: https:// URLs are refused before socket creation and never downgrade to plaintext silently.\n\
 - NO WebSocket support.\n\
 - Default egress policy is LoopbackOnly: loopback http:// plus local file:// and about: pages only.\n\
@@ -32,7 +33,7 @@ pub const HONESTY_BOUNDARY_TEXT: &str = "aiweb-native honesty boundary:\n\
 - This server is not a security acceptance artifact and not a penetration-test sign-off.\n";
 
 pub fn server_instructions() -> &'static str {
-    "aiweb native pure-std HTML/CSS subset engine (not Chromium-compatible). Core loop: browser_navigate -> browser_snapshot (@N refs) -> browser_click(ref='@N') or browser_extract. Always snapshot before clicking and re-snapshot after navigation or DOM changes; stale @refs fail with stale_snapshot. Use element_ref ('e<gen>-<node_id>') when referring to element_info/find_elements output. Honesty boundary: no JavaScript (browser_evaluate is intentionally absent), no DOM input-value typing (browser_fill/browser_type absent), no https:// (refused before connect), no WebSocket; outbound HTTP is LoopbackOnly plus local file:// and about:. Cookies, sessions and events are process-memory only (lost on restart, NOT durable audit evidence). Use browser_batch (1..=32 non-nested steps) to reduce LLM round-trips, browser_handoff for in-process human control handoff (semantic model, not an OS lock), and browser_capabilities for exact capability flags. Tool failures return CallToolResult isError:true with code/message/hint."
+    "aiweb native pure-std HTML/CSS subset engine (not Chromium-compatible). Core loop: browser_navigate -> browser_snapshot (@N refs) -> browser_click(ref='@N') or browser_extract. Always snapshot before clicking and re-snapshot after navigation or DOM changes; stale @refs fail with stale_snapshot. Use element_ref ('e<gen>-<node_id>') when referring to element_info/find_elements output. For text form fields on fresh refs: browser_fill REPLACES live value, browser_type APPENDS text, and browser_input_value returns the REAL live value (use input_value for password assertions because layout, snapshot labels and element_info mask passwords as ********). Form values are in-memory only (max 64 KiB; no type=file upload, no checkbox/radio text model): filling NEVER dispatches JS input/change events, NEVER submits form action POST and NEVER uploads files. Honesty boundary: no JavaScript (browser_evaluate is intentionally absent), no key-press event synthesis (browser_press_key absent), no image rendering, no https:// (refused before connect), no WebSocket; outbound HTTP is LoopbackOnly plus local file:// and about:. Cookies, sessions and events are process-memory only (lost on restart, NOT durable audit evidence). Use browser_batch (1..=32 non-nested steps) to reduce LLM round-trips, browser_handoff for in-process human control handoff (semantic model, not an OS lock), and browser_capabilities for exact capability flags. Tool failures return CallToolResult isError:true with code/message/hint."
 }
 
 fn string_prop(description: &str) -> JsonValue {
@@ -163,7 +164,7 @@ fn make_tool(spec: ToolSpec<'_>) -> JsonValue {
     ])
 }
 
-/// Fixed-order 28-tool catalog. Never advertises JS evaluation or DOM input typing.
+/// Fixed-order 31-tool catalog. Never advertises JS evaluation or key-press event synthesis.
 pub fn tool_definitions() -> Vec<JsonValue> {
     let specs = vec![
         ToolSpec {
@@ -527,6 +528,54 @@ pub fn tool_definitions() -> Vec<JsonValue> {
             destructive: false,
             idempotent: true,
         },
+        ToolSpec {
+            name: "browser_fill",
+            title: "Replace form field value",
+            description: "REPLACE the live value of a text form control (<input type=text/search/tel/url/email/password>, <textarea> or <select> by existing option value) using ONE of 'element_ref' (e<gen>-<node_id>), 'ref' (@N from a fresh browser_snapshot) or 'selector' (CSS subset). Contrast browser_type which APPENDS. Max 65536 UTF-8 bytes. Rejects type=file (no file upload), checkbox/radio and unknown select options with isError:true invalid_argument (400); stale refs return 409 stale_element_reference; human control returns 409 control_owner_conflict. Does NOT dispatch JS input/change events or submit forms. Password value is masked in result, layout, snapshot and element_info (use browser_input_value for the real value).",
+            props: with_common(vec![
+                ("element_ref".into(), string_prop("Generation-bound element_ref 'e<generation>-<node_id>' from find_elements/element_info.")),
+                ("ref".into(), string_prop("Snapshot reference '@N' from the latest browser_snapshot (or an e<gen>-<node> element_ref).")),
+                ("selector".into(), string_prop("CSS-subset selector for the target form control (first match).")),
+                ("using".into(), string_prop("Optional locator strategy hint: 'css selector', 'ref' or 'element_ref'. Unknown strategies fail with invalid_argument.")),
+                ("value".into(), string_prop("New live value that REPLACES the current value (empty string clears text fields). Max 65536 UTF-8 bytes.")),
+                ("epoch".into(), int_prop("Optional handoff fencing epoch token; mismatch fails with control_owner_conflict.")),
+            ]),
+            required: &["value"],
+            read_only: false,
+            destructive: false,
+            idempotent: true,
+        },
+        ToolSpec {
+            name: "browser_type",
+            title: "Append text to form field",
+            description: "APPEND text to the live value of a text form control (<input type=text/search/tel/url/email/password>, <textarea> or <select> validated against options) using ONE of 'element_ref', 'ref' (@N) or 'selector'. Contrast browser_fill which REPLACES and WebDriver POST /element/{id}/value which also APPENDS. Resulting value max 65536 UTF-8 bytes. Rejects type=file, checkbox/radio and unknown select options with invalid_argument; stale refs 409 stale_element_reference; human control 409 control_owner_conflict. No key events and no JS input/change events are dispatched and forms are never submitted. Password masked in result/layout/snapshot/element_info.",
+            props: with_common(vec![
+                ("element_ref".into(), string_prop("Generation-bound element_ref 'e<generation>-<node_id>'.")),
+                ("ref".into(), string_prop("Snapshot reference '@N' from the latest browser_snapshot.")),
+                ("selector".into(), string_prop("CSS-subset selector for the target form control (first match).")),
+                ("using".into(), string_prop("Optional locator strategy hint: 'css selector', 'ref' or 'element_ref'.")),
+                ("value".into(), string_prop("Text to APPEND to the current live value (also accepted as 'text'). Result max 65536 UTF-8 bytes.")),
+                ("epoch".into(), int_prop("Optional handoff fencing epoch token.")),
+            ]),
+            required: &["value"],
+            read_only: false,
+            destructive: false,
+            idempotent: false,
+        },
+        ToolSpec {
+            name: "browser_input_value",
+            title: "Read live form field value",
+            description: "Read the REAL live DOM form value for a control located by ONE of 'element_ref', 'ref' (@N) or 'selector'. Unlike element_info.text/value, layout and snapshot labels (which mask password as ********), input_value returns the actual unmasked live value even for <input type=password>, for automation assertions. Pure in-memory read; read_only=true.",
+            props: with_common(vec![
+                ("element_ref".into(), string_prop("Generation-bound element_ref 'e<generation>-<node_id>'.")),
+                ("ref".into(), string_prop("Snapshot reference '@N' from the latest browser_snapshot.")),
+                ("selector".into(), string_prop("CSS-subset selector for the target form control (first match).")),
+            ]),
+            required: &[],
+            read_only: true,
+            destructive: false,
+            idempotent: true,
+        },
     ];
     specs.into_iter().map(make_tool).collect()
 }
@@ -712,7 +761,7 @@ pub fn get_prompt(name: &str, arguments: &JsonValue) -> Result<JsonValue, PoolEr
 2. Call browser_snapshot immediately after navigation and read the '@N' references and page outline. Never assume refs across navigations.\n\
 3. Use browser_extract (outline/text/links/headings, or selector in the documented CSS subset) to collect structured facts; use browser_links or browser_find as needed.\n\
 4. If a link click is needed, pass ref='@N' from the latest snapshot to browser_click, then call browser_snapshot AGAIN before any next click. If you receive stale_snapshot, take a fresh snapshot and retry with a new ref.\n\
-5. Honesty boundary: this engine has NO JavaScript (never call browser_evaluate), no writable input model (browser_fill/browser_type unavailable), and loopback-only egress. Cookies/sessions/events are in-memory and not durable audit evidence. Batch deterministic non-nested steps with browser_batch (max 32) only when intermediate refs are not needed."
+5. Honesty boundary: this engine has NO JavaScript (never call browser_evaluate), loopback-only egress, no file upload (type=file refused), no form action POST submission and no image rendering. Text form values CAN be set on fresh refs with browser_fill (replaces) or browser_type (appends), read back with browser_input_value (real live value; passwords are masked as ******** elsewhere), but form input never dispatches JS input/change events. Cookies/sessions/events are in-memory and not durable audit evidence. Batch deterministic non-nested steps with browser_batch (max 32) only when intermediate refs are not needed."
             );
             Ok(user_prompt_result("Navigate and extract without JS or stale refs", text))
         }
@@ -722,12 +771,12 @@ pub fn get_prompt(name: &str, arguments: &JsonValue) -> Result<JsonValue, PoolEr
 1. browser_navigate(url=...) with a loopback http:// or local file:// URL (no https, no JS).\n\
 2. browser_snapshot -> choose a fresh '@N' ref. Every click invalidates assumptions about the old page: after browser_click or navigation always call browser_snapshot again before the next ref click.\n\
 3. On error code stale_snapshot or stale_element_reference, do not reuse the ref: re-run browser_snapshot (or browser_find_elements) and rebind. On other isError:true results, read structuredContent.error.message and .hint to self-correct instead of repeating blindly.\n\
-4. Prefer browser_extract/browser_links for reading data instead of many clicks. Use browser_batch (max 32 non-nested steps, stop_on_error=true) only for steps that do not depend on inspecting new snapshot refs mid-batch. Never try browser_evaluate/browser_fill/browser_type: they are intentionally unsupported.".to_string(),
+4. Prefer browser_extract/browser_links for reading data instead of many clicks. For text form fields, use fresh refs with browser_fill (replaces value) or browser_type (appends value) and verify with browser_input_value; note no JS input/change events fire and forms never POST. Never try browser_evaluate: JavaScript is intentionally unsupported.".to_string(),
         )),
         "human_handoff_workflow" => Ok(user_prompt_result(
             "Human handoff and epoch-fenced resume",
             "Human handoff workflow (in-process semantic ownership model, not an OS input lock or security sandbox):\n\
-1. Before yielding, capture browser_snapshot and summarize current URL, pending goal and why human input is needed (for example an external manual review step, noting this engine cannot type arbitrary input values or run JS).\n\
+1. Before yielding, capture browser_snapshot and summarize current URL, pending goal and why human input is needed (for example a file upload, checkbox/radio toggle or manual review step, since text fill/type only cover text form values and never run JS or upload files).\n\
 2. Call browser_handoff with action='handoff' and a clear reason. Stop automated clicks/navigation while human control is active; control_owner_conflict errors mean user control or epoch fencing is active.\n\
 3. When the human finishes and releases control, call browser_handoff action='takeover' (or 'release' as appropriate to the returned state), honoring epoch fencing. Do not bypass fencing errors.\n\
 4. Always take a fresh browser_snapshot after resuming because the page or scroll position may have changed, then continue with browser_extract or fresh @N refs. Sessions and events are process-memory only and lost on restart.".to_string(),

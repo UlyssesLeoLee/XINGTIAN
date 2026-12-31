@@ -1348,7 +1348,7 @@ MUTATIONS = [
     },
     {
         "defect": "P14-ADV-08 RectI::right overflows i32 on extreme rect coordinates instead of saturating",
-        "file": "apps/aiweb-ego/src/toon_chrome.rs",
+        "file": "apps/aiweb-ego/src/chrome_layout_rules.rs",
         "test": "adversarial_rect_i_extreme_coordinates_never_overflow",
         "target": "p14_adversarial_ui_regressions",
         "package": "aiweb-ego",
@@ -1357,7 +1357,7 @@ MUTATIONS = [
     },
     {
         "defect": "P14-ADV-09 Find highlight local coordinates overflow i32 addition before viewport clipping",
-        "file": "apps/aiweb-ego/src/toon_chrome.rs",
+        "file": "apps/aiweb-ego/src/chrome_layout_rules.rs",
         "test": "adversarial_find_highlight_extreme_floats_never_panic",
         "target": "p14_adversarial_ui_regressions",
         "package": "aiweb-ego",
@@ -1366,7 +1366,7 @@ MUTATIONS = [
     },
     {
         "defect": "P14-ADV-10 Tab slot multiplication overflows i32 for very large tab counts",
-        "file": "apps/aiweb-ego/src/toon_chrome.rs",
+        "file": "apps/aiweb-ego/src/chrome_layout_rules.rs",
         "test": "adversarial_huge_tab_and_space_counts_use_safe_slot_math",
         "target": "p14_adversarial_ui_regressions",
         "package": "aiweb-ego",

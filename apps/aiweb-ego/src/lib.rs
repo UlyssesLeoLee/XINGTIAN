@@ -9,6 +9,7 @@
 //! CLI 解析与入口逻辑；`src/main.rs` 为薄二进制壳，仅调用 `aiweb_ego::run_cli`。
 
 pub mod browser_window;
+pub mod chrome_layout_rules;
 pub mod contract;
 pub mod ego;
 pub mod render3d;

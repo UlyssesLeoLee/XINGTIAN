@@ -61,6 +61,7 @@ impl HeadlessPool {
                 .remove(&sid)
                 .ok_or_else(|| session_not_found(&sid))?
         };
+        removed_slot.notifier.close_and_notify();
         let removed = removed_slot.lock();
         Ok(JsonValue::Object(vec![
             field("closed", JsonValue::str(sid.clone())),

@@ -116,10 +116,19 @@ fn build_args(
 ) -> Result<JsonValue, PoolError> {
     let mut entries: Vec<(String, JsonValue)> = Vec::new();
     for (k, v) in &req.query {
-        if let Some(slot) = entries.iter_mut().find(|(ek, _)| ek == k) {
-            slot.1 = JsonValue::str(v.clone());
+        // URL query strings are text; parse numeric `wait_ms` so pool strict JSON
+        // type validation still rejects non-numeric/negative values as 400.
+        let val = if k == "wait_ms" {
+            v.parse::<u64>()
+                .map(JsonValue::num_u64)
+                .unwrap_or_else(|_| JsonValue::str(v.clone()))
         } else {
-            entries.push(field(k.clone(), JsonValue::str(v.clone())));
+            JsonValue::str(v.clone())
+        };
+        if let Some(slot) = entries.iter_mut().find(|(ek, _)| ek == k) {
+            slot.1 = val;
+        } else {
+            entries.push(field(k.clone(), val));
         }
     }
     if req.method != "GET" && req.method != "HEAD" {

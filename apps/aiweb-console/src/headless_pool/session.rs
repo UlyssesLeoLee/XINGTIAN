@@ -5,6 +5,8 @@ use crate::headless_json::{field, JsonValue};
 use aiweb_core::browser::BrowserSession;
 use aiweb_core::http_client::HttpFetcher;
 use std::collections::VecDeque;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 pub(crate) struct TabEntry {
     pub(crate) tab_id: u64,
@@ -23,6 +25,83 @@ pub(crate) struct EventRecord {
     pub(crate) at_ms: u64,
 }
 
+/// Per-session event notification primitive with its OWN dedicated mutex.
+///
+/// Lock-order invariant: the only lock ever acquired while holding `state` is
+/// none (`Condvar` releases `state` during `wait_timeout`); `push_session_event`
+/// may acquire `state` while the caller holds the `SessionEntry` mutex, so the
+/// global lock order is always `SessionEntry -> EventNotifier::state`, NEVER the
+/// reverse. Long-poll readers must never hold `state` while locking the session.
+pub(crate) struct EventNotifier {
+    state: Mutex<EventNotifyState>,
+    condvar: Condvar,
+}
+
+struct EventNotifyState {
+    generation: u64,
+    closed: bool,
+}
+
+impl EventNotifier {
+    pub(crate) fn new() -> Self {
+        Self {
+            state: Mutex::new(EventNotifyState {
+                generation: 0,
+                closed: false,
+            }),
+            condvar: Condvar::new(),
+        }
+    }
+
+    fn lock_state(&self) -> MutexGuard<'_, EventNotifyState> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub(crate) fn notify_event(&self) {
+        let mut guard = self.lock_state();
+        guard.generation = guard.generation.saturating_add(1);
+        self.condvar.notify_all();
+    }
+
+    pub(crate) fn close_and_notify(&self) {
+        let mut guard = self.lock_state();
+        guard.closed = true;
+        guard.generation = guard.generation.saturating_add(1);
+        self.condvar.notify_all();
+    }
+
+    pub(crate) fn is_closed(&self) -> bool {
+        self.lock_state().closed
+    }
+
+    pub(crate) fn generation(&self) -> u64 {
+        self.lock_state().generation
+    }
+
+    /// Wait on the dedicated notifier condvar until the generation changes, the
+    /// session is closed, or `timeout` elapses (looping on spurious wakeups).
+    /// Returns the latest generation with the notifier mutex RELEASED so the
+    /// caller can subsequently lock `SessionEntry` without ever holding it.
+    pub(crate) fn wait_for_change(&self, observed_gen: u64, timeout: Duration) -> u64 {
+        let start = Instant::now();
+        let mut guard = self.lock_state();
+        while !guard.closed && guard.generation == observed_gen {
+            let remaining = timeout.saturating_sub(start.elapsed());
+            if remaining.is_zero() {
+                break;
+            }
+            let (next_guard, _) = self
+                .condvar
+                .wait_timeout(guard, remaining)
+                .unwrap_or_else(|e| e.into_inner());
+            guard = next_guard;
+        }
+        let latest = guard.generation;
+        drop(guard);
+        latest
+    }
+}
+
 pub(crate) struct SessionEntry {
     pub(crate) id: String,
     pub(crate) label: String,
@@ -30,9 +109,16 @@ pub(crate) struct SessionEntry {
     pub(crate) active_tab: usize,
     pub(crate) next_event_seq: u64,
     pub(crate) events: VecDeque<EventRecord>,
+    pub(crate) event_notifier: Arc<EventNotifier>,
     pub(crate) created_order: u64,
     /// Session-level shared cookie jar and connection pool (cloned per tab fetcher).
     pub(crate) transport: HttpFetcher,
+}
+
+impl Drop for SessionEntry {
+    fn drop(&mut self) {
+        self.event_notifier.close_and_notify();
+    }
 }
 
 pub(crate) fn push_session_event(entry: &mut SessionEntry, kind: &str, detail: &str, tab_id: u64) {
@@ -56,6 +142,7 @@ pub(crate) fn push_session_event(entry: &mut SessionEntry, kind: &str, detail: &
     while entry.events.len() > MAX_EVENTS_PER_SESSION {
         entry.events.pop_front();
     }
+    entry.event_notifier.notify_event();
 }
 
 pub(crate) fn tab_summary_json(tab: &TabEntry, session_id: &str, active: bool) -> JsonValue {
@@ -156,11 +243,13 @@ impl SessionEntry {
 
 pub(crate) struct SessionSlot {
     pub(crate) entry: std::sync::Mutex<SessionEntry>,
+    pub(crate) notifier: Arc<EventNotifier>,
 }
 
 impl SessionSlot {
     pub(crate) fn new(entry: SessionEntry) -> Self {
         Self {
+            notifier: Arc::clone(&entry.event_notifier),
             entry: std::sync::Mutex::new(entry),
         }
     }

@@ -900,7 +900,8 @@ fn batch_limits_nesting_stop_on_error_and_events_cursor() {
             "events",
             &o(&[
                 ("session_id", s("b1")),
-                ("since_seq", n(next_seq - 1)),
+                // Inclusive cursor: events with seq >= next_seq (the new navigate event).
+                ("since_seq", n(next_seq)),
                 ("limit", n(10)),
             ]),
         )

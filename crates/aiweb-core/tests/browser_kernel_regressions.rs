@@ -4,9 +4,9 @@
 //! `about:` pages. Loopback `HttpFetcher` is only exercised against closed port
 //! failure paths implicitly via policy checks (no public internet).
 
-use std::cell::Cell;
 use std::collections::BTreeMap;
-use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use aiweb_core::browser::{engine_error_code, BrowserSession};
 use aiweb_core::html::HtmlDocument;
@@ -416,10 +416,10 @@ fn tall_scroll_html(base_label: &str) -> String {
 
 #[test]
 fn red_p13_browser_navigate_history_and_generation_ref_invalidation() {
-    let calls = Rc::new(Cell::new(0usize));
-    let calls_in = calls.clone();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let calls_in = Arc::clone(&calls);
     let fetcher = move |u: &Url| -> Result<FetchResponse, String> {
-        calls_in.set(calls_in.get() + 1);
+        calls_in.fetch_add(1, Ordering::SeqCst);
         let body = match u.path.as_str() {
             "/one" => "<html><head><title>One</title></head><body><h1>Page One</h1><a href=\"/two\">To Two</a></body></html>".to_string(),
             "/two" => "<html><head><title>Two</title></head><body><h1>Page Two</h1><a href=\"/three\">To Three</a></body></html>".to_string(),
@@ -596,10 +596,14 @@ fn red_p13_browser_navigate_history_and_generation_ref_invalidation() {
     );
 
     // set_viewport_width recomputes layout without network or generation change.
-    let calls_before = calls.get();
+    let calls_before = calls.load(Ordering::SeqCst);
     s.set_viewport_width(120.0);
     assert_eq!(s.layout().viewport_width, 120.0);
-    assert_eq!(calls.get(), calls_before, "viewport resize is offline");
+    assert_eq!(
+        calls.load(Ordering::SeqCst),
+        calls_before,
+        "viewport resize is offline"
+    );
     assert_eq!(s.generation(), g_noscroll);
 
     // Unused PageFetcher import check avoided by explicit trait object helper test below.
@@ -775,14 +779,13 @@ fn red_p13_browser_activate_ref_navigates_real_href_and_stale_fencing() {
 
 #[test]
 fn red_p13_browser_failed_fetch_keeps_page_and_user_control_blocks_agent_epoch() {
-    let fail_paths: Rc<std::cell::RefCell<Vec<String>>> =
-        Rc::new(std::cell::RefCell::new(vec!["/fail".to_string()]));
-    let fail_clone = fail_paths.clone();
-    let fetches = Rc::new(Cell::new(0usize));
-    let fetches_in = fetches.clone();
+    let fail_paths: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(vec!["/fail".to_string()]));
+    let fail_clone = Arc::clone(&fail_paths);
+    let fetches = Arc::new(AtomicUsize::new(0));
+    let fetches_in = Arc::clone(&fetches);
     let fetcher = move |u: &Url| -> Result<FetchResponse, String> {
-        fetches_in.set(fetches_in.get() + 1);
-        if fail_clone.borrow().iter().any(|p| p == &u.path) {
+        fetches_in.fetch_add(1, Ordering::SeqCst);
+        if fail_clone.lock().unwrap().iter().any(|p| p == &u.path) {
             return Err(format!("mock_tcp_reset:{}", u.path));
         }
         match u.path.as_str() {
@@ -849,27 +852,27 @@ fn red_p13_browser_failed_fetch_keeps_page_and_user_control_blocks_agent_epoch()
     );
 
     // Failed reload also preserves page and refs.
-    fail_paths.borrow_mut().push("/ok".to_string());
+    fail_paths.lock().unwrap().push("/ok".to_string());
     assert!(s.reload().is_err());
     assert_eq!(snapshot_state(&s), st_before);
     assert_eq!(s.resolve_ref("@1").unwrap().node_id, ref1_node);
-    fail_paths.borrow_mut().retain(|p| p != "/ok");
+    fail_paths.lock().unwrap().retain(|p| p != "/ok");
 
     // Failed go_back is atomic on both stacks and current page.
     s.navigate("http://127.0.0.1:9090/other").unwrap();
     assert_eq!(s.back_count(), 1);
-    fail_paths.borrow_mut().push("/ok".to_string());
+    fail_paths.lock().unwrap().push("/ok".to_string());
     assert!(s.go_back().is_err());
     assert_eq!(s.current_url(), "http://127.0.0.1:9090/other");
     assert_eq!(s.back_count(), 1);
     assert_eq!(s.forward_count(), 0);
-    fail_paths.borrow_mut().retain(|p| p != "/ok");
+    fail_paths.lock().unwrap().retain(|p| p != "/ok");
     assert!(s.go_back().unwrap());
     assert_eq!(s.current_url(), "http://127.0.0.1:9090/ok");
 
     // Unknown about: URLs fail BEFORE calling fetcher, with exact error string and zero state change.
     s.take_snapshot("full").unwrap();
-    let f_before = fetches.get();
+    let f_before = fetches.load(Ordering::SeqCst);
     let st_before_about = snapshot_state(&s);
     assert_eq!(
         s.navigate("about:bogus-page").unwrap_err(),
@@ -877,7 +880,7 @@ fn red_p13_browser_failed_fetch_keeps_page_and_user_control_blocks_agent_epoch()
     );
     assert_eq!(snapshot_state(&s), st_before_about);
     assert_eq!(
-        fetches.get(),
+        fetches.load(Ordering::SeqCst),
         f_before,
         "unknown about never invokes fetcher"
     );
@@ -887,7 +890,7 @@ fn red_p13_browser_failed_fetch_keeps_page_and_user_control_blocks_agent_epoch()
     s.navigate("about:guide").unwrap();
     assert_eq!(s.current_url(), "about:guide");
     assert_eq!(
-        fetches.get(),
+        fetches.load(Ordering::SeqCst),
         f_before,
         "built-in about page never invokes fetcher"
     );
@@ -1070,10 +1073,10 @@ fn red_p13_browser_per_space_isolation_and_context_from_real_dom() {
             "<title>Abs Page</title><p>abs</p>".to_string(),
         ),
     ]);
-    let alpha_urls_seen = Rc::new(std::cell::RefCell::new(Vec::<String>::new()));
-    let alpha_seen_in = alpha_urls_seen.clone();
+    let alpha_urls_seen = Arc::new(Mutex::new(Vec::<String>::new()));
+    let alpha_seen_in = Arc::clone(&alpha_urls_seen);
     let alpha_fetch = move |u: &Url| -> Result<FetchResponse, String> {
-        alpha_seen_in.borrow_mut().push(u.to_url_string());
+        alpha_seen_in.lock().unwrap().push(u.to_url_string());
         if let Some(body) = alpha_pages.get(u.path.as_str()) {
             let mut resp = html_resp(u, 200, "OK", body);
             if u.path == "/redirect-src" {

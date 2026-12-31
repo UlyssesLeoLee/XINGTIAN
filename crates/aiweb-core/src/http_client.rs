@@ -13,10 +13,10 @@
 //!   domain/path/secure attribute isolation, and no claim of browser compatibility or
 //!   sandbox/security acceptance. `about:` URLs are left to the browser session layer.
 
-use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use crate::url::Url;
@@ -66,11 +66,11 @@ impl FetchResponse {
 }
 
 /// Trait abstracting resource fetching by URL.
-pub trait PageFetcher {
+pub trait PageFetcher: Send {
     fn fetch(&self, url: &Url) -> Result<FetchResponse, String>;
 }
 
-impl<F: Fn(&Url) -> Result<FetchResponse, String>> PageFetcher for F {
+impl<F: Fn(&Url) -> Result<FetchResponse, String> + Send> PageFetcher for F {
     fn fetch(&self, url: &Url) -> Result<FetchResponse, String> {
         self(url)
     }
@@ -83,7 +83,7 @@ pub struct HttpFetcher {
     pub max_header_bytes: usize,
     pub max_redirects: usize,
     pub timeout_ms: u64,
-    cookies: RefCell<BTreeMap<String, BTreeMap<String, String>>>,
+    cookies: Mutex<BTreeMap<String, BTreeMap<String, String>>>,
 }
 
 impl Default for HttpFetcher {
@@ -94,7 +94,7 @@ impl Default for HttpFetcher {
             max_header_bytes: 64 * 1024,
             max_redirects: 5,
             timeout_ms: 5000,
-            cookies: RefCell::new(BTreeMap::new()),
+            cookies: Mutex::new(BTreeMap::new()),
         }
     }
 }
@@ -121,7 +121,7 @@ impl HttpFetcher {
     }
 
     fn store_cookies(&self, host: &str, headers: &[(String, String)]) {
-        let mut jar = self.cookies.borrow_mut();
+        let mut jar = self.cookies.lock().unwrap_or_else(|e| e.into_inner());
         let entry = jar.entry(host.to_ascii_lowercase()).or_default();
         for (name, value) in headers {
             if name == "set-cookie" {
@@ -138,7 +138,7 @@ impl HttpFetcher {
     }
 
     fn cookie_header(&self, host: &str) -> Option<String> {
-        let jar = self.cookies.borrow();
+        let jar = self.cookies.lock().unwrap_or_else(|e| e.into_inner());
         let map = jar.get(&host.to_ascii_lowercase())?;
         if map.is_empty() {
             return None;

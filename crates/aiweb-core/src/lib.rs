@@ -36,6 +36,7 @@ pub mod observation_ref;
 pub mod origin_isolation;
 pub mod page;
 pub mod page_ownership;
+pub mod plugin;
 pub mod ports;
 pub mod resource_limits;
 pub mod sandbox_admission;

@@ -1,0 +1,22 @@
+XINGTIAN v0.14.0 real-machine GUI verification log (release build aiweb-ego.exe from merged P14 review-fix HEAD a80f77f)
+Scope: release-candidate interaction verification only; NOT Chromium compatibility, NOT security acceptance, NOT OS sandbox proof.
+
+Command: python F:/XINGTIAN_wt/release_gui_verify.py <isolated release target>/release/aiweb-ego.exe F:/XINGTIAN_wt/rel_v0140_verify
+Exit code: 0 (ALL_PASSED=True)
+
+initial_client=1440x920
+omnibox_after_nav='http://127.0.0.1:54695/index.html' (expected 'http://127.0.0.1:54695/index.html')
+omnibox_left_caret: before=(33, 33) after1=(32, 32) after2=(31, 31) len=33
+focus_after_ctrl_f_is_find=True
+find_caret: text='支持' before=(2, 2) after_left=(1, 1) after_up_sel=(0, 0)
+omnibox_typed_https_text='https://127.0.0.1/'
+ctrl_wheel_in_omnibox: focus_same=True diff_px=52211
+close_exit_rc=0 final_client=1440x920
+
+Checks detail:
+- omnibox_left_moves_caret=True: SetFocus(Omnibox EDIT 4101) + EM_SETSEL(n,n), two VK_LEFT sent via WM_KEYDOWN; EM_GETSEL moved (33,33)->(32,32)->(31,31) instead of rotating camera.
+- find_left_moves_caret_and_up_keeps_text=True: Find EDIT 4102 text "支持", Left moved EM_GETSEL (2,2)->(1,1), subsequent VK_UP kept text "支持" unchanged.
+- ctrl_wheel_in_omnibox_changes_zoom=True: keyboard focus stayed in Omnibox (focus_same=True), two Ctrl+WM_MOUSEWHEEL(+120) messages to Omnibox HWND changed viewport (diff_px=52211); screenshot shows zoom badge 100% -> 125%.
+- HTTPS badge screenshot evidence: typing https://127.0.0.1/ via WM_CHAR in Omnibox displayed red HTTPS badge (no green lock) while underlying loaded URL stayed local HTTP.
+- clean_exit_rc0=True: caption Close click exited process with code 0; no leftover aiweb-ego process.
+Screenshots: evidence/p14_rel_arrow_caret.png, evidence/p14_rel_https_badge.png, evidence/p14_rel_ctrl_wheel_zoom.png (all three visually inspected via image viewer).

@@ -21,7 +21,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 1
       }
     },
@@ -42,7 +42,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 1
       }
     },
@@ -63,7 +63,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 1
       }
     },
@@ -84,7 +84,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 1
       }
     },
@@ -105,8 +105,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -147,8 +147,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -189,8 +189,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 1
+        "red": 1,
+        "green_restored": 2
       }
     },
     {
@@ -232,7 +232,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -337,7 +337,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -484,7 +484,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -505,7 +505,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -525,8 +525,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -651,7 +651,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 1
       }
     },
@@ -799,7 +799,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -819,8 +819,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -841,7 +841,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 2
+        "green_restored": 1
       }
     },
     {
@@ -882,8 +882,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -903,7 +903,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 2
       }
     },
@@ -924,7 +924,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 2
       }
     },
@@ -945,8 +945,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -967,7 +967,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -987,7 +987,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 1
       }
     },
@@ -1008,8 +1008,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
-        "green_restored": 2
+        "red": 1,
+        "green_restored": 1
       }
     },
     {
@@ -1029,7 +1029,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 2,
+        "red": 1,
         "green_restored": 1
       }
     },
@@ -1072,7 +1072,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -1155,8 +1155,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -1176,7 +1176,7 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
+        "red": 2,
         "green_restored": 1
       }
     },
@@ -1261,7 +1261,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -1702,7 +1702,7 @@
       "attempts": {
         "green_baseline": 1,
         "red": 1,
-        "green_restored": 1
+        "green_restored": 2
       }
     },
     {
@@ -1722,8 +1722,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -1932,8 +1932,8 @@
       "green_restored_classification": "ok",
       "attempts": {
         "green_baseline": 1,
-        "red": 1,
-        "green_restored": 1
+        "red": 2,
+        "green_restored": 2
       }
     },
     {
@@ -2064,5 +2064,5 @@
     }
   ],
   "all_passed": true,
-  "note": "fixture-level only; not browser/sandbox/security evidence; #73 initially mutated the kind!=Link guard which is non-observable because non-link regions have href=None (red_mutant_rc=0); corrected #73 to skip url.resolve against current URL and re-measured green->red->green in isolated worktree; mutations 83..98 (P14 adversarial review fixes) were measured with the gate's own run_test_classified in a clean isolated worktree F:/XINGTIAN_wt/mutation at merged dev HEAD 86a9a08 (CARGO_TARGET_DIR F:/XINGTIAN_wt/targets/mutation-adv), while entries 1..82 retain their prior real measurements"
+  "note": "fixture-level only; not browser/sandbox/security evidence; generated end-to-end by run_red_green_gate.py over 98 mutations in isolated worktree at current HEAD (all entries measured by run_test_classified in this run; no manual JSON edits)"
 }

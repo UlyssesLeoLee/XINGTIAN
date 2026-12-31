@@ -1,0 +1,45 @@
+{
+  "id": 32825333039,
+  "node_id": "EN_kwDOVo4_SM8AAAAHpIrVLw",
+  "name": "p0-release",
+  "url": "https://api.github.com/repos/UlyssesLeoLee/XINGTIAN/environments/p0-release",
+  "html_url": "https://github.com/UlyssesLeoLee/XINGTIAN/deployments/activity_log?environments_filter=p0-release",
+  "created_at": "2026-12-31T23:24:03Z",
+  "updated_at": "2026-12-31T23:24:03Z",
+  "can_admins_bypass": true,
+  "protection_rules": [
+    {
+      "id": 79015294,
+      "node_id": "GA_kwDOVo4_SM4Eta1-",
+      "type": "required_reviewers",
+      "prevent_self_review": false,
+      "reviewers": [
+        {
+          "type": "User",
+          "reviewer": {
+            "login": "UlyssesLeoLee",
+            "id": 29998066,
+            "node_id": "MDQ6VXNlcjI5OTk4MDY2",
+            "avatar_url": "https://avatars.githubusercontent.com/u/29998066?v=4",
+            "gravatar_id": "",
+            "url": "https://api.github.com/users/UlyssesLeoLee",
+            "html_url": "https://github.com/UlyssesLeoLee",
+            "followers_url": "https://api.github.com/users/UlyssesLeoLee/followers",
+            "following_url": "https://api.github.com/users/UlyssesLeoLee/following{/other_user}",
+            "gists_url": "https://api.github.com/users/UlyssesLeoLee/gists{/gist_id}",
+            "starred_url": "https://api.github.com/users/UlyssesLeoLee/starred{/owner}{/repo}",
+            "subscriptions_url": "https://api.github.com/users/UlyssesLeoLee/subscriptions",
+            "organizations_url": "https://api.github.com/users/UlyssesLeoLee/orgs",
+            "repos_url": "https://api.github.com/users/UlyssesLeoLee/repos",
+            "events_url": "https://api.github.com/users/UlyssesLeoLee/events{/privacy}",
+            "received_events_url": "https://api.github.com/users/UlyssesLeoLee/received_events",
+            "type": "User",
+            "user_view_type": "public",
+            "site_admin": false
+          }
+        }
+      ]
+    }
+  ],
+  "deployment_branch_policy": null
+}

@@ -20,8 +20,8 @@ use super::caps::{capabilities_document, MAX_SESSIONS};
 use super::error::PoolError;
 use super::resource_budget::{last_screenshot_intermediate_peak_bytes, PoolAdmissionMetrics};
 use super::session::{
-    push_session_event, session_not_found, session_summary_json, SessionEntry, SessionSlot,
-    TabEntry,
+    push_session_event, session_not_found, session_summary_json, EventNotifier, SessionEntry,
+    SessionSlot, TabEntry,
 };
 use super::util::{make_browser_session, opt_str, viewport_dims};
 use crate::headless_json::JsonValue;
@@ -382,6 +382,7 @@ impl HeadlessPool {
             active_tab: 0,
             next_event_seq: 1,
             events: std::collections::VecDeque::new(),
+            event_notifier: Arc::new(EventNotifier::new()),
             created_order,
             transport,
         };

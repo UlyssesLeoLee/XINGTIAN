@@ -537,39 +537,125 @@ impl HeadlessPool {
     pub(crate) fn op_events(&self, args: &JsonValue) -> Result<JsonValue, PoolError> {
         let since_seq = opt_u64(args, "since_seq")?.unwrap_or(0);
         let limit = opt_u64(args, "limit")?.unwrap_or(100).min(500) as usize;
-        self.with_session(args, |entry| {
-            let dropped_before_seq = entry
-                .events
-                .front()
-                .map(|ev| ev.seq.saturating_sub(1))
-                .unwrap_or(0);
-            let events: Vec<JsonValue> = entry
-                .events
-                .iter()
-                .filter(|ev| ev.seq > since_seq)
-                .take(limit)
-                .map(|ev| {
-                    JsonValue::Object(vec![
-                        field("seq", JsonValue::num_u64(ev.seq)),
-                        field("kind", JsonValue::str(&ev.kind)),
-                        field("detail", JsonValue::str(&ev.detail)),
-                        field("url", JsonValue::str(&ev.url)),
-                        field("tab_id", JsonValue::num_u64(ev.tab_id)),
-                        field("at_ms", JsonValue::num_u64(ev.at_ms)),
-                        field("in_memory_only", JsonValue::Bool(true)),
-                    ])
-                })
-                .collect();
-            Ok(JsonValue::Object(vec![
-                field("session_id", JsonValue::str(&entry.id)),
-                field("count", JsonValue::num_u64(events.len() as u64)),
-                field("events", JsonValue::arr(events)),
-                field("next_seq", JsonValue::num_u64(entry.next_event_seq)),
-                field("dropped_before_seq", JsonValue::num_u64(dropped_before_seq)),
-                field("in_memory_only", JsonValue::Bool(true)),
-            ]))
-        })
+        let wait_ms = opt_wait_ms(args)?;
+        let (_sid, slot) = self.resolve_session_slot(args, true)?;
+        let notifier = std::sync::Arc::clone(&slot.notifier);
+
+        // Bounded application-level long poll. SessionEntry mutex is acquired
+        // ONLY briefly to snapshot events, NEVER across Condvar waits or sleeps.
+        let start = std::time::Instant::now();
+        let mut wait_budget = std::time::Duration::from_millis(wait_ms);
+        if let Some(soft_deadline) = super::admission::current_command_deadline() {
+            let soft_budget = soft_deadline
+                .saturating_duration_since(start)
+                .saturating_sub(std::time::Duration::from_millis(10));
+            if soft_budget < wait_budget {
+                wait_budget = soft_budget;
+            }
+        }
+        let deadline = start + wait_budget;
+        let mut observed_gen = notifier.generation();
+
+        loop {
+            // Notifier lock is never held here; only briefly lock SessionEntry.
+            let is_closed = notifier.is_closed();
+            let (response, has_events) = {
+                let guard = slot.lock();
+                collect_events_page(&guard, since_seq, limit, is_closed)
+            };
+            if has_events || is_closed || wait_ms == 0 {
+                return Ok(response);
+            }
+            let now = std::time::Instant::now();
+            if now >= deadline {
+                return Ok(response);
+            }
+            let remaining = deadline.saturating_duration_since(now);
+            // Condvar waits on its own dedicated Mutex inside EventNotifier.
+            observed_gen = notifier.wait_for_change(observed_gen, remaining);
+        }
     }
+}
+
+/// Maximum accepted `wait_ms` for `events` long polling (inclusive).
+const EVENTS_MAX_WAIT_MS: u64 = 30_000;
+
+/// Strict `wait_ms` validation: integer 0..=30000 (default 0); out-of-range or
+/// non-integer/string/bool values are rejected with 400 `invalid_argument`
+/// (never silently clamped), matching the MCP `wait_ms` schema bounds.
+fn opt_wait_ms(args: &JsonValue) -> Result<u64, PoolError> {
+    match args.get("wait_ms") {
+        None | Some(JsonValue::Null) => Ok(0),
+        Some(v @ JsonValue::Number(_)) => {
+            let ms = v.as_u64().ok_or_else(|| {
+                PoolError::invalid_argument("argument 'wait_ms' must be an integer in 0..=30000")
+            })?;
+            if ms > EVENTS_MAX_WAIT_MS {
+                return Err(PoolError::invalid_argument(format!(
+                    "argument 'wait_ms' must be in 0..=30000 ms (got {ms})"
+                )));
+            }
+            Ok(ms)
+        }
+        Some(_) => Err(PoolError::invalid_argument(
+            "argument 'wait_ms' must be a JSON integer in 0..=30000 (not string/bool)",
+        )),
+    }
+}
+
+/// Builds one cursor page. `since_seq` is an inclusive lower bound (`seq >= since_seq`)
+/// so feeding `next_cursor` (`last_returned_seq + 1`) back as `since_seq` never skips
+/// or duplicates an event. `next_seq` keeps its legacy global-next-seq meaning.
+fn collect_events_page(
+    entry: &SessionEntry,
+    since_seq: u64,
+    limit: usize,
+    session_closed: bool,
+) -> (JsonValue, bool) {
+    let dropped_before_seq = entry
+        .events
+        .front()
+        .map(|ev| ev.seq.saturating_sub(1))
+        .unwrap_or(0);
+    let mut events: Vec<JsonValue> = entry
+        .events
+        .iter()
+        .filter(|ev| ev.seq >= since_seq)
+        .take(limit.saturating_add(1))
+        .map(|ev| {
+            JsonValue::Object(vec![
+                field("seq", JsonValue::num_u64(ev.seq)),
+                field("kind", JsonValue::str(&ev.kind)),
+                field("detail", JsonValue::str(&ev.detail)),
+                field("url", JsonValue::str(&ev.url)),
+                field("tab_id", JsonValue::num_u64(ev.tab_id)),
+                field("at_ms", JsonValue::num_u64(ev.at_ms)),
+                field("in_memory_only", JsonValue::Bool(true)),
+            ])
+        })
+        .collect();
+    let has_more = events.len() > limit;
+    events.truncate(limit);
+    let has_events = !events.is_empty();
+    let next_cursor = events
+        .last()
+        .and_then(|ev| ev.get("seq"))
+        .and_then(JsonValue::as_u64)
+        .map_or(since_seq, |s| s.saturating_add(1));
+    (
+        JsonValue::Object(vec![
+            field("session_id", JsonValue::str(&entry.id)),
+            field("count", JsonValue::num_u64(events.len() as u64)),
+            field("events", JsonValue::arr(events)),
+            field("next_seq", JsonValue::num_u64(entry.next_event_seq)),
+            field("next_cursor", JsonValue::num_u64(next_cursor)),
+            field("has_more", JsonValue::Bool(has_more)),
+            field("session_closed", JsonValue::Bool(session_closed)),
+            field("dropped_before_seq", JsonValue::num_u64(dropped_before_seq)),
+            field("in_memory_only", JsonValue::Bool(true)),
+        ]),
+        has_events,
+    )
 }
 
 /// Rasterize directly into bounded horizontal source strips and nearest-neighbor

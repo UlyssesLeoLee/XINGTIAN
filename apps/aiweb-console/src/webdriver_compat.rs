@@ -53,9 +53,10 @@ pub fn pool_error_to_w3c(err: &PoolError) -> (&'static str, u16) {
         "stale_element_reference" | "stale_snapshot" => ("stale element reference", 404),
         "control_owner_conflict" => ("invalid state", 409),
         "egress_blocked" => ("navigation failed", 400),
-        "timeout" => ("timeout", 500),
+        "timeout" | "command_timeout" => ("timeout", 500),
         "method_not_allowed" | "not_found" => ("unknown command", 404),
         "capacity_exceeded" => ("session not created", 500),
+        "pool_overloaded" => ("unknown error", 429),
         _ => ("unknown error", 500),
     }
 }

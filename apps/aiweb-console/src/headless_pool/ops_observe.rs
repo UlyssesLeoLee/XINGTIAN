@@ -1,5 +1,9 @@
 use super::error::PoolError;
 use super::pool::HeadlessPool;
+use super::resource_budget::{
+    begin_screenshot_intermediate_meter, record_screenshot_intermediate_block,
+    SCREENSHOT_STRIP_TARGET_BYTES,
+};
 use super::selector::{collect_matching_preorder, selector_query};
 use super::session::{push_session_event, SessionEntry};
 use super::util::{
@@ -11,7 +15,10 @@ use crate::headless_png::{
     base64_encode, draw_rect_outline, encode_bgra_png, fill_rect, sha256_hex_bytes,
 };
 use aiweb_core::html::collapse_whitespace;
-use aiweb_core::layout::{paint_to_bgra, Rect};
+use aiweb_core::layout::{paint_to_bgra, LayoutResult, Rect};
+
+/// Hard cap on screenshot `max_width` (existing clamp preserved and documented).
+pub const SCREENSHOT_MAX_WIDTH_LIMIT: usize = 4000;
 
 impl HeadlessPool {
     pub(crate) fn op_snapshot(&self, args: &JsonValue) -> Result<JsonValue, PoolError> {
@@ -76,7 +83,9 @@ impl HeadlessPool {
     pub(crate) fn op_screenshot(&self, args: &JsonValue) -> Result<JsonValue, PoolError> {
         let highlight_refs = opt_bool(args, "highlight_refs")?.unwrap_or(false);
         let full_page = opt_bool(args, "full_page")?.unwrap_or(false);
-        let max_width = opt_u64(args, "max_width")?.unwrap_or(1600).clamp(64, 4000) as usize;
+        let max_width = opt_u64(args, "max_width")?
+            .unwrap_or(1600)
+            .clamp(64, SCREENSHOT_MAX_WIDTH_LIMIT as u64) as usize;
         self.with_session(args, |entry| {
             let idx = entry.resolve_tab_index(args)?;
             let (bgra, out_w, out_h, effective_scroll, ref_count, tab_id) = {
@@ -107,19 +116,28 @@ impl HeadlessPool {
                 } else {
                     None
                 };
-                let mut pixels =
-                    paint_to_bgra(tab.session.layout(), effective_scroll, draw_w, draw_h);
-                let mut final_w = draw_w;
-                let mut final_h = draw_h;
-                if draw_w > max_width {
-                    final_w = max_width;
-                    final_h = ((draw_h as f64) * (max_width as f64) / (draw_w as f64))
+                let final_w = if draw_w > max_width {
+                    max_width
+                } else {
+                    draw_w
+                };
+                let final_h = if draw_w > max_width {
+                    ((draw_h as f64) * (max_width as f64) / (draw_w as f64))
                         .round()
-                        .max(1.0) as usize;
-                    pixels = super::util::nearest_neighbor_downsample(
-                        &pixels, draw_w, draw_h, final_w, final_h,
-                    );
-                }
+                        .max(1.0) as usize
+                } else {
+                    draw_h
+                };
+                // Render directly into bounded source-row strips sampled into the
+                // target buffer: no draw_w x draw_h (~128MB) intermediate BGRA Vec.
+                let mut pixels = render_scaled_screenshot_bgra(
+                    tab.session.layout(),
+                    effective_scroll,
+                    draw_w,
+                    draw_h,
+                    final_w,
+                    final_h,
+                );
                 let ref_count = refs_snapshot.as_ref().map(|s| s.refs.len()).unwrap_or(0);
                 if let Some(snap) = refs_snapshot {
                     let scale = final_w as f32 / draw_w as f32;
@@ -554,6 +572,65 @@ impl HeadlessPool {
     }
 }
 
+/// Rasterize directly into bounded horizontal source strips and nearest-neighbor
+/// sample them into the final `out_w x out_h` target buffer.
+///
+/// Each strip covers source rows `[sy0, sy0 + strip_rows)` by passing
+/// `effective_scroll + sy0` as scroll offset to `paint_to_bgra`, which reproduces
+/// those exact source rows without allocating a `draw_w * draw_h` image. The only
+/// intermediate pixel Vec is one strip (<= `SCREENSHOT_STRIP_TARGET_BYTES` ~ 4 MiB),
+/// dropped before the next strip is painted; `pixels` is the final output buffer.
+/// `max_width` itself is hard-clamped to `SCREENSHOT_MAX_WIDTH_LIMIT` (4000).
+fn render_scaled_screenshot_bgra(
+    layout: &LayoutResult,
+    effective_scroll: f32,
+    draw_w: usize,
+    draw_h: usize,
+    out_w: usize,
+    out_h: usize,
+) -> Vec<u8> {
+    begin_screenshot_intermediate_meter();
+    let mut pixels = vec![255u8; out_w.saturating_mul(out_h).saturating_mul(4)];
+    if draw_w == 0 || draw_h == 0 || out_w == 0 || out_h == 0 {
+        return pixels;
+    }
+    let max_strip_rows = (SCREENSHOT_STRIP_TARGET_BYTES / (draw_w * 4)).max(1);
+    let mut sy0 = 0usize;
+    while sy0 < draw_h {
+        let strip_rows = max_strip_rows.min(draw_h - sy0);
+        let strip = paint_to_bgra(layout, effective_scroll + sy0 as f32, draw_w, strip_rows);
+        record_screenshot_intermediate_block(strip.len());
+        for sy in sy0..(sy0 + strip_rows) {
+            let src_row = sy - sy0;
+            let y_start = (sy * out_h).div_ceil(draw_h).min(out_h);
+            let y_end = ((sy + 1) * out_h).div_ceil(draw_h).min(out_h);
+            if y_start >= y_end {
+                continue;
+            }
+            if out_w == draw_w {
+                let src_off = src_row * draw_w * 4;
+                for y in y_start..y_end {
+                    let dst_off = y * out_w * 4;
+                    pixels[dst_off..dst_off + draw_w * 4]
+                        .copy_from_slice(&strip[src_off..src_off + draw_w * 4]);
+                }
+            } else {
+                for y in y_start..y_end {
+                    let row_base = y * out_w;
+                    for x in 0..out_w {
+                        let sx = (x * draw_w) / out_w;
+                        let si = (src_row * draw_w + sx) * 4;
+                        let di = (row_base + x) * 4;
+                        pixels[di..di + 4].copy_from_slice(&strip[si..si + 4]);
+                    }
+                }
+            }
+        }
+        sy0 += strip_rows;
+    }
+    pixels
+}
+
 fn links_impl(
     entry: &SessionEntry,
     args: &JsonValue,
@@ -599,4 +676,52 @@ fn links_impl(
         entries.push(field("title", JsonValue::str(session.title())));
     }
     Ok(JsonValue::Object(entries))
+}
+
+#[cfg(test)]
+mod screenshot_strip_unit_tests {
+    use super::*;
+    use aiweb_core::css::Stylesheet;
+    use aiweb_core::html::HtmlDocument;
+
+    #[test]
+    fn strip_render_matches_full_bgra_reference_pixel_for_pixel() {
+        let mut body = String::from("<html><head><style>.box { background: #336699; border: 2px solid #cc3300; margin: 4px; }</style></head><body>");
+        for i in 0..120 {
+            body.push_str(&format!(
+                "<div class=\"box\"><span>Row {i} sample text for strip boundary check</span></div>"
+            ));
+        }
+        body.push_str("</body></html>");
+        let doc = HtmlDocument::parse(&body);
+        let styles = Stylesheet::from_html_styles(&doc);
+        let layout = aiweb_core::layout::layout_document(&doc, &styles, 1500.0);
+
+        for (scroll, draw_w, draw_h, out_w, out_h) in [
+            (0.0, 1500usize, 3600usize, 800usize, 1920usize),
+            (120.0, 1500usize, 2400usize, 640usize, 1024usize),
+            (0.0, 1280usize, 800usize, 1280usize, 800usize),
+        ] {
+            let got = render_scaled_screenshot_bgra(&layout, scroll, draw_w, draw_h, out_w, out_h);
+            let full = paint_to_bgra(&layout, scroll, draw_w, draw_h);
+            let mut expected = vec![255u8; out_w * out_h * 4];
+            for y in 0..out_h {
+                let sy = (y * draw_h) / out_h;
+                for x in 0..out_w {
+                    let sx = (x * draw_w) / out_w;
+                    let si = (sy * draw_w + sx) * 4;
+                    let di = (y * out_w + x) * 4;
+                    expected[di..di + 4].copy_from_slice(&full[si..si + 4]);
+                }
+            }
+            assert_eq!(
+                got, expected,
+                "strip render must be bit-exact for {out_w}x{out_h}"
+            );
+            let peak = super::super::resource_budget::last_screenshot_intermediate_peak_bytes();
+            assert!(
+                peak <= super::super::resource_budget::SCREENSHOT_INTERMEDIATE_BUDGET_BYTES as u64
+            );
+        }
+    }
 }

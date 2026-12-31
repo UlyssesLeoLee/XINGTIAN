@@ -188,28 +188,3 @@ pub(crate) fn element_href_string(session: &BrowserSession, node_id: NodeId) -> 
 pub(crate) fn find_node_rect(tab: &TabEntry, node_id: NodeId) -> Option<Rect> {
     layout_rect(&tab.session.layout().node_rects, node_id)
 }
-
-pub(crate) fn nearest_neighbor_downsample(
-    src: &[u8],
-    src_w: usize,
-    src_h: usize,
-    dst_w: usize,
-    dst_h: usize,
-) -> Vec<u8> {
-    let mut out = vec![255u8; dst_w.saturating_mul(dst_h).saturating_mul(4)];
-    if src_w == 0 || src_h == 0 || dst_w == 0 || dst_h == 0 {
-        return out;
-    }
-    for y in 0..dst_h {
-        let sy = (y * src_h) / dst_h;
-        for x in 0..dst_w {
-            let sx = (x * src_w) / dst_w;
-            let si = (sy * src_w + sx) * 4;
-            let di = (y * dst_w + x) * 4;
-            if si + 4 <= src.len() && di + 4 <= out.len() {
-                out[di..di + 4].copy_from_slice(&src[si..si + 4]);
-            }
-        }
-    }
-    out
-}

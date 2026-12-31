@@ -15,8 +15,10 @@
 //! 5. Every top-level `execute` is wrapped in `catch_unwind`; a panic is contained
 //!    and returned as `internal_engine_panic` (HTTP 500).
 
+use super::admission::{self, AdmissionConfig, AdmissionGate, ExecutionContextGuard};
 use super::caps::{capabilities_document, MAX_SESSIONS};
 use super::error::PoolError;
+use super::resource_budget::{last_screenshot_intermediate_peak_bytes, PoolAdmissionMetrics};
 use super::session::{
     push_session_event, session_not_found, session_summary_json, SessionEntry, SessionSlot,
     TabEntry,
@@ -26,6 +28,7 @@ use crate::headless_json::JsonValue;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 /// Metadata descriptor for one registered pool operation plugin.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,6 +63,7 @@ pub(crate) struct PoolInner {
     pub(crate) next_tab_id: AtomicU64,
     pub(crate) ops: Vec<Arc<dyn PoolOperationPlugin>>,
     pub(crate) op_index: HashMap<&'static str, usize>,
+    pub(crate) admission: AdmissionGate,
 }
 
 /// Cloneable handle to the per-session parallel session pool.
@@ -69,8 +73,10 @@ pub struct HeadlessPool {
 }
 
 impl HeadlessPool {
-    /// Build a pool from an explicit ordered plugin list (called by `registry` composition root).
-    pub(crate) fn from_plugins(plugin_list: Vec<Arc<dyn PoolOperationPlugin>>) -> Self {
+    /// Build a pool from an explicit ordered plugin list (public composition root
+    /// for embedders/tests supplying custom `PoolOperationPlugin` implementations;
+    /// `HeadlessPool::new()` registers all built-in plugins in canonical order).
+    pub fn from_plugins(plugin_list: Vec<Arc<dyn PoolOperationPlugin>>) -> Self {
         let mut ops: Vec<Arc<dyn PoolOperationPlugin>> = Vec::with_capacity(plugin_list.len());
         let mut op_index = HashMap::with_capacity(plugin_list.len());
         for plugin in plugin_list {
@@ -88,8 +94,51 @@ impl HeadlessPool {
                 next_tab_id: AtomicU64::new(1),
                 ops,
                 op_index,
+                admission: AdmissionGate::new(AdmissionConfig::default()),
             }),
         }
+    }
+
+    /// Builder-style override of global admission permit count, queue bounds and
+    /// default soft command/queue timeouts. Does not change `HeadlessPool::new()`.
+    pub fn with_admission_config(self, config: AdmissionConfig) -> Self {
+        self.inner.admission.configure(config);
+        self
+    }
+
+    pub fn admission_config(&self) -> AdmissionConfig {
+        self.inner.admission.config_snapshot()
+    }
+
+    /// Typed pool-level resource/admission metrics snapshot for perf harnesses.
+    pub fn pool_admission_snapshot(&self) -> PoolAdmissionMetrics {
+        // Lock directory ONLY to clone slot handles (never hold directory lock
+        // while acquiring a session mutex), then lock one session at a time.
+        let slots: Vec<Arc<SessionSlot>> = {
+            let dir = self.lock_dir();
+            dir.sessions.values().cloned().collect()
+        };
+        let session_count = slots.len();
+        let mut tab_count = 0usize;
+        for slot in &slots {
+            tab_count += slot.lock().tabs.len();
+        }
+        let cfg = self.inner.admission.config_snapshot();
+        self.inner
+            .admission
+            .ledger()
+            .snapshot(session_count, tab_count, &cfg)
+    }
+
+    /// JSON view of pool-level admission/resource metrics (no new canonical op).
+    pub fn pool_admission_metrics(&self) -> JsonValue {
+        self.pool_admission_snapshot().to_json()
+    }
+
+    /// Peak intermediate pixel-buffer bytes allocated by the most recent
+    /// `screenshot` on the calling thread (bounded strip rasterization hook).
+    pub fn last_screenshot_intermediate_peak_bytes(&self) -> u64 {
+        last_screenshot_intermediate_peak_bytes()
     }
 
     pub fn execute(&self, op: &str, args: &JsonValue) -> Result<JsonValue, PoolError> {
@@ -106,6 +155,10 @@ impl HeadlessPool {
     }
 
     /// Dispatch without an outer `catch_unwind` wrapper (already protected by `execute`).
+    /// Every top-level operation acquires one admission permit (RAII-released on
+    /// return or panic unwind) and runs a soft command deadline. Nested calls on
+    /// the same thread (e.g. `batch` steps) reuse the outer permit so a batch with
+    /// `max_in_flight = 1` never deadlocks waiting on its own permit.
     pub(crate) fn execute_caught(
         &self,
         op: &str,
@@ -116,13 +169,69 @@ impl HeadlessPool {
                 "pool arguments must be a JSON object",
             ));
         }
-        match self.inner.op_index.get(op) {
-            Some(&idx) => self.inner.ops[idx].execute(self, args),
-            None => Err(PoolError::new(
+        let &idx = self.inner.op_index.get(op).ok_or_else(|| {
+            PoolError::new(
                 "unsupported_operation",
                 format!("unknown pool operation '{op}'"),
             )
-            .with_http_status(501)),
+            .with_http_status(501)
+        })?;
+        if admission::is_inside_admitted_execution() {
+            return self.inner.ops[idx].execute(self, args);
+        }
+
+        let cfg = self.inner.admission.config_snapshot();
+        let timeout_ms = args
+            .get("command_timeout_ms")
+            .or_else(|| args.get("timeout_ms"))
+            .and_then(JsonValue::as_u64)
+            .filter(|v| *v > 0)
+            .unwrap_or(cfg.command_timeout_ms)
+            .clamp(1, admission::MAX_CONFIG_TIMEOUT_MS);
+        let deadline = Instant::now() + Duration::from_millis(timeout_ms);
+        let session_key = args
+            .get("session_id")
+            .and_then(JsonValue::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("default");
+        let tenant = args
+            .get("tenant")
+            .and_then(JsonValue::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or("default");
+        let weight = args
+            .get("tenant_weight")
+            .or_else(|| args.get("weight"))
+            .and_then(JsonValue::as_u64)
+            .unwrap_or(1)
+            .clamp(1, 64) as u32;
+
+        let _permit = self
+            .inner
+            .admission
+            .acquire(session_key, tenant, weight, deadline)?;
+        let _ctx = ExecutionContextGuard::enter(deadline);
+        let result = self.inner.ops[idx].execute(self, args);
+        match result {
+            Ok(_value) if Instant::now() > deadline => {
+                self.inner.admission.ledger().record_execution_timeout();
+                self.inner.admission.ledger().record_completed(true);
+                Err(admission::command_timeout_error(format!(
+                    "operation '{op}' exceeded soft command deadline of {timeout_ms}ms (execution completed on caller thread after budget; result discarded, thread not hard-killed)"
+                )))
+            }
+            other => {
+                if matches!(&other, Err(e) if e.code == "command_timeout") {
+                    self.inner.admission.ledger().record_execution_timeout();
+                }
+                self.inner
+                    .admission
+                    .ledger()
+                    .record_completed(other.is_err());
+                other
+            }
         }
     }
 

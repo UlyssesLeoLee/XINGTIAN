@@ -296,6 +296,15 @@ pub fn handle_request(pool: &HeadlessPool, req: &HttpRequest) -> HttpResponse {
         }
     }
 
+    // Read-only pool admission/resource metrics endpoint (diagnostic route, NOT a
+    // canonical operation — `CANONICAL_OPS` remains 31 entries in canonical order).
+    if req.path == "/api/v1/pool_metrics" {
+        if req.method != "GET" {
+            return error_response(&method_not_allowed(&req.method, &req.path, &["GET"]));
+        }
+        return ok_response(pool.pool_admission_metrics());
+    }
+
     let route = match resolve_route(req) {
         Ok(r) => r,
         Err(err) => return error_response(&err),

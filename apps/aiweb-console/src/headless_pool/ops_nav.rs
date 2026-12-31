@@ -141,15 +141,36 @@ impl HeadlessPool {
                     field("title", JsonValue::str(title)),
                 ]));
             }
+            // Cooperative soft command deadline: stop sleeping as soon as the
+            // admission command budget expires (caller thread released cleanly).
+            let cmd_deadline = super::admission::current_command_deadline();
+            if let Some(deadline) = cmd_deadline {
+                if Instant::now() >= deadline {
+                    return Err(PoolError::new(
+                        "command_timeout",
+                        format!(
+                            "wait exceeded soft command deadline after {elapsed_ms}ms (cooperative cancellation, no thread preemption)"
+                        ),
+                    )
+                    .with_http_status(504)
+                    .with_retryable(true));
+                }
+            }
             if self.lookup_slot(&sid).is_none() {
                 return Err(session_not_found(&sid));
             }
             let remaining_ms = time_ms.saturating_sub(elapsed_ms);
-            let sleep_ms = if text.is_none() && url_contains.is_none() {
+            let mut sleep_ms = if text.is_none() && url_contains.is_none() {
                 remaining_ms.min(50)
             } else {
                 remaining_ms.min(100)
             };
+            if let Some(deadline) = cmd_deadline {
+                let budget_left_ms = deadline
+                    .saturating_duration_since(Instant::now())
+                    .as_millis() as u64;
+                sleep_ms = sleep_ms.min(budget_left_ms.max(1));
+            }
             thread::sleep(Duration::from_millis(sleep_ms.max(1)));
         }
     }

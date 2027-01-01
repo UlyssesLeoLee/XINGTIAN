@@ -638,6 +638,10 @@ impl LineFlow {
                     self.add_text(text, style, frames, out);
                 }
                 NodeKind::Document => {}
+                NodeKind::DocumentFragment => {
+                    self.process_children(engine, child, style, frames, out);
+                }
+                NodeKind::Comment(_) => {}
                 NodeKind::Element(_) => {
                     let tag = engine.doc.tag_name(child).unwrap_or("");
                     if is_always_hidden(tag) {

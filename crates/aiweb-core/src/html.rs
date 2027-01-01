@@ -11,10 +11,12 @@
 //! `&#X...;`) require a terminating `;` and map invalid codepoints, surrogates, or
 //! `0` to `U+FFFD`. Unknown named entities such as `&bogus;` are left literal.
 
+use std::collections::HashMap;
+
 pub type NodeId = usize;
 
-const MAX_DOM_NODES: usize = 50_000;
-const MAX_DEPTH: usize = 512;
+pub(crate) const MAX_DOM_NODES: usize = 50_000;
+pub(crate) const MAX_DEPTH: usize = 512;
 const MAX_INPUT_BYTES: usize = 4 * 1024 * 1024;
 
 const VOID_TAGS: &[&str] = &[
@@ -94,8 +96,10 @@ impl ElementData {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NodeKind {
     Document,
+    DocumentFragment,
     Element(ElementData),
     Text(String),
+    Comment(String),
 }
 
 #[derive(Clone, Debug)]
@@ -111,6 +115,10 @@ pub struct HtmlDocument {
     pub nodes: Vec<DomNode>,
     pub root: NodeId,  // always 0, NodeKind::Document, parent None
     pub title: String, // text of first <title> collapsed whitespace, or ""
+    /// Dirty live form values (`HTMLInputElement.value` after JS/user edits),
+    /// distinct from the HTML `value` attribute (which reflects `defaultValue`).
+    /// Keyed by arena `NodeId`; entries survive detach so wrappers keep state.
+    pub(crate) live_values: HashMap<NodeId, String>,
 }
 
 pub fn collapse_whitespace(input: &str) -> String {
@@ -371,10 +379,22 @@ impl HtmlDocument {
 
             let rest = &src[pos..];
             if rest.starts_with("<!--") {
-                match src[pos + 4..].find("-->") {
-                    Some(end) => pos = pos + 4 + end + 3,
-                    None => pos = len,
+                let (data, next_pos) = match src[pos + 4..].find("-->") {
+                    Some(end) => (&src[pos + 4..pos + 4 + end], pos + 4 + end + 3),
+                    None => (&src[pos + 4..], len),
+                };
+                if nodes.len() < MAX_DOM_NODES {
+                    let parent = *open.last().unwrap_or(&0);
+                    let id = nodes.len();
+                    nodes.push(DomNode {
+                        id,
+                        parent: Some(parent),
+                        children: Vec::new(),
+                        kind: NodeKind::Comment(data.to_string()),
+                    });
+                    nodes[parent].children.push(id);
                 }
+                pos = next_pos;
                 continue;
             }
             if pos + 1 < len && (bytes[pos + 1] == b'!' || bytes[pos + 1] == b'?') {
@@ -490,6 +510,7 @@ impl HtmlDocument {
             nodes,
             root: 0,
             title: String::new(),
+            live_values: HashMap::new(),
         };
         if let Some(first_title) = doc.elements_by_tag("title").first() {
             doc.title = collapse_whitespace(&doc.text_content(*first_title));
@@ -528,7 +549,12 @@ impl HtmlDocument {
         while let Some(cur) = stack.pop() {
             match &self.nodes[cur].kind {
                 NodeKind::Text(text) => out.push_str(text),
-                NodeKind::Element(_) | NodeKind::Document => {
+                NodeKind::Comment(text) => {
+                    if cur == id {
+                        out.push_str(text);
+                    }
+                }
+                NodeKind::Element(_) | NodeKind::Document | NodeKind::DocumentFragment => {
                     stack.extend(self.nodes[cur].children.iter().rev().copied());
                 }
             }
@@ -620,7 +646,8 @@ impl HtmlDocument {
                         let collapsed = collapse_whitespace(text);
                         append_inline(&mut raw, &collapsed);
                     }
-                    NodeKind::Document => {
+                    NodeKind::Comment(_) => {}
+                    NodeKind::Document | NodeKind::DocumentFragment => {
                         for &child in self.nodes[id].children.iter().rev() {
                             stack.push(Walk::Enter(child));
                         }

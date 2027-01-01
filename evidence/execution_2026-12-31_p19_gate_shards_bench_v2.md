@@ -53,3 +53,18 @@
 1. **4 路并发 cargo 作业配额超订**：每个分片单独起 cargo 进程时默认按整机逻辑核数（24 线程）申请 jobserver 令牌与 rustc/codegen 并行度，4 个分片叠加在 16 物理核/24 线程上造成严重 CPU 超订。实测 `t4_cold` 各片首个 item（含冷编译依赖与链接）耗时 104–115s，后续 item 均值约 62.8s，而 T1 串行 item 均值约 16.0s（约 4 倍放大），说明分片间工作几乎完全串行化在共享计算/链接资源上，而非互不影响地并行。
 2. **Windows MSVC debug 链接成本**：单变异需 2 次完整重编/重链（红、绿恢复），rust-lld 消除了旧 MSVC `link.exe` 的大量无效等待（表现为两轮 0 次 infra 重试、绝对墙钟减半），但不能把单 crate 重编译本身压缩到接近零成本；这与 Linux 托管 runner 上 4 核配额下能稳定取得约 1/3 墙钟收益的环境不同。
 3. **正式状态与治理边界不变**：`P19-05` 保持 `fixture_tests_passed`（`scope=fixture_only`）——正式 WBS 中该 WP 交付物是分片隔离、`--dry-run-plan`、preflight `rc=2` 拦截与 CI 接入，本地 ≥2.5x 从未作为发布或出关硬门槛。`G-P19-1`..`G-P19-4` 全部保持 `achieved=false`、`evidence_file=null`；56 项计划群组测试保持 `未执行`；`release_gate.py` 与 `probe_release_readiness.py` 保持 `rc=4`；matrix `note` 仍为 `fixture-level only; not browser/sandbox/security evidence`。
+
+## 6. 最终收口本地全量质量门与第 3 轮推送 CI 核验（HEAD `99f84ee`）
+
+- 本地全量质量门（工作树代码与 `0310bb0` 零差异；target 与 TEMP 置于 F: 盘）：
+  - `cargo fmt --all -- --check`：`rc=0`；
+  - `cargo clippy --workspace --all-targets --offline -- -D warnings`：`rc=0`；
+  - `cargo test --workspace --all-targets --offline`：`rc=0`，**1343 passed / 0 failed / 2 ignored**（**105** 个 `test result:` 行），其中 `p19_docs_contract_tests` 4/4、`p19_gate_runner_contract_tests` 5/5、`p19_gate_shard_packing_tests` 3/3 全绿；
+  - `bash tests/scripts/run_all.sh`（27 校验器）：`rc=0`；SEC v1.8/v1.9/v1.10/v1.11 `--require-guards` 单独复核均 `rc=0`；
+  - `release_gate.py` 与 `probe_release_readiness.py` 均 **`rc=4` (BLOCKED)**；`tests/results/verified_execution.json` 不存在；56 项 `test_registry.json` 保持 `未执行`；
+  - `Cargo.toml`/`Cargo.lock`/`LICENSE`/`docs/supply_chain/SBOM.json`/`test_registry.json`/`run_all.sh`/`run_all.ps1`/`release_gate.py`/`probe_release_readiness.py` 相对 `e3998f7` 零 diff；`MUTATIONS` 98 项与本轮分支前 `dev`（`ebd1a06^1`）逐项完全相等；
+  - 受跟踪 `tests/results/red_green_matrix.json` 保持 HEAD 原状（`git status` 干净）；`MANIFEST.sha256` 42 条已按 `git show HEAD:<path>` 重算并在独立提交 `99f84ee` 中核验 42/42 一致（仅 README 中英文两条哈希更新）。
+- 第 3 轮推送 CI run `53081121992`（提交 `99f84ee`，`conclusion=success`）原始汇总归档于 `evidence/p19_ci_runs/run_53081121992_summary.json`：
+  - run 总墙钟 **273.0s**（较 377.0s 基线 **-27.6%**），mutation job **269.0s**，门禁步骤 **241.0s**（较 314.0s 基线 **-23.2%**），offline job **82.0s**；
+  - 远端 matrix 98/98 PASS、红全 `rc=101` `test_failed`、`infra_retries=0`，matrix SHA-256 仍为 **`c2daa2765a869c9c154ee48e9541e4869c671799f47f4559bb5d35c88d1efbb9`**（连续 **3** 轮远端独立运行逐字节一致）。
+- **3 轮 CI 综合口径（如实报告方差，不挑最优单轮掩盖波动）**：第 1、2 轮 run 墙钟分别为 -32.1%、-37.7%（两轮单轮均达 ≥30%），第 3 轮受托管 runner 波动影响为 -27.6%；**3 轮平均 run 墙钟 254.67s（-32.4%），平均门禁步骤 217.67s（-30.7%）**，整体均值仍达到 ≥30% 提速目标。

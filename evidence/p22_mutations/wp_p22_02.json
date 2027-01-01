@@ -1,0 +1,101 @@
+{
+  "wp": "P22-02",
+  "mutations": [
+    {
+      "id": "M1_header_value_crlf_control_guard",
+      "guard": "Disable control-character rejection (CR/LF/NUL) on custom header values.",
+      "file": "crates/aiweb-core/src/http_stream.rs",
+      "filter": "invalid_or_forbidden_request_rejected_before_any_socket",
+      "red_rc": 101,
+      "green_rc": 0,
+      "falsified_and_restored": true,
+      "source_sha256_restored": true,
+      "red_output_tail": "lib\\\\rustlib\\\\etc\\\\liballoc.natvis\" \"/NATVIS:<sysroot>\\\\lib\\\\rustlib\\\\etc\\\\libcore.natvis\" \"/NATVIS:<sysroot>\\\\lib\\\\rustlib\\\\etc\\\\libstd.natvis\"\n  = note: some arguments are omitted. use `--verbose` to show all linker arguments\n  = note: LINK : fatal error LNK1104: 无法打开文件“F:\\XINGTIAN_wt\\p22-02-http\\target\\debug\\build\\aiweb-core\\37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe”\n          \n\nerror: could not compile `aiweb-core` (test \"p22_http_stream_tests\") due to 1 previous error\n",
+      "green_output_tail": "2_http_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest invalid_or_forbidden_request_rejected_before_any_socket ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s\n\n"
+    },
+    {
+      "id": "M2_forbidden_content_length_override",
+      "guard": "Remove content-length from forbidden caller headers so callers can override framing.",
+      "file": "crates/aiweb-core/src/http_stream.rs",
+      "filter": "invalid_or_forbidden_request_rejected_before_any_socket",
+      "red_rc": 101,
+      "green_rc": 0,
+      "falsified_and_restored": true,
+      "source_sha256_restored": true,
+      "red_output_tail": "|     \"host\",\n47 | |     \"transfer-encoding\",\n48 | |     \"connection\",\n...  |\n56 | |     \"accept-encoding\",\n57 | | ];\n   | |_^ expected an array with a size of 12, found one with a size of 11\n   |\nhelp: consider specifying the actual array length\n   |\n45 - const FORBIDDEN_REQUEST_HEADERS: [&str; 12] = [\n45 + const FORBIDDEN_REQUEST_HEADERS: [&str; 11] = [\n   |\n\nFor more information about this error, try `rustc --explain E0308`.\nerror: could not compile `aiweb-core` (lib) due to 1 previous error\n",
+      "green_output_tail": "2_http_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest invalid_or_forbidden_request_rejected_before_any_socket ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "id": "M3_te_plus_cl_smuggling_guard",
+      "guard": "Disable rejection of responses carrying both Transfer-Encoding and Content-Length.",
+      "file": "crates/aiweb-core/src/http_stream.rs",
+      "filter": "anti_smuggling_strict_headers_and_non_chunked_te_rejected_not_pooled",
+      "red_rc": 101,
+      "green_rc": 0,
+      "falsified_and_restored": true,
+      "source_sha256_restored": true,
+      "red_output_tail": "ked at crates\\aiweb-core\\tests\\p22_http_stream_tests.rs:644:9:\nassertion failed: fetcher.open_stream(&url_for(port, \"/\"), &FetchRequest::default()).is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    anti_smuggling_strict_headers_and_non_chunked_te_rejected_not_pooled\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p aiweb-core --test p22_http_stream_tests`\n",
+      "green_output_tail": "_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest anti_smuggling_strict_headers_and_non_chunked_te_rejected_not_pooled ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.02s\n\n"
+    },
+    {
+      "id": "M4_progressive_read_waits_for_full_slice",
+      "guard": "Replace progressive single socket read with read_exact (buffers whole remaining body before returning first read_chunk).",
+      "file": "crates/aiweb-core/src/http_stream.rs",
+      "filter": "progressive_content_length_delivery_handshake",
+      "red_rc": 101,
+      "green_rc": 0,
+      "falsified_and_restored": true,
+      "source_sha256_restored": true,
+      "red_output_tail": "essive_content_length_delivery_handshake' (41684) panicked at crates\\aiweb-core\\tests\\p22_http_stream_tests.rs:263:17:\nassertion failed: !server_sent_second.load(Ordering::SeqCst)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    progressive_content_length_delivery_handshake\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 2.01s\n\nerror: test failed, to rerun pass `-p aiweb-core --test p22_http_stream_tests`\n",
+      "green_output_tail": "g tests\\p22_http_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest progressive_content_length_delivery_handshake ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.06s\n\n"
+    },
+    {
+      "id": "M5_cumulative_chunk_body_cap",
+      "guard": "Disable cumulative decoded chunk byte cap against max_body_bytes.",
+      "file": "crates/aiweb-core/src/http_stream.rs",
+      "filter": "invalid_chunk_framing_and_cumulative_chunk_cap",
+      "red_rc": 101,
+      "green_rc": 0,
+      "falsified_and_restored": true,
+      "source_sha256_restored": true,
+      "red_output_tail": "----\n\nthread 'invalid_chunk_framing_and_cumulative_chunk_cap' (45496) panicked at crates\\aiweb-core\\tests\\p22_http_stream_tests.rs:797:9:\ndelivered 160 bytes before enforcing cap\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    invalid_chunk_framing_and_cumulative_chunk_cap\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p aiweb-core --test p22_http_stream_tests`\n",
+      "green_output_tail": " tests\\p22_http_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest invalid_chunk_framing_and_cumulative_chunk_cap ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s\n\n"
+    },
+    {
+      "id": "M6_connection_close_pool_guard",
+      "guard": "Ignore keep-alive / Connection: close rules when deciding to pool a completed stream.",
+      "file": "crates/aiweb-core/src/http_stream.rs",
+      "filter": "repeated_reads_after_completion_and_zero_max_bytes_progress",
+      "red_rc": 101,
+      "green_rc": 0,
+      "falsified_and_restored": true,
+      "source_sha256_restored": true,
+      "red_output_tail": "pletion_and_zero_max_bytes_progress' (24640) panicked at crates\\aiweb-core\\tests\\p22_http_stream_tests.rs:932:5:\nassertion `left == right` failed\n  left: 1\n right: 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    repeated_reads_after_completion_and_zero_max_bytes_progress\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p aiweb-core --test p22_http_stream_tests`\n",
+      "green_output_tail": "tp_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest repeated_reads_after_completion_and_zero_max_bytes_progress ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s\n\n"
+    },
+    {
+      "id": "M7_https_refusal_on_redirect_hop",
+      "guard": "Remove https refusal inside the redirect loop so https redirect targets fall through to HTTP/plaintext connect.",
+      "file": "crates/aiweb-core/src/http_stream.rs",
+      "filter": "https_refused_exact_error_direct_and_on_redirect",
+      "red_rc": 101,
+      "green_rc": 0,
+      "falsified_and_restored": true,
+      "source_sha256_restored": true,
+      "red_output_tail": "_stream_tests.rs:390:5:\nassertion `left == right` failed\n  left: \"tcp_connect_failed (127.0.0.1:1): 由于目标计算机积极拒绝，无法连接。 (os error 10061)\"\n right: \"https_tls_unsupported_pure_std\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    https_refused_exact_error_direct_and_on_redirect\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 2.05s\n\nerror: test failed, to rerun pass `-p aiweb-core --test p22_http_stream_tests`\n",
+      "green_output_tail": "ests\\p22_http_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest https_refused_exact_error_direct_and_on_redirect ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s\n\n"
+    },
+    {
+      "id": "M8_chunk_data_crlf_terminator_check",
+      "guard": "Skip CRLF verification after non-zero chunk data.",
+      "file": "crates/aiweb-core/src/http_stream.rs",
+      "filter": "invalid_chunk_framing_and_cumulative_chunk_cap",
+      "red_rc": 101,
+      "green_rc": 0,
+      "falsified_and_restored": true,
+      "source_sha256_restored": true,
+      "red_output_tail": "cked at crates\\aiweb-core\\tests\\p22_http_stream_tests.rs:762:5:\nassertion `left == right` failed\n  left: \"invalid_chunk_size: ''\"\n right: \"invalid_chunk_terminator_expected_crlf\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    invalid_chunk_framing_and_cumulative_chunk_cap\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p aiweb-core --test p22_http_stream_tests`\n",
+      "green_output_tail": " tests\\p22_http_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest invalid_chunk_framing_and_cumulative_chunk_cap ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s\n\n"
+    }
+  ]
+}

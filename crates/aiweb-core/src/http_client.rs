@@ -43,11 +43,11 @@ const DEFAULT_POOL_IDLE_TIMEOUT_MS: u64 = 30_000;
 const MAX_TOTAL_IDLE_CONNECTIONS: usize = 64;
 const MAX_STALE_RETRIES: usize = 1;
 
-struct ParsedHead {
-    http11: bool,
-    status: u16,
-    reason: String,
-    headers: Vec<(String, String)>,
+pub(crate) struct ParsedHead {
+    pub(crate) http11: bool,
+    pub(crate) status: u16,
+    pub(crate) reason: String,
+    pub(crate) headers: Vec<(String, String)>,
 }
 
 struct PooledConnection {
@@ -102,13 +102,13 @@ pub type ExtraPolicyHook = Arc<dyn Fn(&PolicyCheckContext<'_>) -> bool + Send + 
 ///
 /// Scheme/`https` refusal runs before this chain on every hop, and DNS loopback
 /// IP filtering runs after this chain before any fresh socket connect.
-struct FetchPolicyChain<'a> {
+pub(crate) struct FetchPolicyChain<'a> {
     policy: EgressPolicy,
     extra_hooks: &'a [ExtraPolicyHook],
 }
 
 impl FetchPolicyChain<'_> {
-    fn check_pre_connect(&self, url: &Url, redirect_hop: usize) -> Result<(), String> {
+    pub(crate) fn check_pre_connect(&self, url: &Url, redirect_hop: usize) -> Result<(), String> {
         // Step 1 (always runs first, independent of hook return values): egress host policy.
         self.check_egress_host(url)?;
         // Step 2: run all extra tightening hooks in registration order; any refusal blocks.
@@ -186,7 +186,7 @@ impl ConnectionPool {
         }
     }
 
-    fn take_idle(&self, origin: &str, idle_timeout: Duration) -> Option<TcpStream> {
+    pub(crate) fn take_idle(&self, origin: &str, idle_timeout: Duration) -> Option<TcpStream> {
         let mut map = self.idle.lock().unwrap_or_else(|e| e.into_inner());
         let list = map.get_mut(origin)?;
         let now = Instant::now();
@@ -198,7 +198,7 @@ impl ConnectionPool {
         None
     }
 
-    fn put_idle(
+    pub(crate) fn put_idle(
         &self,
         origin: String,
         stream: TcpStream,
@@ -289,7 +289,7 @@ pub struct HttpFetcher {
     pub max_idle_per_origin: usize,
     pub pool_idle_timeout_ms: u64,
     cookies: SharedCookieJar,
-    pool: Arc<ConnectionPool>,
+    pub(crate) pool: Arc<ConnectionPool>,
     extra_hooks: Vec<ExtraPolicyHook>,
 }
 
@@ -387,14 +387,14 @@ impl HttpFetcher {
         self.extra_hooks.push(Arc::new(hook));
     }
 
-    fn policy_chain(&self) -> FetchPolicyChain<'_> {
+    pub(crate) fn policy_chain(&self) -> FetchPolicyChain<'_> {
         FetchPolicyChain {
             policy: self.policy,
             extra_hooks: &self.extra_hooks,
         }
     }
 
-    fn store_cookies(&self, url: &Url, headers: &[(String, String)]) {
+    pub(crate) fn store_cookies(&self, url: &Url, headers: &[(String, String)]) {
         let now = epoch_now_ms();
         let req_path = if url.path.is_empty() { "/" } else { &url.path };
         let mut jar = lock_cookie_jar(&self.cookies);
@@ -405,7 +405,7 @@ impl HttpFetcher {
         }
     }
 
-    fn cookie_header(&self, url: &Url) -> Option<String> {
+    pub(crate) fn cookie_header(&self, url: &Url) -> Option<String> {
         let now = epoch_now_ms();
         let is_secure = url.scheme == "https";
         let req_path = if url.path.is_empty() { "/" } else { &url.path };
@@ -510,7 +510,7 @@ impl HttpFetcher {
         })
     }
 
-    fn connect_tcp(&self, url: &Url, deadline: Instant) -> Result<TcpStream, String> {
+    pub(crate) fn connect_tcp(&self, url: &Url, deadline: Instant) -> Result<TcpStream, String> {
         let port = url.effective_port().unwrap_or(80);
         let addr_string = if url.host.contains(':') {
             format!("[{}]:{port}", url.host)
@@ -806,7 +806,7 @@ impl HttpFetcher {
         )
     }
 
-    fn read_header_block(
+    pub(crate) fn read_header_block(
         &self,
         reader: &mut BufReader<CountingStream>,
         header_bytes_total: &mut usize,
@@ -988,20 +988,20 @@ impl HttpFetcher {
     }
 }
 
-struct CountingStream {
+pub(crate) struct CountingStream {
     inner: TcpStream,
-    bytes_read: usize,
+    pub(crate) bytes_read: usize,
 }
 
 impl CountingStream {
-    fn new(stream: TcpStream) -> Self {
+    pub(crate) fn new(stream: TcpStream) -> Self {
         Self {
             inner: stream,
             bytes_read: 0,
         }
     }
 
-    fn into_inner(self) -> TcpStream {
+    pub(crate) fn into_inner(self) -> TcpStream {
         self.inner
     }
 }
@@ -1014,7 +1014,7 @@ impl Read for CountingStream {
     }
 }
 
-fn remaining_budget(deadline: Instant) -> Result<Duration, String> {
+pub(crate) fn remaining_budget(deadline: Instant) -> Result<Duration, String> {
     deadline
         .checked_duration_since(Instant::now())
         .filter(|d| !d.is_zero())
@@ -1022,7 +1022,10 @@ fn remaining_budget(deadline: Instant) -> Result<Duration, String> {
         .ok_or_else(|| "http_total_deadline_exceeded".to_string())
 }
 
-fn apply_read_timeout(reader: &BufReader<CountingStream>, deadline: Instant) -> Result<(), String> {
+pub(crate) fn apply_read_timeout(
+    reader: &BufReader<CountingStream>,
+    deadline: Instant,
+) -> Result<(), String> {
     reader
         .get_ref()
         .inner
@@ -1030,7 +1033,7 @@ fn apply_read_timeout(reader: &BufReader<CountingStream>, deadline: Instant) -> 
         .map_err(|e| format!("set_read_timeout_failed: {e}"))
 }
 
-fn read_line_bounded<R: Read>(
+pub(crate) fn read_line_bounded<R: Read>(
     reader: &mut BufReader<R>,
     max_line: usize,
     accumulated: &mut usize,
@@ -1057,7 +1060,7 @@ fn read_line_bounded<R: Read>(
     Ok(line)
 }
 
-fn strip_line_ending(mut bytes: &[u8]) -> &[u8] {
+pub(crate) fn strip_line_ending(mut bytes: &[u8]) -> &[u8] {
     if bytes.last() == Some(&b'\n') {
         bytes = &bytes[..bytes.len() - 1];
     }
@@ -1067,7 +1070,7 @@ fn strip_line_ending(mut bytes: &[u8]) -> &[u8] {
     bytes
 }
 
-fn request_target_has_unsafe_chars(url: &Url) -> bool {
+pub(crate) fn request_target_has_unsafe_chars(url: &Url) -> bool {
     let unsafe_chars = |s: &str| s.chars().any(|c| c.is_control() || c.is_whitespace());
     unsafe_chars(&url.path)
         || url.query.as_deref().is_some_and(unsafe_chars)
@@ -1075,14 +1078,14 @@ fn request_target_has_unsafe_chars(url: &Url) -> bool {
         || unsafe_chars(&url.authority())
 }
 
-fn header_value<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {
+pub(crate) fn header_value<'a>(headers: &'a [(String, String)], name: &str) -> Option<&'a str> {
     headers
         .iter()
         .find(|(k, _)| k == name)
         .map(|(_, v)| v.as_str())
 }
 
-fn connection_has_token(headers: &[(String, String)], token: &str) -> bool {
+pub(crate) fn connection_has_token(headers: &[(String, String)], token: &str) -> bool {
     headers
         .iter()
         .filter(|(k, _)| k.eq_ignore_ascii_case("connection"))

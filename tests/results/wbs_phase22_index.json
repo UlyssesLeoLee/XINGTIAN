@@ -1,0 +1,157 @@
+{
+  "project": "AIPWE",
+  "document_id": "AIPWE-WBS-PHASE22-001",
+  "version": "1.0.0",
+  "date": "2027-01-01",
+  "parent_document": "AIPWE-WBS-001 v1.0",
+  "predecessor_document": "AIPWE-WBS-P19-001 v1.0",
+  "status_semantics": "completion means deliverable exists and is reproducibly executable at fixture/bounded-subset scope; in_progress means authorized work is NOT yet accepted complete; fixture_tests_passed and delivery_synced are NOT OS sandbox, security acceptance, HTTPS/TLS support, public internet access, durable audit evidence, ADR/DEC human signature, Chromium compatibility, or release-gate pass",
+  "mapping_note": "Formal numbering skips from Phase 19 (P19-01..P19-05, AIPWE-WBS-P19-001 v1.0) directly to Phase 22 (P22-01..P22-05). P20 (engine-route preresearch of Boa worker and Chromium CDP prototypes plus unsigned docs/design/P20_Engine_Route_ADR_Preparation.md) and P21 (Next.js compatibility POC combining external Boa L1, Chromium CDP L2 and L0 SSR baselines, evidence commit 103ff21, archived under evidence/p21_nextjs_compat/) were user-directed preresearch/POC evidence rounds WITHOUT formal WP-numbered WBS phases; no retroactive P20-xx or P21-xx formal WP IDs are invented. Phase 22 executes the user-approved follow-up direction after P21: deliver Rust-native missing DOM/HTTP capabilities in pure-std aiweb-core and drive JavaScript via a uv-style externally managed runtime (ADR-JS-001, unsigned DRAFT_PENDING_SIGNATURE draft in docs/design/). P22-04 and P22-05 start as in_progress and will be promoted by the main session after branch merge, E2E verification and final delivery evidence sync.",
+  "not_in_scope": [
+    "linking Boa or any third-party crate into the 5 delivery crates or modifying root Cargo.toml / Cargo.lock / LICENSE / docs/supply_chain/SBOM.json",
+    "public internet egress (EgressPolicy::LoopbackOnly stays default and public internet stays closed; https:// refused pre-socket with https_tls_unsupported_pure_std and never downgraded)",
+    "treating OS child-process isolation as an OS security sandbox, or local SHA-256 runtime receipts as cryptographic signatures or a PKI trust root",
+    "Chromium/WebKit/Gecko full browser compatibility, WPT full conformance, form POST/file upload completeness, or production readiness claims",
+    "creating tests/results/verified_execution.json, executing the 56 planned registry cases as native Linux sandbox P0 evidence, or flipping release_gate from rc=4",
+    "signing ADR-JS-001, DEC, LICENSE or SEC documents by agent, adding a Python phase22 validator to run_all.sh/run_all.ps1, or placing ADR-JS-001 into docs/adr/"
+  ],
+  "gates": [
+    {
+      "id": "G-P22-1",
+      "name": "原生 DOM 注释/DocumentFragment/变更与 HTTP 自定义请求及渐进式响应流在纯 std 受限回环夹具下可复现（不代表浏览器兼容或 TLS 支持）",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P22-2",
+      "name": "uv 风格托管 JS 运行时发现、原子 staging、SHA-256 收据校验、净环境子进程与帧协议 IPC 生命周期契约可复现（子进程隔离不是 OS 安全沙箱，收据不是签名）",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P22-3",
+      "name": "独立外部 Boa xt-js-runtime 绑定与 Next.js 客户端夹具链路在本地回环证据下核验（外部 JS 引擎非交付 crate 原生纯 std 引擎，非安全验收）",
+      "achieved": false,
+      "evidence_file": null
+    },
+    {
+      "id": "G-P22-4",
+      "name": "阶段出关与人类治理评审（ADR-JS-001 仍为未签署草案；公网默认关闭、无 HTTPS/TLS、无 OS 沙箱、56 项保持未执行、release_gate 保持 rc=4）",
+      "achieved": false,
+      "evidence_file": null
+    }
+  ],
+  "work_packages": [
+    {
+      "id": "P22-01",
+      "name": "aiweb-core 原生 HTML 注释/DocumentFragment 节点与 Rust DOM 变更、属性、序列化及 live 表单值 API",
+      "track": "RUST_NATIVE_DOM_COMMENT_FRAGMENT_MUTATION",
+      "parent_wps": [
+        "WP-3.03",
+        "WP-3.02"
+      ],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-03"
+      ],
+      "owner_role": "rust-dom-core-dev",
+      "notes": "Merged into dev via merge 37af33c (commit 0cf3d75, branch wp-p22-01-dom-comments-mutations). Adds NodeKind::Comment and NodeKind::DocumentFragment (nodeType 8/11), create_comment/create_document_fragment, native tree mutation/attribute/serialization and live form value APIs eliminating L1 fake-comment override mapping. Fixture scope only; NOT durable audit evidence.",
+      "exit_evidence": [
+        "crates/aiweb-core/src/dom_tree.rs",
+        "crates/aiweb-core/src/html.rs",
+        "crates/aiweb-core/tests/p22_dom_comment_tests.rs"
+      ]
+    },
+    {
+      "id": "P22-02",
+      "name": "HttpFetcher 自定义方法/请求头/请求体 FetchRequest、fetch_with 与渐进式响应流 open_stream/HttpBodyStream",
+      "track": "HTTP_CUSTOM_REQUEST_AND_PROGRESSIVE_STREAM",
+      "parent_wps": [
+        "WP-3.05",
+        "WP-2.06"
+      ],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-03",
+        "DEC-09"
+      ],
+      "owner_role": "http-stream-core-dev",
+      "notes": "Merged into dev via merge de590f7 (commit e783ae7, branch wp-p22-02-http-headers-stream). FetchRequest custom method/headers/body with fetch_with; open_stream returns HttpBodyStream whose read_chunk performs incremental network reads and returns connection to pool only on full drain. Preserves LoopbackOnly and https_tls_unsupported_pure_std; no TLS.",
+      "exit_evidence": [
+        "crates/aiweb-core/src/http_stream.rs",
+        "crates/aiweb-core/tests/p22_http_stream_tests.rs"
+      ]
+    },
+    {
+      "id": "P22-03",
+      "name": "uv 风格纯 std JS 运行时管理器 js_runtime（发现顺序、原子 staging、SHA-256 收据、净环境子进程、帧协议 IPC 与暖池）",
+      "track": "UV_STYLE_PURE_STD_JS_RUNTIME_MANAGER",
+      "parent_wps": [
+        "WP-3.04",
+        "WP-3.08",
+        "WP-1.03"
+      ],
+      "scope": "fixture_only",
+      "status": "fixture_tests_passed",
+      "blocking_decisions": [
+        "DEC-02",
+        "DEC-03"
+      ],
+      "owner_role": "js-runtime-manager-dev",
+      "notes": "Merged into dev via merge c4c6d8b (commit 78444e7, branch wp-p22-03-js-runtime-manager). Pure-std js_runtime + strict json + streamed SHA-256 + discovery precedence + stage_local_runtime atomic staging + runtime-receipt.json + --runtime-info probe and hello handshake + .env_clear() allowlist child + 4-byte BE length-prefixed JSON IPC (max 32 MiB) + kill-on-timeout + stderr ring drain + JsRuntimePool warm pool + xt-js-sitecustomize bootstrap (bootstrap.js, 22 lines, no DOM). OS child isolation is NOT an OS security sandbox; local SHA-256 receipt is NOT a signature.",
+      "exit_evidence": [
+        "crates/aiweb-core/src/js_runtime/mod.rs",
+        "crates/aiweb-core/src/js_runtime/bootstrap.js",
+        "crates/aiweb-core/tests/p22_js_runtime_tests.rs"
+      ]
+    },
+    {
+      "id": "P22-04",
+      "name": "独立外部 Boa 0.22 托管运行时二进制 xt-js-runtime（runtimes/js-boa 非根 workspace 与原生 Rust 宿主绑定）",
+      "track": "EXTERNAL_BOA_MANAGED_RUNTIME_BINARY",
+      "parent_wps": [
+        "WP-3.04",
+        "WP-3.03",
+        "WP-3.05"
+      ],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": [
+        "DEC-02",
+        "DEC-03"
+      ],
+      "owner_role": "boa-runtime-dev",
+      "notes": "Parallel branch wp-p22-04-boa-runtime, not yet merged at initial commit of this WBS. Standalone runtime with its own non-root [workspace] and own Cargo.lock pinning boa_engine =0.22.0; links aiweb-core as a library to operate Rust HtmlDocument directly in worker memory (avoiding cross-process per-attribute DOM IPC); native Rust DOM/event/timer/location/fetch-stream host bindings, minimal JS stream/glue layer, --runtime-info/--serve/--self-test. Target evidence state is POC_EVIDENCE_ONLY_NOT_ACCEPTANCE until merged and verified; exit_evidence lists only paths existing at initial commit and main session may append runtimes/js-boa paths after merge.",
+      "exit_evidence": [
+        "crates/aiweb-core/src/js_runtime/mod.rs",
+        "crates/aiweb-core/src/http_stream.rs"
+      ]
+    },
+    {
+      "id": "P22-05",
+      "name": "Phase 22 正式 WBS、契约测试、未签署 ADR-JS-001 决策草案与最终交付证据同步",
+      "track": "PHASE22_WBS_CONTRACT_AND_ADR_PREPARATION",
+      "parent_wps": [
+        "WP-1.03",
+        "WP-7.06",
+        "WP-8.03"
+      ],
+      "scope": "fixture_only",
+      "status": "in_progress",
+      "blocking_decisions": [
+        "DEC-01",
+        "DEC-03"
+      ],
+      "owner_role": "wbs-governance-dev",
+      "notes": "Branch wp-p22-05-wbs-contract (based on dev merge HEAD c4c6d8b). Delivers docs/WBS_Phase22_v1.0.md, tests/results/wbs_phase22_index.json, Rust contract tests apps/aiweb-console/tests/p22_docs_contract_tests.rs and unsigned ADR-JS-001 draft docs/design/ADR-JS-001_Uv_Style_Managed_JS_Runtime.md (DRAFT_PENDING_SIGNATURE, blank signature block, intentionally outside docs/adr/). scope stays fixture_only for uniform scope discipline: WP-05 Rust contract tests verify code/JSON/Markdown contracts, while ADR-JS-001 human signature remains pending and is NOT granted. Initial status in_progress flips together with P22-04 to fixture_tests_passed/delivery_synced by main session after final README/WBS main doc/MANIFEST/evidence sync without editing the contract test.",
+      "exit_evidence": [
+        "docs/WBS_Phase22_v1.0.md",
+        "tests/results/wbs_phase22_index.json",
+        "apps/aiweb-console/tests/p22_docs_contract_tests.rs",
+        "docs/design/ADR-JS-001_Uv_Style_Managed_JS_Runtime.md"
+      ]
+    }
+  ]
+}

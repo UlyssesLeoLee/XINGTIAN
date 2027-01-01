@@ -117,7 +117,7 @@
         "WP-3.05"
       ],
       "scope": "fixture_only",
-      "status": "in_progress",
+      "status": "fixture_tests_passed",
       "blocking_decisions": [
         "DEC-02",
         "DEC-03"
@@ -125,8 +125,13 @@
       "owner_role": "boa-runtime-dev",
       "notes": "Parallel branch wp-p22-04-boa-runtime, not yet merged at initial commit of this WBS. Standalone runtime with its own non-root [workspace] and own Cargo.lock pinning boa_engine =0.22.0; links aiweb-core as a library to operate Rust HtmlDocument directly in worker memory (avoiding cross-process per-attribute DOM IPC); native Rust DOM/event/timer/location/fetch-stream host bindings, minimal JS stream/glue layer, --runtime-info/--serve/--self-test. Target evidence state is POC_EVIDENCE_ONLY_NOT_ACCEPTANCE until merged and verified; exit_evidence lists only paths existing at initial commit and main session may append runtimes/js-boa paths after merge.",
       "exit_evidence": [
-        "crates/aiweb-core/src/js_runtime/mod.rs",
-        "crates/aiweb-core/src/http_stream.rs"
+        "runtimes/js-boa/src/main.rs",
+        "runtimes/js-boa/src/rpc.rs",
+        "runtimes/js-boa/tests/worker_rpc.rs",
+        "evidence/p22_js_runtime/stage.json",
+        "evidence/p22_js_runtime/drive.json",
+        "evidence/p22_js_runtime/stream.json",
+        "evidence/p22_js_runtime/self_test_result.json"
       ]
     },
     {
@@ -139,7 +144,7 @@
         "WP-8.03"
       ],
       "scope": "fixture_only",
-      "status": "in_progress",
+      "status": "delivery_synced",
       "blocking_decisions": [
         "DEC-01",
         "DEC-03"
@@ -150,7 +155,9 @@
         "docs/WBS_Phase22_v1.0.md",
         "tests/results/wbs_phase22_index.json",
         "apps/aiweb-console/tests/p22_docs_contract_tests.rs",
-        "docs/design/ADR-JS-001_Uv_Style_Managed_JS_Runtime.md"
+        "docs/design/ADR-JS-001_Uv_Style_Managed_JS_Runtime.md",
+        "evidence/execution_2027-01-01_p22_rust_native_uv_runtime.md",
+        "evidence/p22_js_runtime/l0.json"
       ]
     }
   ]

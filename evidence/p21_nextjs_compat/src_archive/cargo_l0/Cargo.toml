@@ -1,0 +1,9 @@
+[workspace]
+
+[package]
+name = "l0_ssr_poc"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+aiweb-core = { path = "F:/XINGTIAN/crates/aiweb-core" }

@@ -1,0 +1,11 @@
+[workspace]
+
+[package]
+name = "cargo_l1"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+boa_engine = { version = "=0.22.0", default-features = false }
+boa_parser = "=0.22.0"
+aiweb-core = { path = "F:/XINGTIAN/crates/aiweb-core" }

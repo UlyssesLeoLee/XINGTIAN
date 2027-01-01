@@ -1,0 +1,332 @@
+{
+  "status": "DRAFT_PENDING_SIGNATURE",
+  "document_state": "POC_EVIDENCE_ONLY_NOT_ACCEPTANCE",
+  "date": "2027-01-01",
+  "user_scope": "Browser runs Next.js sites; dual-track: delivery pure-std crates untouched, repo-external Boa 0.22 POC",
+  "versions": {
+    "node": "v22.23.4",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react_dom": "19.3.1",
+    "npm": "10.9.9",
+    "boa_engine": "0.22.0 (default-features=false)",
+    "boa_parser": "0.22.0 (license Unlicense OR MIT)",
+    "chromium": "Chrome/158.0.8127.18"
+  },
+  "builds": {
+    "turbopack": {
+      "log": "evidence/p21_nextjs_compat/next_build_turbo.log",
+      "result": "rc=0, compiled in 1.429s",
+      "js_files_in_static": 12,
+      "static_js_bytes": 588282
+    },
+    "webpack": {
+      "log": "evidence/p21_nextjs_compat/next_build_webpack.log",
+      "result": "rc=0, compiled in 2.9s",
+      "js_files_in_static": 22,
+      "static_js_bytes": 935758
+    },
+    "homepage_html_bytes": 5691,
+    "html_script_src_count": 8,
+    "html_script_src_total_bytes": 580016
+  },
+  "L0_delivery_pure_std": {
+    "nav_ok": true,
+    "http_status": 200,
+    "first_nav_ms": 411.194,
+    "title": "XT Next Fixture",
+    "h1": "XT Next Fixture",
+    "ssr_text": "SSR ready",
+    "initial_count_text": "0",
+    "initial_effect_mark": "ssr-only",
+    "snapshot_ref_count": 3,
+    "snapshot_refs": [
+      {
+        "reference": "@1",
+        "role": "button",
+        "label": "inc",
+        "href": null
+      },
+      {
+        "reference": "@2",
+        "role": "input",
+        "label": "init",
+        "href": null
+      },
+      {
+        "reference": "@3",
+        "role": "link",
+        "label": "Go About",
+        "href": "http://127.0.0.1:3123/about"
+      }
+    ],
+    "button_click_changed_state": false,
+    "link_ssr_nav_ok": true,
+    "link_ssr_nav_ms": 4.426,
+    "link_ssr_about_title": "About Page",
+    "go_back_ok": true,
+    "rsc_bare_probe_status_line": "HTTP/1.1 307 Temporary Redirect",
+    "rsc_note": "Bare GET with header RSC: 1 gets HTTP 307 to /about?_rsc=...; following with _rsc query returns HTTP 200 Content-Type text/x-component (measured via curl: 3,686 B body)."
+  },
+  "L1_boa_dom_bridge": {
+    "bridge_code_size": {
+      "rust_src_lines_total": 1699,
+      "rust_src_bytes_total": 81484,
+      "prelude_js_lines": 1587,
+      "prelude_js_bytes": 81803,
+      "combined_lines": 3286,
+      "combined_bytes": 163287,
+      "note": "Rust src/*.rs = 1,699 lines (dom.rs 894, page.rs 408, engine.rs 200, scan.rs 127, main.rs 38, json.rs 32); prelude.js = 1,587 lines / 81,803 bytes."
+    },
+    "bridge_selftest_passed": true,
+    "parse": {
+      "turbopack_chunks_subdir": {
+        "files": 9,
+        "bytes": 587887,
+        "script_ok": 9,
+        "module_ok": 9
+      },
+      "turbopack_static_all": {
+        "files": 12,
+        "bytes": 588282,
+        "script_ok": 12,
+        "module_ok": 12
+      },
+      "webpack_static_all": {
+        "files": 22,
+        "bytes": 935758,
+        "script_ok": 22,
+        "module_ok": 22
+      }
+    },
+    "turbopack": {
+      "scripts_attempted": 14,
+      "scripts_succeeded": 14,
+      "scripts_failed": 0,
+      "external_scripts": 8,
+      "inline_scripts": 6,
+      "script_bytes_evaluated": 584319,
+      "html_fetch_ms": 3,
+      "script_download_sum_ms": 6,
+      "script_eval_sum_ms": 264,
+      "hydration_pump_ms": 31,
+      "e2e_first_hydration_approx_ms": 304,
+      "initial_hydrated": true,
+      "probe_initial": {
+        "hydrated_flag": 1,
+        "effect_mark": "effect-ran",
+        "count_text": "0",
+        "echo_text": "echo:init",
+        "ssr_text": "SSR ready",
+        "h1": "XT Next Fixture"
+      },
+      "count_sequence": [
+        "0",
+        "1",
+        "2"
+      ],
+      "counter_worked": true,
+      "input_echo_after": "echo:boa-typed",
+      "input_worked": true,
+      "spa_to_about_ok": true,
+      "spa_to_about_ms": 126,
+      "spa_to_about_title": "About Page",
+      "spa_dyn_chunks_loaded": 2,
+      "spa_dyn_chunks_failed": 0,
+      "spa_back_home_ok": true,
+      "spa_back_home_ms": 128,
+      "spa_marker_alive_after_roundtrip": true,
+      "navigation_log": [
+        "replaceState:http://127.0.0.1:3123/",
+        "pushState:http://127.0.0.1:3123/about",
+        "pushState:http://127.0.0.1:3123/"
+      ],
+      "rsc_fetches": [
+        {
+          "url": "http://127.0.0.1:3123/about?_rsc=1lyac",
+          "method": "GET",
+          "status": 200,
+          "ok": true,
+          "ct": "text/x-component",
+          "req_rsc": "1",
+          "bytes": 3686,
+          "note": "pure_std_tcpstream_custom_headers_chunked_decoded_loopback_only"
+        },
+        {
+          "url": "http://127.0.0.1:3123/?_rsc=1m21d",
+          "method": "GET",
+          "status": 200,
+          "ok": true,
+          "ct": "text/x-component",
+          "req_rsc": "1",
+          "bytes": 3339,
+          "note": "pure_std_tcpstream_custom_headers_chunked_decoded_loopback_only"
+        }
+      ],
+      "console_error_warn_count": 0,
+      "uncaught_error_count": 0,
+      "promise_rejection_count": 0
+    },
+    "webpack": {
+      "scripts_attempted": 12,
+      "scripts_succeeded": 12,
+      "scripts_failed": 0,
+      "external_scripts": 7,
+      "inline_scripts": 5,
+      "script_bytes_evaluated": 578078,
+      "html_fetch_ms": 2,
+      "script_download_sum_ms": 5,
+      "script_eval_sum_ms": 248,
+      "hydration_pump_ms": 27,
+      "e2e_first_hydration_approx_ms": 282,
+      "initial_hydrated": true,
+      "probe_initial": {
+        "hydrated_flag": 1,
+        "effect_mark": "effect-ran",
+        "count_text": "0",
+        "echo_text": "echo:init",
+        "ssr_text": "SSR ready",
+        "h1": "XT Next Fixture"
+      },
+      "count_sequence": [
+        "0",
+        "1",
+        "2"
+      ],
+      "counter_worked": true,
+      "input_echo_after": "echo:boa-typed",
+      "input_worked": true,
+      "spa_to_about_ok": true,
+      "spa_to_about_ms": 127,
+      "spa_to_about_title": "About Page",
+      "spa_dyn_chunks_loaded": 1,
+      "spa_dyn_chunks_failed": 0,
+      "spa_back_home_ok": true,
+      "spa_back_home_ms": 127,
+      "spa_marker_alive_after_roundtrip": true,
+      "navigation_log": [
+        "replaceState:http://127.0.0.1:3124/",
+        "pushState:http://127.0.0.1:3124/about",
+        "pushState:http://127.0.0.1:3124/"
+      ],
+      "rsc_fetches": [
+        {
+          "url": "http://127.0.0.1:3124/about?_rsc=1lyac",
+          "method": "GET",
+          "status": 200,
+          "ok": true,
+          "ct": "text/x-component",
+          "req_rsc": "1",
+          "bytes": 3453,
+          "note": "pure_std_tcpstream_custom_headers_chunked_decoded_loopback_only"
+        },
+        {
+          "url": "http://127.0.0.1:3124/?_rsc=1m21d",
+          "method": "GET",
+          "status": 200,
+          "ok": true,
+          "ct": "text/x-component",
+          "req_rsc": "1",
+          "bytes": 3124,
+          "note": "pure_std_tcpstream_custom_headers_chunked_decoded_loopback_only"
+        }
+      ],
+      "console_error_warn_count": 0,
+      "uncaught_error_count": 0,
+      "promise_rejection_count": 0
+    },
+    "before_rsc_header_fix": {
+      "turbopack": {
+        "navigation_log": [
+          "replaceState:http://127.0.0.1:3123/",
+          "location.assign:/about"
+        ],
+        "link_probe": {
+          "location_href": "http://127.0.0.1:3123/about",
+          "about_title": null,
+          "spa_marker": "alive",
+          "after_link_note": "shim navigation: location_href=http://127.0.0.1:3123/about, pushState/assign logs are JS-only (no browser page reload performed); SPA_MARKER preserved by design even for full-page navigations. Fetch count log: 0 entries before link, 1 after link."
+        }
+      },
+      "webpack": {
+        "navigation_log": [
+          "replaceState:http://127.0.0.1:3124/",
+          "location.assign:/about"
+        ],
+        "link_probe": {
+          "location_href": "http://127.0.0.1:3124/about",
+          "about_title": null,
+          "spa_marker": "alive",
+          "after_link_note": "shim navigation: location_href=http://127.0.0.1:3124/about, pushState/assign logs are JS-only (no browser page reload performed); SPA_MARKER preserved by design even for full-page navigations. Fetch count log: 0 entries before link, 1 after link."
+        }
+      }
+    }
+  },
+  "L2_chromium_cdp_baseline": {
+    "turbopack": {
+      "hydration_completed": true,
+      "hydration_ms_from_navigate": 154,
+      "dcl_ms": 18.399999998509884,
+      "load_event_end_ms": 85.5,
+      "counter_worked": true,
+      "input_worked": true,
+      "spa_client_routing_worked": true,
+      "count_after_back_home": "0",
+      "script_decoded_bytes": 469932,
+      "script_resource_count": 7,
+      "remaining_chrome_processes": 0,
+      "screenshot_file": "evidence/p21_nextjs_compat/l2_home_turbopack.png",
+      "screenshot_sha256": "7b53d80a071075170b42337f30a8c37e8034fecbaa8787d0618e970522ad2b00"
+    },
+    "webpack": {
+      "hydration_completed": true,
+      "hydration_ms_from_navigate": 153,
+      "dcl_ms": 11.699999995529652,
+      "load_event_end_ms": 80.39999999850988,
+      "counter_worked": true,
+      "input_worked": true,
+      "spa_client_routing_worked": true,
+      "script_decoded_bytes": 458543,
+      "remaining_chrome_processes": 0,
+      "screenshot_file": "evidence/p21_nextjs_compat/l2_home_webpack.png",
+      "screenshot_sha256": "7b53d80a071075170b42337f30a8c37e8034fecbaa8787d0618e970522ad2b00"
+    }
+  },
+  "web_api_surface": {
+    "turbopack_api_presence": 37,
+    "turbopack_apis_checked": 62,
+    "webpack_api_presence": 40,
+    "turbopack_eval_call_hits": 0,
+    "turbopack_new_function_hits": 0,
+    "webpack_eval_call_hits": 0,
+    "webpack_new_function_hits": 0,
+    "webpack_dynamic_import_hits": 3
+  },
+  "governance_verification": {
+    "delivery_Cargo_lock_package_count": 5,
+    "protected_tracked_files_modified": 0,
+    "MANIFEST_sha256_matched_vs_HEAD": "42/42",
+    "cargo_fmt_check_rc": 0,
+    "release_gate_rc": 4,
+    "probe_release_readiness_rc": 4,
+    "verified_execution_json_created": false,
+    "test_registry_56_items_unchanged": true,
+    "adr_signed_by_agent": false,
+    "delivery_js_engine_added": false,
+    "delivery_tls_https_added": false
+  },
+  "timing_caveats": [
+    "L1 hydration_pump_ms (31/27ms) is ONLY the in-pump time after initial scripts finished evaluating; it excludes script download and eval.",
+    "L1 e2e_first_hydration_approx_ms (~304/282ms) sums html_fetch_ms + script download_ms sum + script eval_ms sum + hydration_pump_ms; it is an additive approximation, not a single wall-clock span, and excludes dynamic script download/eval after click.",
+    "L2 hydration_ms (154/153ms) is a true single wall-clock span from before Page.navigate until the hydration predicate evaluates true in Chromium.",
+    "Fixture page is tiny (SSR HTML 5,691 B, 49 DOM nodes); numbers must not be extrapolated to production-scale apps."
+  ],
+  "known_poc_boundaries": [
+    "L1 DOM/BOM/Streams/EventTarget/timers/fetch layer is a POC hand-written shim (~1,587 lines JS prelude + Rust native bindings over aiweb-core HtmlDocument), NOT part of delivery crates.",
+    "fetch bridge is synchronous blocking pure-std TcpStream that reads the full response then wraps it into a single-enqueue ReadableStream (not progressive network streaming); blocks the JS thread during fetch.",
+    "aiweb-core HTML parser drops HTML comment nodes by design; POC restores them via pre-parse placeholder tags + post-parse Comment override. React 19 hydration needs these comment anchors (React #418 without them).",
+    "Layout/getBoundingClientRect returns fixed mock rectangles; CSSOM computed style is stubbed; no Web Workers, WebAssembly, IndexedDB, Service Workers, or real module-type script evaluation (module scripts evaluated as classic scripts here; fixture used classic scripts).",
+    "Hydration completed for this fixture (Counter, Field, Link, metadata boundaries); full Next.js production apps with Server Actions mutations (POST), next/image optimization, third-party SDKs or rich browser APIs are NOT certified by this run.",
+    "L2 Chromium runs its own network/JS/TLS stack and bypasses XINGTIAN HttpFetcher/EgressPolicy; loopback URL plus host-resolver-rules is an app-layer choice, not OS-level network namespace isolation."
+  ]
+}

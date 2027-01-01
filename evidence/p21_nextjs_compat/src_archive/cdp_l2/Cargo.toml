@@ -1,0 +1,10 @@
+[workspace]
+members = ["."]
+resolver = "2"
+
+[package]
+name = "cdp_l2"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]

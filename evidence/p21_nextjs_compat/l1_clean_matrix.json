@@ -1,0 +1,120 @@
+{
+  "turbopack": {
+    "scripts": {
+      "attempted": 14,
+      "succeeded": 14,
+      "failed": 0,
+      "external_attempted": 8,
+      "inline_attempted": 6,
+      "loop_limit_scripts": 0,
+      "bytes_total": 584319
+    },
+    "initial_hydrated": true,
+    "hydrated_at_ms_in_pump": 31,
+    "counter": [
+      "0",
+      "1",
+      "2"
+    ],
+    "input_echo": "echo:boa-typed",
+    "to_about": {
+      "ok": true,
+      "title": "About Page",
+      "ms": 126,
+      "dyn_loaded": 2,
+      "dyn_failed": 0
+    },
+    "back_home_ok": true,
+    "to_home_ms": 128,
+    "spa_marker_alive": true,
+    "navigation_log": [
+      "replaceState:http://127.0.0.1:3123/",
+      "pushState:http://127.0.0.1:3123/about",
+      "pushState:http://127.0.0.1:3123/"
+    ],
+    "fetch_log": [
+      {
+        "url": "http://127.0.0.1:3123/about?_rsc=1lyac",
+        "method": "GET",
+        "status": 200,
+        "ok": true,
+        "ct": "text/x-component",
+        "req_rsc": "1",
+        "bytes": 3686,
+        "note": "pure_std_tcpstream_custom_headers_chunked_decoded_loopback_only"
+      },
+      {
+        "url": "http://127.0.0.1:3123/?_rsc=1m21d",
+        "method": "GET",
+        "status": 200,
+        "ok": true,
+        "ct": "text/x-component",
+        "req_rsc": "1",
+        "bytes": 3339,
+        "note": "pure_std_tcpstream_custom_headers_chunked_decoded_loopback_only"
+      }
+    ],
+    "console_err_warn_count": 0,
+    "uncaught_count": 0,
+    "rejections_count": 0
+  },
+  "webpack": {
+    "scripts": {
+      "attempted": 12,
+      "succeeded": 12,
+      "failed": 0,
+      "external_attempted": 7,
+      "inline_attempted": 5,
+      "loop_limit_scripts": 0,
+      "bytes_total": 578078
+    },
+    "initial_hydrated": true,
+    "hydrated_at_ms_in_pump": 27,
+    "counter": [
+      "0",
+      "1",
+      "2"
+    ],
+    "input_echo": "echo:boa-typed",
+    "to_about": {
+      "ok": true,
+      "title": "About Page",
+      "ms": 127,
+      "dyn_loaded": 1,
+      "dyn_failed": 0
+    },
+    "back_home_ok": true,
+    "to_home_ms": 127,
+    "spa_marker_alive": true,
+    "navigation_log": [
+      "replaceState:http://127.0.0.1:3124/",
+      "pushState:http://127.0.0.1:3124/about",
+      "pushState:http://127.0.0.1:3124/"
+    ],
+    "fetch_log": [
+      {
+        "url": "http://127.0.0.1:3124/about?_rsc=1lyac",
+        "method": "GET",
+        "status": 200,
+        "ok": true,
+        "ct": "text/x-component",
+        "req_rsc": "1",
+        "bytes": 3453,
+        "note": "pure_std_tcpstream_custom_headers_chunked_decoded_loopback_only"
+      },
+      {
+        "url": "http://127.0.0.1:3124/?_rsc=1m21d",
+        "method": "GET",
+        "status": 200,
+        "ok": true,
+        "ct": "text/x-component",
+        "req_rsc": "1",
+        "bytes": 3124,
+        "note": "pure_std_tcpstream_custom_headers_chunked_decoded_loopback_only"
+      }
+    ],
+    "console_err_warn_count": 0,
+    "uncaught_count": 0,
+    "rejections_count": 0
+  }
+}

@@ -1,0 +1,17 @@
+[workspace]
+
+[package]
+name = "xt-js-boa"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "xt-js-runtime"
+path = "src/main.rs"
+
+[dependencies]
+boa_engine = { version = "=0.22.0", default-features = false }
+boa_parser = { version = "=0.22.0", default-features = false }
+boa_gc = { version = "=0.22.0", default-features = false }
+aiweb-core = { path = "../../crates/aiweb-core" }

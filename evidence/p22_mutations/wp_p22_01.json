@@ -1,0 +1,119 @@
+{
+  "wp": "P22-01",
+  "mutations": [
+    {
+      "guard": "comment_parser_emits_comment_node",
+      "defect": "HTML parser skips comments instead of pushing NodeKind::Comment",
+      "file": "crates/aiweb-core/src/html.rs",
+      "test": "ssr_comment_markers_parse_as_native_comment_nodes",
+      "old": "                if nodes.len() < MAX_DOM_NODES {\n                    let parent = *open.last().unwrap_or(&0);\n                    let id = nodes.len();\n                    nodes.push(DomNode {\n                        id,\n                        parent: Some(parent),\n                        children: Vec::new(),\n                        kind: NodeKind::Comment(data.to_string()),",
+      "new": "                if nodes.len() < MAX_DOM_NODES && false {\n                    let parent = *open.last().unwrap_or(&0);\n                    let id = nodes.len();\n                    nodes.push(DomNode {\n                        id,\n                        parent: Some(parent),\n                        children: Vec::new(),\n                        kind: NodeKind::Comment(data.to_string()),",
+      "red_command": "CARGO_TARGET_DIR=F:\\XINGTIAN_wt\\p22-01-dom\\target cargo test -p aiweb-core --offline --test p22_dom_comment_tests ssr_comment_markers_parse_as_native_comment_nodes -- --exact",
+      "green_command": "CARGO_TARGET_DIR=F:\\XINGTIAN_wt\\p22-01-dom\\target cargo test -p aiweb-core --offline --test p22_dom_comment_tests ssr_comment_markers_parse_as_native_comment_nodes -- --exact",
+      "red_rc": 101,
+      "green_rc": 0,
+      "red_classification": "test_failed",
+      "green_classification": "ok",
+      "red_failure_excerpt": [
+        "thread 'ssr_comment_markers_parse_as_native_comment_nodes' (28608) panicked at crates\\aiweb-core\\tests\\p22_dom_comment_tests.rs:42:5:",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s"
+      ],
+      "restored": true
+    },
+    {
+      "guard": "element_text_content_excludes_comment_data",
+      "defect": "Element text_content includes descendant Comment data",
+      "file": "crates/aiweb-core/src/html.rs",
+      "test": "ssr_comment_markers_parse_as_native_comment_nodes",
+      "old": "                NodeKind::Comment(text) => {\n                    if cur == id {\n                        out.push_str(text);\n                    }\n                }",
+      "new": "                NodeKind::Comment(text) => {\n                    out.push_str(text);\n                }",
+      "red_command": "CARGO_TARGET_DIR=F:\\XINGTIAN_wt\\p22-01-dom\\target cargo test -p aiweb-core --offline --test p22_dom_comment_tests ssr_comment_markers_parse_as_native_comment_nodes -- --exact",
+      "green_command": "CARGO_TARGET_DIR=F:\\XINGTIAN_wt\\p22-01-dom\\target cargo test -p aiweb-core --offline --test p22_dom_comment_tests ssr_comment_markers_parse_as_native_comment_nodes -- --exact",
+      "red_rc": 101,
+      "green_rc": 0,
+      "red_classification": "test_failed",
+      "green_classification": "ok",
+      "red_failure_excerpt": [
+        "thread 'ssr_comment_markers_parse_as_native_comment_nodes' (33268) panicked at crates\\aiweb-core\\tests\\p22_dom_comment_tests.rs:59:5:",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s"
+      ],
+      "restored": true
+    },
+    {
+      "guard": "append_cycle_rejected",
+      "defect": "insert_before ancestor cycle guard disabled",
+      "file": "crates/aiweb-core/src/dom_tree.rs",
+      "test": "hierarchy_cycle_document_noncontainer_and_depth_rejections",
+      "old": "        if self.ancestor_chain_contains(parent, child) {",
+      "new": "        if false {",
+      "red_command": "CARGO_TARGET_DIR=F:\\XINGTIAN_wt\\p22-01-dom\\target cargo test -p aiweb-core --offline --test p22_dom_comment_tests hierarchy_cycle_document_noncontainer_and_depth_rejections -- --exact",
+      "green_command": "CARGO_TARGET_DIR=F:\\XINGTIAN_wt\\p22-01-dom\\target cargo test -p aiweb-core --offline --test p22_dom_comment_tests hierarchy_cycle_document_noncontainer_and_depth_rejections -- --exact",
+      "red_rc": 101,
+      "green_rc": 0,
+      "red_classification": "test_failed",
+      "green_classification": "ok",
+      "red_failure_excerpt": [
+        "thread 'hierarchy_cycle_document_noncontainer_and_depth_rejections' (34680) panicked at crates\\aiweb-core\\tests\\p22_dom_comment_tests.rs:362:40:",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s"
+      ],
+      "restored": true
+    },
+    {
+      "guard": "outer_html_escapes_text_entities",
+      "defect": "outer_html emits text without entity escaping",
+      "file": "crates/aiweb-core/src/dom_tree.rs",
+      "test": "serialization_escapes_void_rawtext_and_literal_comments",
+      "old": "                                push_escaped_text(&mut out, text);",
+      "new": "                                out.push_str(text);",
+      "red_command": "CARGO_TARGET_DIR=F:\\XINGTIAN_wt\\p22-01-dom\\target cargo test -p aiweb-core --offline --test p22_dom_comment_tests serialization_escapes_void_rawtext_and_literal_comments -- --exact",
+      "green_command": "CARGO_TARGET_DIR=F:\\XINGTIAN_wt\\p22-01-dom\\target cargo test -p aiweb-core --offline --test p22_dom_comment_tests serialization_escapes_void_rawtext_and_literal_comments -- --exact",
+      "red_rc": 101,
+      "green_rc": 0,
+      "red_classification": "test_failed",
+      "green_classification": "ok",
+      "red_failure_excerpt": [
+        "thread 'serialization_escapes_void_rawtext_and_literal_comments' (39076) panicked at crates\\aiweb-core\\tests\\p22_dom_comment_tests.rs:623:5:",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s"
+      ],
+      "restored": true
+    },
+    {
+      "guard": "fragment_children_moved_out_on_insert",
+      "defect": "insert_before copies fragment children without emptying fragment",
+      "file": "crates/aiweb-core/src/dom_tree.rs",
+      "test": "fragment_expansion_append_and_insert_before",
+      "old": "            let frag_children = std::mem::take(&mut self.nodes[child].children);",
+      "new": "            let frag_children = self.nodes[child].children.clone();",
+      "red_command": "CARGO_TARGET_DIR=F:\\XINGTIAN_wt\\p22-01-dom\\target cargo test -p aiweb-core --offline --test p22_dom_comment_tests fragment_expansion_append_and_insert_before -- --exact",
+      "green_command": "CARGO_TARGET_DIR=F:\\XINGTIAN_wt\\p22-01-dom\\target cargo test -p aiweb-core --offline --test p22_dom_comment_tests fragment_expansion_append_and_insert_before -- --exact",
+      "red_rc": 101,
+      "green_rc": 0,
+      "red_classification": "test_failed",
+      "green_classification": "ok",
+      "red_failure_excerpt": [
+        "thread 'fragment_expansion_append_and_insert_before' (32496) panicked at crates\\aiweb-core\\tests\\p22_dom_comment_tests.rs:332:5:",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s"
+      ],
+      "restored": true
+    },
+    {
+      "guard": "remove_child_clears_parent_pointer",
+      "defect": "remove_child leaves detached node parent pointer stale",
+      "file": "crates/aiweb-core/src/dom_tree.rs",
+      "test": "remove_child_detaches_without_renumbering_and_rejects_wrong_parent",
+      "old": "        self.nodes[parent].children.remove(pos);\n        self.nodes[child].parent = None;\n        Ok(child)",
+      "new": "        self.nodes[parent].children.remove(pos);\n        Ok(child)",
+      "red_command": "CARGO_TARGET_DIR=F:\\XINGTIAN_wt\\p22-01-dom\\target cargo test -p aiweb-core --offline --test p22_dom_comment_tests remove_child_detaches_without_renumbering_and_rejects_wrong_parent -- --exact",
+      "green_command": "CARGO_TARGET_DIR=F:\\XINGTIAN_wt\\p22-01-dom\\target cargo test -p aiweb-core --offline --test p22_dom_comment_tests remove_child_detaches_without_renumbering_and_rejects_wrong_parent -- --exact",
+      "red_rc": 101,
+      "green_rc": 0,
+      "red_classification": "test_failed",
+      "green_classification": "ok",
+      "red_failure_excerpt": [
+        "thread 'remove_child_detaches_without_renumbering_and_rejects_wrong_parent' (24816) panicked at crates\\aiweb-core\\tests\\p22_dom_comment_tests.rs:293:5:",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s"
+      ],
+      "restored": true
+    }
+  ]
+}

@@ -1,0 +1,472 @@
+[shard 0] 1/98 idx=0 PASS item_s=69.33 elapsed_s=69.33
+[shard 0] 2/98 idx=1 FAIL item_s=18.06 elapsed_s=87.39
+[shard 0] 3/98 idx=2 FAIL item_s=7.95 elapsed_s=95.34
+[shard 0] 4/98 idx=3 FAIL item_s=25.57 elapsed_s=120.91
+[shard 0] 5/98 idx=4 FAIL item_s=23.77 elapsed_s=144.68
+[shard 0] 6/98 idx=5 FAIL item_s=24.20 elapsed_s=168.89
+[shard 0] 7/98 idx=6 FAIL item_s=24.75 elapsed_s=193.64
+[shard 0] 8/98 idx=7 FAIL item_s=7.87 elapsed_s=201.51
+[shard 0] 9/98 idx=8 FAIL item_s=8.07 elapsed_s=209.57
+[shard 0] 10/98 idx=9 FAIL item_s=8.11 elapsed_s=217.69
+[shard 0] 11/98 idx=10 FAIL item_s=7.88 elapsed_s=225.56
+[shard 0] 12/98 idx=11 FAIL item_s=7.91 elapsed_s=233.47
+[shard 0] 13/98 idx=12 FAIL item_s=7.91 elapsed_s=241.38
+[shard 0] 14/98 idx=13 FAIL item_s=8.95 elapsed_s=250.34
+[shard 0] 15/98 idx=14 FAIL item_s=8.05 elapsed_s=258.39
+[shard 0] 16/98 idx=15 FAIL item_s=7.92 elapsed_s=266.31
+[shard 0] 17/98 idx=16 FAIL item_s=23.89 elapsed_s=290.21
+[shard 0] 18/98 idx=17 FAIL item_s=23.48 elapsed_s=313.69
+[shard 0] 19/98 idx=18 FAIL item_s=8.06 elapsed_s=321.75
+[shard 0] 20/98 idx=19 FAIL item_s=24.24 elapsed_s=345.99
+[shard 0] 21/98 idx=20 FAIL item_s=8.02 elapsed_s=354.00
+[shard 0] 22/98 idx=21 FAIL item_s=8.06 elapsed_s=362.06
+[shard 0] 23/98 idx=22 FAIL item_s=0.00 elapsed_s=362.07
+[shard 0] 24/98 idx=23 FAIL item_s=8.19 elapsed_s=370.25
+[shard 0] 25/98 idx=24 FAIL item_s=0.00 elapsed_s=370.25
+[shard 0] 26/98 idx=25 FAIL item_s=0.00 elapsed_s=370.25
+[shard 0] 27/98 idx=26 FAIL item_s=0.00 elapsed_s=370.25
+[shard 0] 28/98 idx=27 FAIL item_s=7.90 elapsed_s=378.16
+[shard 0] 29/98 idx=28 FAIL item_s=0.00 elapsed_s=378.16
+[shard 0] 30/98 idx=29 FAIL item_s=7.89 elapsed_s=386.05
+[shard 0] 31/98 idx=30 FAIL item_s=0.00 elapsed_s=386.05
+[shard 0] 32/98 idx=31 FAIL item_s=0.00 elapsed_s=386.05
+[shard 0] 33/98 idx=32 FAIL item_s=0.00 elapsed_s=386.05
+[shard 0] 34/98 idx=33 FAIL item_s=0.00 elapsed_s=386.05
+[shard 0] 35/98 idx=34 FAIL item_s=0.00 elapsed_s=386.05
+[shard 0] 36/98 idx=35 FAIL item_s=0.00 elapsed_s=386.05
+[shard 0] 37/98 idx=36 FAIL item_s=29.35 elapsed_s=415.40
+[shard 0] 38/98 idx=37 FAIL item_s=7.74 elapsed_s=423.13
+[shard 0] 39/98 idx=38 FAIL item_s=0.00 elapsed_s=423.13
+[shard 0] 40/98 idx=39 FAIL item_s=15.24 elapsed_s=438.37
+[shard 0] 41/98 idx=40 FAIL item_s=0.00 elapsed_s=438.37
+[shard 0] 42/98 idx=41 FAIL item_s=0.00 elapsed_s=438.37
+[shard 0] 43/98 idx=42 FAIL item_s=0.00 elapsed_s=438.37
+[shard 0] 44/98 idx=43 FAIL item_s=5.85 elapsed_s=444.22
+[shard 0] 45/98 idx=44 FAIL item_s=0.00 elapsed_s=444.22
+[shard 0] 46/98 idx=45 FAIL item_s=5.28 elapsed_s=449.50
+[shard 0] 47/98 idx=46 FAIL item_s=0.00 elapsed_s=449.50
+[shard 0] 48/98 idx=47 FAIL item_s=5.27 elapsed_s=454.77
+[shard 0] 49/98 idx=48 FAIL item_s=0.00 elapsed_s=454.77
+[shard 0] 50/98 idx=49 FAIL item_s=7.78 elapsed_s=462.55
+[shard 0] 51/98 idx=50 FAIL item_s=7.63 elapsed_s=470.19
+[shard 0] 52/98 idx=51 FAIL item_s=0.00 elapsed_s=470.19
+[shard 0] 53/98 idx=52 FAIL item_s=23.06 elapsed_s=493.25
+[shard 0] 54/98 idx=53 FAIL item_s=15.24 elapsed_s=508.49
+[shard 0] 55/98 idx=54 FAIL item_s=0.00 elapsed_s=508.49
+[shard 0] 56/98 idx=55 FAIL item_s=0.00 elapsed_s=508.49
+[shard 0] 57/98 idx=56 FAIL item_s=0.00 elapsed_s=508.49
+[shard 0] 58/98 idx=57 FAIL item_s=0.00 elapsed_s=508.49
+[shard 0] 59/98 idx=58 FAIL item_s=0.00 elapsed_s=508.49
+[shard 0] 60/98 idx=59 FAIL item_s=0.00 elapsed_s=508.49
+[shard 0] 61/98 idx=60 FAIL item_s=7.64 elapsed_s=516.12
+[shard 0] 62/98 idx=61 FAIL item_s=9.01 elapsed_s=525.13
+[shard 0] 63/98 idx=62 FAIL item_s=0.00 elapsed_s=525.13
+[shard 0] 64/98 idx=63 FAIL item_s=6.30 elapsed_s=531.44
+[shard 0] 65/98 idx=64 FAIL item_s=6.11 elapsed_s=537.55
+[shard 0] 66/98 idx=65 FAIL item_s=6.19 elapsed_s=543.74
+[shard 0] 67/98 idx=66 FAIL item_s=6.10 elapsed_s=549.84
+[shard 0] 68/98 idx=67 FAIL item_s=0.00 elapsed_s=549.84
+[shard 0] 69/98 idx=68 FAIL item_s=6.82 elapsed_s=556.66
+[shard 0] 70/98 idx=69 FAIL item_s=6.83 elapsed_s=563.49
+[shard 0] 71/98 idx=70 FAIL item_s=6.83 elapsed_s=570.32
+[shard 0] 72/98 idx=71 FAIL item_s=0.00 elapsed_s=570.32
+[shard 0] 73/98 idx=72 FAIL item_s=0.00 elapsed_s=570.32
+[shard 0] 74/98 idx=73 FAIL item_s=0.00 elapsed_s=570.32
+[shard 0] 75/98 idx=74 FAIL item_s=0.00 elapsed_s=570.32
+[shard 0] 76/98 idx=75 FAIL item_s=0.00 elapsed_s=570.32
+[shard 0] 77/98 idx=76 FAIL item_s=0.00 elapsed_s=570.32
+[shard 0] 78/98 idx=77 FAIL item_s=0.00 elapsed_s=570.32
+[shard 0] 79/98 idx=78 FAIL item_s=0.00 elapsed_s=570.32
+[shard 0] 80/98 idx=79 FAIL item_s=6.97 elapsed_s=577.29
+[shard 0] 81/98 idx=80 FAIL item_s=0.00 elapsed_s=577.29
+[shard 0] 82/98 idx=81 FAIL item_s=0.00 elapsed_s=577.29
+[shard 0] 83/98 idx=82 FAIL item_s=0.00 elapsed_s=577.29
+[shard 0] 84/98 idx=83 FAIL item_s=0.00 elapsed_s=577.29
+[shard 0] 85/98 idx=84 FAIL item_s=0.00 elapsed_s=577.29
+[shard 0] 86/98 idx=85 FAIL item_s=0.00 elapsed_s=577.29
+[shard 0] 87/98 idx=86 FAIL item_s=0.00 elapsed_s=577.29
+[shard 0] 88/98 idx=87 FAIL item_s=0.00 elapsed_s=577.29
+[shard 0] 89/98 idx=88 FAIL item_s=0.00 elapsed_s=577.29
+[shard 0] 90/98 idx=89 FAIL item_s=20.52 elapsed_s=597.82
+[shard 0] 91/98 idx=90 FAIL item_s=22.70 elapsed_s=620.52
+[shard 0] 92/98 idx=91 FAIL item_s=0.00 elapsed_s=620.52
+[shard 0] 93/98 idx=92 FAIL item_s=0.00 elapsed_s=620.52
+[shard 0] 94/98 idx=93 FAIL item_s=0.00 elapsed_s=620.52
+[shard 0] 95/98 idx=94 FAIL item_s=0.00 elapsed_s=620.52
+[shard 0] 96/98 idx=95 FAIL item_s=0.00 elapsed_s=620.52
+[shard 0] 97/98 idx=96 FAIL item_s=0.00 elapsed_s=620.52
+[shard 0] 98/98 idx=97 FAIL item_s=0.00 elapsed_s=620.52
+[shard 0] summary ok=1/98 elapsed_s=620.52
+[PASS] A-1 cross-tenant drop: package=aiweb-core target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[FAIL] A-2 empty context identity: package=aiweb-core target=adversarial_regressions red=False (rc=101, infra_error, attempts=4) green=False (rc=0/101, ok/infra_error, attempts=1/4)
+  INFRA_ERROR [red]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: failed to write to `C:\Users\Public\xingtian_gate_bench_v2\target_t1\s0\debug\build\aiweb-core/073a6ecdb2f93861\out\rmeta27oy4O\full.rmeta`: 磁盘空间不足。 (os error 112)
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [green_restored]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: unable to copy \\?\C:\Users\Public\xingtian_gate_bench_v2\target_t1\s0\debug\incremental\aiweb_core-3cd8kd4mo68zs\s-hplzzryxvj-137xgdo-bph347zys7ctoojk1hcnfxfvf\bj9yidq5mgok7z8i9hmjaxf83.o to C:\Users\Public\xingtian_gate_bench_v2\target_t1\s0\debug\build\aiweb-core/073a6ecdb2f93861\out\aiweb_core-073a6ecdb2f93861.bj9yidq5mgok7z8i9hmjaxf83.1962eel.rcgu.o: 磁盘空间不足。 (os error 112)
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR: red step never produced a test failure; mutation is NOT counted as red
+[FAIL] A-3 Unauthorized -> 401: unexpected error: [Errno 28] No space left on device
+[FAIL] B-1 uncertain effect retry_safe when reconciled: package=aiweb-core target=adversarial_regressions red=False (rc=101, infra_error, attempts=4) green=False (rc=101/101, infra_error/infra_error, attempts=4/4)
+  INFRA_ERROR [green_baseline]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetaozdr1h"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [red]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetaJqpyVm"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [green_restored]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetawZlEDR"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR: red step never produced a test failure; mutation is NOT counted as red
+[FAIL] A-4 resume past barrier: package=aiweb-core target=adversarial_regressions red=False (rc=101, infra_error, attempts=4) green=False (rc=101/101, infra_error/infra_error, attempts=4/4)
+  INFRA_ERROR [green_baseline]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetagGMsSW"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [red]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetaEn4dHF"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [green_restored]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetaJcf7nW"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR: red step never produced a test failure; mutation is NOT counted as red
+[FAIL] C-1 cross-page event order fabricated: package=aiweb-core target=adversarial_regressions red=False (rc=101, infra_error, attempts=4) green=False (rc=101/101, infra_error/infra_error, attempts=4/4)
+  INFRA_ERROR [green_baseline]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetarz4Xwt"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [red]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetar1sFMp"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [green_restored]: rc=101 after 4 attempt(s); last 11 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | warning: failed to garbage collect incremental compilation session directory `\\?\C:\Users\Public\xingtian_gate_bench_v2\target_t1\s0\debug\incremental\aiweb_core-3cd8kd4mo68zs\s-hpm024gtct-1nrvk11-working`: 拒绝访问。 (os error 5)
+    | 
+    | warning: `aiweb-core` (lib) generated 1 warning
+    | error: could not compile `aiweb-core` (lib); 1 warning emitted
+    | 
+    | Caused by:
+    |   磁盘空间不足。 (os error 112)
+    | 
+    | Caused by:
+    |   failed to parse process output: `E:\DevCache\rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\rustc.exe --crate-name aiweb_core --edition=2021 'crates\aiweb-core\src\lib.rs' --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat,unused-externs-silent --crate-type lib --emit=dep-info,metadata,link -C embed-bitcode=no -C debuginfo=2 --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values())' -C metadata=e0acaa58e34b2c87 -C extra-filename=-073a6ecdb2f93861 --out-dir 'C:\Users\Public\xingtian_gate_bench_v2\target_t1\s0\debug\build\aiweb-core/073a6ecdb2f93861\out' -C 'linker=E:\DevCache\rustup\toolchains\stable-x86_64-pc-windows-msvc\lib\rustlib\x86_64-pc-windows-msvc\bin\rust-lld.exe' -C 'incremental=C:\Users\Public\xingtian_gate_bench_v2\target_t1\s0\debug\incremental' --force-warn=unused_crate_dependencies` (exit code: 1)
+  INFRA_ERROR: red step never produced a test failure; mutation is NOT counted as red
+[FAIL] C-2 concurrent snapshot diff silently ordered: package=aiweb-core target=adversarial_regressions red=False (rc=101, infra_error, attempts=4) green=False (rc=101/101, infra_error/infra_error, attempts=4/4)
+  INFRA_ERROR [green_baseline]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetauN3sBz"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [red]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetaWQPjHg"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [green_restored]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetaENJ1AS"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR: red step never produced a test failure; mutation is NOT counted as red
+[FAIL] C-3 stale locator reused after mutation: unexpected error: [Errno 28] No space left on device
+[FAIL] P2-03 clock lease expiry boundary relaxed: unexpected error: [Errno 28] No space left on device
+[FAIL] P2-04 uncertain effect marked retry_safe: unexpected error: [Errno 28] No space left on device
+[FAIL] P2-08 sensitive key not redacted: unexpected error: [Errno 28] No space left on device
+[FAIL] P3-02 A2A terminal states can be escaped: unexpected error: [Errno 28] No space left on device
+[FAIL] P3-03 stale epoch accepted after handoff: unexpected error: [Errno 28] No space left on device
+[FAIL] P3-04 compaction drops pinned items: unexpected error: [Errno 28] No space left on device
+[FAIL] P3-05 stale snapshot reference accepted: unexpected error: [Errno 28] No space left on device
+[FAIL] P4-01 stale generation accepted by read: unexpected error: [Errno 28] No space left on device
+[FAIL] P4-03 expired credential handle accepted by use_handle: package=aiweb-core target=credential_broker_regressions red=False (rc=101, infra_error, attempts=4) green=False (rc=101/101, infra_error/infra_error, attempts=4/4)
+  INFRA_ERROR [green_baseline]: rc=101 after 4 attempt(s); last 13 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | warning: failed to garbage collect incremental compilation session directory `\\?\C:\Users\Public\xingtian_gate_bench_v2\target_t1\s0\debug\incremental\aiweb_core-3cd8kd4mo68zs\s-hpm03vbq4a-1g0gzlg-working`: 拒绝访问。 (os error 5)
+    | 
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | warning: `aiweb-core` (lib) generated 1 warning
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error; 1 warning emitted
+  INFRA_ERROR [red]: rc=101 after 4 attempt(s); last 10 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [green_restored]: rc=101 after 4 attempt(s); last 10 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR: red step never produced a test failure; mutation is NOT counted as red
+[FAIL] P4-04 divergent memory signals admitted by admit: package=aiweb-core target=resource_limits_regressions red=False (rc=101, infra_error, attempts=4) green=False (rc=101/101, infra_error/infra_error, attempts=4/4)
+  INFRA_ERROR [green_baseline]: rc=101 after 4 attempt(s); last 10 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [red]: rc=101 after 4 attempt(s); last 10 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [green_restored]: rc=101 after 4 attempt(s); last 10 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR: red step never produced a test failure; mutation is NOT counted as red
+[FAIL] P4-06 missing capability admitted by sandbox admit: unexpected error: [Errno 28] No space left on device
+[FAIL] P6-01 unknown scenario accepted by /api/run: package=aiweb-console target=console_scenarios_regressions red=False (rc=101, infra_error, attempts=4) green=False (rc=101/101, infra_error/infra_error, attempts=4/4)
+  INFRA_ERROR [green_baseline]: rc=101 after 4 attempt(s); last 10 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [red]: rc=101 after 4 attempt(s); last 10 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [green_restored]: rc=101 after 4 attempt(s); last 10 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR: red step never produced a test failure; mutation is NOT counted as red
+[FAIL] P5-01 unknown invoke command accepted: unexpected error: [Errno 28] No space left on device
+[FAIL] console response security header dropped (nosniff): unexpected error: [Errno 28] No space left on device
+[FAIL] console request-size cap removed: unexpected error: fixed snippet count != 1 for console request-size cap removed
+[FAIL] P7-01 unknown batch scenario accepted: unexpected error: [Errno 28] No space left on device
+[FAIL] P7-01 report drops fixture-only boundary flag: unexpected error: fixed snippet count != 1 for P7-01 report drops fixture-only boundary flag
+[FAIL] P7-01 session reset is a no-op: unexpected error: fixed snippet count != 1 for P7-01 session reset is a no-op
+[FAIL] P7-01 single run not appended to session log: unexpected error: fixed snippet count != 1 for P7-01 single run not appended to session log
+[FAIL] P8-01 contract drops fixture-only boundary flag: unexpected error: [Errno 28] No space left on device
+[FAIL] P8-01 sha256 replaced with fixed digest: unexpected error: fixed snippet count != 1 for P8-01 sha256 replaced with fixed digest
+[FAIL] P8-01 transcript drops durable-audit boundary: unexpected error: [Errno 28] No space left on device
+[FAIL] P8-01 compare ignores expected digest: unexpected error: fixed snippet count != 1 for P8-01 compare ignores expected digest
+[FAIL] P8-01 runs query accepts unknown parameter: unexpected error: fixed snippet count != 1 for P8-01 runs query accepts unknown parameter
+[FAIL] P8-04 contract and transcript routes missing: unexpected error: fixed snippet count != 1 for P8-04 contract and transcript routes missing
+[FAIL] P8-04 invalid runs query silently serves all runs: unexpected error: fixed snippet count != 1 for P8-04 invalid runs query silently serves all runs
+[FAIL] P8-07 HTTP request reader stops after first read: unexpected error: fixed snippet count != 1 for P8-07 HTTP request reader stops after first read
+[FAIL] P9-01 step trace not captured on record: unexpected error: fixed snippet count != 1 for P9-01 step trace not captured on record
+[FAIL] P9-01 snapshot digest verification disabled: package=aiweb-console target=trace_core_regressions red=False (rc=101, infra_error, attempts=4) green=False (rc=101/101, infra_error/infra_error, attempts=4/4)
+  INFRA_ERROR [green_baseline]: rc=101 after 4 attempt(s); last 11 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | For more information about this error, try `rustc --explain E0432`.
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [red]: rc=101 after 4 attempt(s); last 11 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | For more information about this error, try `rustc --explain E0432`.
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [green_restored]: rc=101 after 4 attempt(s); last 10 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR: red step never produced a test failure; mutation is NOT counted as red
+[FAIL] P9-01 import skips session restore: unexpected error: [Errno 28] No space left on device
+[FAIL] P9-01 diff always reports equal: unexpected error: fixed snippet count != 1 for P9-01 diff always reports equal
+[FAIL] P9-02 diagnostics endpoint list missing: unexpected error: [Errno 28] No space left on device
+[FAIL] P9-02 diagnostics panel buttons missing: unexpected error: fixed snippet count != 1 for P9-02 diagnostics panel buttons missing
+[FAIL] P9-04 diagnostics routes missing: unexpected error: fixed snippet count != 1 for P9-04 diagnostics routes missing
+[FAIL] P9-04 invalid snapshot accepted by verify route: unexpected error: fixed snippet count != 1 for P9-04 invalid snapshot accepted by verify route
+[FAIL] P10-01 headless mode refusal removed: unexpected error: [Errno 28] No space left on device
+[FAIL] P10-01 unknown --mode silently accepted: unexpected error: fixed snippet count != 1 for P10-01 unknown --mode silently accepted
+[FAIL] P10-01 unknown scenario accepted: unexpected error: [Errno 28] No space left on device
+[FAIL] P10-01 bounded log cap removed: unexpected error: fixed snippet count != 1 for P10-01 bounded log cap removed
+[FAIL] P10-01 kernel isolation flag flipped: unexpected error: [Errno 28] No space left on device
+[FAIL] P10-01 mode banner weakened: unexpected error: fixed snippet count != 1 for P10-01 mode banner weakened
+[FAIL] P11-01 headless mode refusal removed: unexpected error: [Errno 28] No space left on device
+[FAIL] P11-01 unknown space accepted: unexpected error: [Errno 28] No space left on device
+[FAIL] P11-01 handoff epoch fencing removed: unexpected error: fixed snippet count != 1 for P11-01 handoff epoch fencing removed
+[FAIL] P11-01 z-buffer depth test disabled: package=aiweb-ego target=ego_contract_regressions red=False (rc=101, infra_error, attempts=4) green=False (rc=101/101, infra_error/infra_error, attempts=4/4)
+  INFRA_ERROR [green_baseline]: rc=101 after 4 attempt(s); last 10 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [red]: rc=101 after 4 attempt(s); last 10 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [green_restored]: rc=101 after 4 attempt(s); last 10 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error[E0432]: unresolved imports `crate::handoff::ControlOwner`, `crate::handoff::HandoffSession`
+    |   --> crates\aiweb-core\src\browser.rs:24:22
+    |    |
+    | 24 | use crate::handoff::{ControlOwner, HandoffSession};
+    |    |                      ^^^^^^^^^^^^  ^^^^^^^^^^^^^^ no `HandoffSession` in `handoff`
+    |    |                      |
+    |    |                      no `ControlOwner` in `handoff`
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR: red step never produced a test failure; mutation is NOT counted as red
+[FAIL] P11-01 toon outline pass removed: unexpected error: [Errno 28] No space left on device
+[FAIL] P11-02 WebGL depth test removed: unexpected error: fixed snippet count != 1 for P11-02 WebGL depth test removed
+[FAIL] P12-01 reset epoch monotonicity removed: unexpected error: fixed snippet count != 1 for P12-01 reset epoch monotonicity removed
+[FAIL] P12-01 handoff generation advance removed: unexpected error: fixed snippet count != 1 for P12-01 handoff generation advance removed
+[FAIL] P12-01 user control agent writes allowed: unexpected error: fixed snippet count != 1 for P12-01 user control agent writes allowed
+[FAIL] P12-02 WebGL outline depth bias removed: unexpected error: fixed snippet count != 1 for P12-02 WebGL outline depth bias removed
+[FAIL] P12-02 API-derived Ego state replaced with hardcoded epoch: unexpected error: fixed snippet count != 1 for P12-02 API-derived Ego state replaced with hardcoded epoch
+[FAIL] P13-01 relative dot-dot path normalization removed: unexpected error: [Errno 28] No space left on device
+[FAIL] P13-01 https refusal bypassed: unexpected error: [Errno 28] No space left on device
+[FAIL] P13-01 http content-length body cap bypassed: unexpected error: fixed snippet count != 1 for P13-01 http content-length body cap bypassed
+[FAIL] P13-02 html void element pushed onto open stack: unexpected error: [Errno 28] No space left on device
+[FAIL] P13-03 css specificity tuple order reversed: unexpected error: [Errno 28] No space left on device
+[FAIL] P13-04 layout display none subtree not skipped: unexpected error: [Errno 28] No space left on device
+[FAIL] P13-04 browser snapshot generation staleness check removed: unexpected error: [Errno 28] No space left on device
+[FAIL] P13-04 browser agent_navigate epoch fencing bypassed: unexpected error: fixed snippet count != 1 for P13-04 browser agent_navigate epoch fencing bypassed
+[FAIL] P13-05 workspace pin generation staleness check removed: unexpected error: [Errno 28] No space left on device
+[FAIL] P13-05 3D page quad click UV mapping removed: unexpected error: [Errno 28] No space left on device
+[FAIL] P13-05 3D Back dock action replaced with Home navigation: unexpected error: [Errno 28] No space left on device
+[FAIL] P13-05 workspace agent_open_url bypasses handoff epoch fencing: unexpected error: fixed snippet count != 1 for P13-05 workspace agent_open_url bypasses handoff epoch fencing
+[FAIL] P14-01 link_at skips relative URL resolution and returns current page URL: unexpected error: fixed snippet count != 1 for P14-01 link_at skips relative URL resolution and returns current page URL
+[FAIL] P14-01 find_in_page query is not lowercased (case sensitivity regression): unexpected error: fixed snippet count != 1 for P14-01 find_in_page query is not lowercased (case sensitivity regression)
+[FAIL] P14-01 zoom relayout fails to scale font size: unexpected error: fixed snippet count != 1 for P14-01 zoom relayout fails to scale font size
+[FAIL] P14-03 background open_in_new_tab steals foreground tab focus: unexpected error: fixed snippet count != 1 for P14-03 background open_in_new_tab steals foreground tab focus
+[FAIL] P14-03 toggle_bookmark_current fails to remove existing bookmark: unexpected error: fixed snippet count != 1 for P14-03 toggle_bookmark_current fails to remove existing bookmark
+[FAIL] P14-03 open_omnibox routes local search query to about:home instead of search: unexpected error: fixed snippet count != 1 for P14-03 open_omnibox routes local search query to about:home instead of search
+[FAIL] P14-03 open_target stops intercepting about:clear-history command: unexpected error: fixed snippet count != 1 for P14-03 open_target stops intercepting about:clear-history command
+[FAIL] P14-02 toon toolbar Back button remains clickable when history empty: unexpected error: [Errno 28] No space left on device
+[FAIL] P14-04 main menu disabled items bypass enabled guard and execute: unexpected error: fixed snippet count != 1 for P14-04 main menu disabled items bypass enabled guard and execute
+[FAIL] P14-04 CopyLinkUrl context command fails to fill clipboard output buffer: unexpected error: fixed snippet count != 1 for P14-04 CopyLinkUrl context command fails to fill clipboard output buffer
+[FAIL] P14-ADV-01 Outbound HTTP request line/Host CRLF header injection via public Url fields: unexpected error: fixed snippet count != 1 for P14-ADV-01 Outbound HTTP request line/Host CRLF header injection via public Url fields
+[FAIL] P14-ADV-02 Bare CR control characters accepted inside HTTP response header lines and cookie jar: unexpected error: fixed snippet count != 1 for P14-ADV-02 Bare CR control characters accepted inside HTTP response header lines and cookie jar
+[FAIL] P14-ADV-03 Percent-encoded leading double slash in file URL path bypasses UNC/authority check: unexpected error: fixed snippet count != 1 for P14-ADV-03 Percent-encoded leading double slash in file URL path bypasses UNC/authority check
+[FAIL] P14-ADV-04 HttpFetcher file scheme ignores non-empty remote Url.host on directly constructed Url: unexpected error: fixed snippet count != 1 for P14-ADV-04 HttpFetcher file scheme ignores non-empty remote Url.host on directly constructed Url
+[FAIL] P14-ADV-05 Failed new_tab target leaves previous tab pins attached to fresh active session: unexpected error: fixed snippet count != 1 for P14-ADV-05 Failed new_tab target leaves previous tab pins attached to fresh active session
+[FAIL] P14-ADV-06 about:search prefix lookalike URLs wrongly intercepted as local search pages: unexpected error: fixed snippet count != 1 for P14-ADV-06 about:search prefix lookalike URLs wrongly intercepted as local search pages
+[FAIL] P14-ADV-07 Bookmark URLs stored without canonicalization causing dedup/toggle mismatch: unexpected error: fixed snippet count != 1 for P14-ADV-07 Bookmark URLs stored without canonicalization causing dedup/toggle mismatch
+[FAIL] P14-ADV-08 RectI::right overflows i32 on extreme rect coordinates instead of saturating: package=aiweb-ego target=p14_adversarial_ui_regressions red=False (rc=101, infra_error, attempts=4) green=False (rc=101/101, infra_error/infra_error, attempts=4/4)
+  INFRA_ERROR [green_baseline]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetaj3ncJk"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [red]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmetaMD5QsI"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR [green_restored]: rc=101 after 4 attempt(s); last 4 line(s) of cargo output:
+    |    Compiling aiweb-core v0.1.0 (C:\Users\Public\xingtian_gate_bench_v2\wt\mutation\crates\aiweb-core)
+    | error: couldn't create a temp dir: 磁盘空间不足。 (os error 112) at path "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1\\s0\\debug\\build\\aiweb-core/073a6ecdb2f93861\\out\\rmeta4x2KS4"
+    | 
+    | error: could not compile `aiweb-core` (lib) due to 1 previous error
+  INFRA_ERROR: red step never produced a test failure; mutation is NOT counted as red
+[FAIL] P14-ADV-09 Find highlight local coordinates overflow i32 addition before viewport clipping: unexpected error: [Errno 28] No space left on device
+[FAIL] P14-ADV-10 Tab slot multiplication overflows i32 for very large tab counts: unexpected error: fixed snippet count != 1 for P14-ADV-10 Tab slot multiplication overflows i32 for very large tab counts
+[FAIL] P14-ADV-11 Context menu card surface missing hit blocker so non-item clicks fall through to tabs: unexpected error: fixed snippet count != 1 for P14-ADV-11 Context menu card surface missing hit blocker so non-item clicks fall through to tabs
+[FAIL] P14-ADV-12 Main menu card surface missing hit blocker on header and separator areas: unexpected error: fixed snippet count != 1 for P14-ADV-12 Main menu card surface missing hit blocker on header and separator areas
+[FAIL] P14-ADV-13 Esc in Omnibox EDIT closes lower suggestion layer while higher context/main menu stays open: unexpected error: fixed snippet count != 1 for P14-ADV-13 Esc in Omnibox EDIT closes lower suggestion layer while higher context/main menu stays open
+[FAIL] P14-ADV-14 Suggestion Up/Down keyboard selection cycles past 7 rendered rows into invisible items: unexpected error: fixed snippet count != 1 for P14-ADV-14 Suggestion Up/Down keyboard selection cycles past 7 rendered rows into invisible items
+[FAIL] P14-ADV-15 Middle click guard inverted for menu_open allows closing tabs underneath open menus: unexpected error: fixed snippet count != 1 for P14-ADV-15 Middle click guard inverted for menu_open allows closing tabs underneath open menus
+[FAIL] P14-ADV-16 bookmark toggle toast reports removed when add fails at bookmark limit: unexpected error: fixed snippet count != 1 for P14-ADV-16 bookmark toggle toast reports removed when add fails at bookmark limit
+
+Matrix written to tests\results\red_green_matrix.json

@@ -1,0 +1,69 @@
+{
+  "head_sha": "962c78ffd6afbc9599f652eaa9537998c9ad090d",
+  "runs": [
+    {
+      "label": "t1_cold",
+      "shards": 1,
+      "target_root": "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1",
+      "rc": 0,
+      "wall_s": 1566.212,
+      "all_passed": true,
+      "passed_count": 98,
+      "total": 98,
+      "red_rcs": [
+        101
+      ],
+      "red_classes": [
+        "test_failed"
+      ],
+      "infra_retries": 0,
+      "matrix_file": "evidence/p19_gate_bench_v2/matrix_t1_cold.json",
+      "log_file": "evidence/p19_gate_bench_v2/run_t1_cold.log"
+    },
+    {
+      "label": "t4_cold",
+      "shards": 4,
+      "target_root": "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t4",
+      "rc": 0,
+      "wall_s": 1592.147,
+      "all_passed": true,
+      "passed_count": 98,
+      "total": 98,
+      "red_rcs": [
+        101
+      ],
+      "red_classes": [
+        "test_failed"
+      ],
+      "infra_retries": 0,
+      "matrix_file": "evidence/p19_gate_bench_v2/matrix_t4_cold.json",
+      "log_file": "evidence/p19_gate_bench_v2/run_t4_cold.log"
+    },
+    {
+      "label": "t1_warm",
+      "shards": 1,
+      "target_root": "C:\\Users\\Public\\xingtian_gate_bench_v2\\target_t1",
+      "rc": 1,
+      "wall_s": 622.12,
+      "all_passed": false,
+      "passed_count": 1,
+      "total": 98,
+      "red_rcs": [
+        -1,
+        101
+      ],
+      "red_classes": [
+        "infra_error",
+        "test_failed"
+      ],
+      "infra_retries": -162,
+      "matrix_file": "evidence/p19_gate_bench_v2/matrix_t1_warm.json",
+      "log_file": "evidence/p19_gate_bench_v2/run_t1_warm.log"
+    }
+  ],
+  "completed_all_four_planned_runs": false,
+  "abort_reason": "t1_warm aborted with rc=1 after C: drive free space dropped to 0.02 GB (os error 112 disk full in 97/98 items); planned t4_warm was never started",
+  "cold_speedup_t1_over_t4": 0.9837,
+  "linker": "rust-lld (script default _fast_linker_env())",
+  "target_location": "C: NVMe (free space before benchmark was already critically low; pagefile.sys ~31.8 GB)"
+}

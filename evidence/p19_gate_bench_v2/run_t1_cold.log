@@ -1,0 +1,199 @@
+[shard 0] 1/98 idx=0 PASS item_s=28.88 elapsed_s=28.88
+[shard 0] 2/98 idx=1 PASS item_s=7.79 elapsed_s=36.67
+[shard 0] 3/98 idx=2 PASS item_s=7.89 elapsed_s=44.56
+[shard 0] 4/98 idx=3 PASS item_s=20.94 elapsed_s=65.50
+[shard 0] 5/98 idx=4 PASS item_s=27.19 elapsed_s=92.69
+[shard 0] 6/98 idx=5 PASS item_s=7.98 elapsed_s=100.67
+[shard 0] 7/98 idx=6 PASS item_s=8.32 elapsed_s=108.98
+[shard 0] 8/98 idx=7 PASS item_s=7.96 elapsed_s=116.95
+[shard 0] 9/98 idx=8 PASS item_s=9.21 elapsed_s=126.16
+[shard 0] 10/98 idx=9 PASS item_s=8.61 elapsed_s=134.77
+[shard 0] 11/98 idx=10 PASS item_s=10.65 elapsed_s=145.42
+[shard 0] 12/98 idx=11 PASS item_s=9.21 elapsed_s=154.63
+[shard 0] 13/98 idx=12 PASS item_s=10.24 elapsed_s=164.87
+[shard 0] 14/98 idx=13 PASS item_s=11.67 elapsed_s=176.54
+[shard 0] 15/98 idx=14 PASS item_s=9.48 elapsed_s=186.02
+[shard 0] 16/98 idx=15 PASS item_s=8.89 elapsed_s=194.92
+[shard 0] 17/98 idx=16 PASS item_s=8.99 elapsed_s=203.90
+[shard 0] 18/98 idx=17 PASS item_s=9.01 elapsed_s=212.92
+[shard 0] 19/98 idx=18 PASS item_s=27.12 elapsed_s=240.03
+[shard 0] 20/98 idx=19 PASS item_s=42.71 elapsed_s=282.75
+[shard 0] 21/98 idx=20 PASS item_s=9.43 elapsed_s=292.18
+[shard 0] 22/98 idx=21 PASS item_s=10.03 elapsed_s=302.20
+[shard 0] 23/98 idx=22 PASS item_s=8.35 elapsed_s=310.55
+[shard 0] 24/98 idx=23 PASS item_s=37.88 elapsed_s=348.43
+[shard 0] 25/98 idx=24 PASS item_s=32.09 elapsed_s=380.51
+[shard 0] 26/98 idx=25 PASS item_s=8.67 elapsed_s=389.19
+[shard 0] 27/98 idx=26 PASS item_s=8.04 elapsed_s=397.23
+[shard 0] 28/98 idx=27 PASS item_s=10.50 elapsed_s=407.73
+[shard 0] 29/98 idx=28 PASS item_s=49.36 elapsed_s=457.09
+[shard 0] 30/98 idx=29 PASS item_s=19.19 elapsed_s=476.28
+[shard 0] 31/98 idx=30 PASS item_s=41.80 elapsed_s=518.08
+[shard 0] 32/98 idx=31 PASS item_s=26.03 elapsed_s=544.11
+[shard 0] 33/98 idx=32 PASS item_s=10.88 elapsed_s=554.99
+[shard 0] 34/98 idx=33 PASS item_s=8.23 elapsed_s=563.22
+[shard 0] 35/98 idx=34 PASS item_s=11.57 elapsed_s=574.79
+[shard 0] 36/98 idx=35 PASS item_s=38.91 elapsed_s=613.70
+[shard 0] 37/98 idx=36 PASS item_s=32.70 elapsed_s=646.41
+[shard 0] 38/98 idx=37 PASS item_s=10.08 elapsed_s=656.49
+[shard 0] 39/98 idx=38 PASS item_s=8.83 elapsed_s=665.32
+[shard 0] 40/98 idx=39 PASS item_s=9.81 elapsed_s=675.13
+[shard 0] 41/98 idx=40 PASS item_s=39.84 elapsed_s=714.97
+[shard 0] 42/98 idx=41 PASS item_s=31.27 elapsed_s=746.24
+[shard 0] 43/98 idx=42 PASS item_s=26.70 elapsed_s=772.94
+[shard 0] 44/98 idx=43 PASS item_s=25.60 elapsed_s=798.54
+[shard 0] 45/98 idx=44 PASS item_s=8.20 elapsed_s=806.74
+[shard 0] 46/98 idx=45 PASS item_s=7.86 elapsed_s=814.60
+[shard 0] 47/98 idx=46 PASS item_s=6.88 elapsed_s=821.49
+[shard 0] 48/98 idx=47 PASS item_s=5.47 elapsed_s=826.95
+[shard 0] 49/98 idx=48 PASS item_s=5.49 elapsed_s=832.44
+[shard 0] 50/98 idx=49 PASS item_s=16.46 elapsed_s=848.90
+[shard 0] 51/98 idx=50 PASS item_s=7.75 elapsed_s=856.64
+[shard 0] 52/98 idx=51 PASS item_s=6.62 elapsed_s=863.26
+[shard 0] 53/98 idx=52 PASS item_s=7.79 elapsed_s=871.05
+[shard 0] 54/98 idx=53 PASS item_s=7.08 elapsed_s=878.13
+[shard 0] 55/98 idx=54 PASS item_s=25.30 elapsed_s=903.43
+[shard 0] 56/98 idx=55 PASS item_s=18.62 elapsed_s=922.04
+[shard 0] 57/98 idx=56 PASS item_s=15.62 elapsed_s=937.67
+[shard 0] 58/98 idx=57 PASS item_s=14.79 elapsed_s=952.46
+[shard 0] 59/98 idx=58 PASS item_s=7.09 elapsed_s=959.54
+[shard 0] 60/98 idx=59 PASS item_s=7.43 elapsed_s=966.97
+[shard 0] 61/98 idx=60 PASS item_s=13.20 elapsed_s=980.17
+[shard 0] 62/98 idx=61 PASS item_s=18.84 elapsed_s=999.01
+[shard 0] 63/98 idx=62 PASS item_s=33.05 elapsed_s=1032.06
+[shard 0] 64/98 idx=63 PASS item_s=35.37 elapsed_s=1067.43
+[shard 0] 65/98 idx=64 PASS item_s=9.54 elapsed_s=1076.97
+[shard 0] 66/98 idx=65 PASS item_s=14.52 elapsed_s=1091.49
+[shard 0] 67/98 idx=66 PASS item_s=11.05 elapsed_s=1102.54
+[shard 0] 68/98 idx=67 PASS item_s=9.21 elapsed_s=1111.75
+[shard 0] 69/98 idx=68 PASS item_s=25.23 elapsed_s=1136.98
+[shard 0] 70/98 idx=69 PASS item_s=19.53 elapsed_s=1156.51
+[shard 0] 71/98 idx=70 PASS item_s=17.09 elapsed_s=1173.59
+[shard 0] 72/98 idx=71 PASS item_s=16.88 elapsed_s=1190.47
+[shard 0] 73/98 idx=72 PASS item_s=20.33 elapsed_s=1210.80
+[shard 0] 74/98 idx=73 PASS item_s=10.84 elapsed_s=1221.64
+[shard 0] 75/98 idx=74 PASS item_s=13.44 elapsed_s=1235.08
+[shard 0] 76/98 idx=75 PASS item_s=21.35 elapsed_s=1256.43
+[shard 0] 77/98 idx=76 PASS item_s=17.50 elapsed_s=1273.93
+[shard 0] 78/98 idx=77 PASS item_s=18.16 elapsed_s=1292.09
+[shard 0] 79/98 idx=78 PASS item_s=15.03 elapsed_s=1307.12
+[shard 0] 80/98 idx=79 PASS item_s=11.71 elapsed_s=1318.83
+[shard 0] 81/98 idx=80 PASS item_s=10.31 elapsed_s=1329.14
+[shard 0] 82/98 idx=81 PASS item_s=8.51 elapsed_s=1337.65
+[shard 0] 83/98 idx=82 PASS item_s=14.77 elapsed_s=1352.42
+[shard 0] 84/98 idx=83 PASS item_s=29.43 elapsed_s=1381.85
+[shard 0] 85/98 idx=84 PASS item_s=24.98 elapsed_s=1406.84
+[shard 0] 86/98 idx=85 PASS item_s=20.35 elapsed_s=1427.19
+[shard 0] 87/98 idx=86 PASS item_s=10.48 elapsed_s=1437.67
+[shard 0] 88/98 idx=87 PASS item_s=7.43 elapsed_s=1445.10
+[shard 0] 89/98 idx=88 PASS item_s=6.74 elapsed_s=1451.84
+[shard 0] 90/98 idx=89 PASS item_s=9.89 elapsed_s=1461.74
+[shard 0] 91/98 idx=90 PASS item_s=7.09 elapsed_s=1468.83
+[shard 0] 92/98 idx=91 PASS item_s=19.71 elapsed_s=1488.54
+[shard 0] 93/98 idx=92 PASS item_s=23.03 elapsed_s=1511.57
+[shard 0] 94/98 idx=93 PASS item_s=18.84 elapsed_s=1530.41
+[shard 0] 95/98 idx=94 PASS item_s=12.81 elapsed_s=1543.23
+[shard 0] 96/98 idx=95 PASS item_s=6.84 elapsed_s=1550.07
+[shard 0] 97/98 idx=96 PASS item_s=6.57 elapsed_s=1556.64
+[shard 0] 98/98 idx=97 PASS item_s=8.12 elapsed_s=1564.76
+[shard 0] summary ok=98/98 elapsed_s=1564.76
+[PASS] A-1 cross-tenant drop: package=aiweb-core target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] A-2 empty context identity: package=aiweb-core target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] A-3 Unauthorized -> 401: package=aiweb-core target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] B-1 uncertain effect retry_safe when reconciled: package=aiweb-core target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] A-4 resume past barrier: package=aiweb-core target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] C-1 cross-page event order fabricated: package=aiweb-core target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] C-2 concurrent snapshot diff silently ordered: package=aiweb-core target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] C-3 stale locator reused after mutation: package=aiweb-core target=adversarial_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P2-03 clock lease expiry boundary relaxed: package=aiweb-core target=clock_lease_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P2-04 uncertain effect marked retry_safe: package=aiweb-core target=effect_journal_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P2-08 sensitive key not redacted: package=aiweb-core target=audit_trail_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P3-02 A2A terminal states can be escaped: package=aiweb-core target=a2a_task_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P3-03 stale epoch accepted after handoff: package=aiweb-core target=handoff_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P3-04 compaction drops pinned items: package=aiweb-core target=context_budget_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P3-05 stale snapshot reference accepted: package=aiweb-core target=observation_ref_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P4-01 stale generation accepted by read: package=aiweb-core target=origin_isolation_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P4-03 expired credential handle accepted by use_handle: package=aiweb-core target=credential_broker_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P4-04 divergent memory signals admitted by admit: package=aiweb-core target=resource_limits_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P4-06 missing capability admitted by sandbox admit: package=aiweb-core target=sandbox_admission_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P6-01 unknown scenario accepted by /api/run: package=aiweb-console target=console_scenarios_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P5-01 unknown invoke command accepted: package=aiweb-console target=console_api_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] console response security header dropped (nosniff): package=aiweb-console target=console_scenarios_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] console request-size cap removed: package=aiweb-console target=console_scenarios_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P7-01 unknown batch scenario accepted: package=aiweb-console target=console_batch_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P7-01 report drops fixture-only boundary flag: package=aiweb-console target=console_batch_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P7-01 session reset is a no-op: package=aiweb-console target=console_batch_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P7-01 single run not appended to session log: package=aiweb-console target=console_batch_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P8-01 contract drops fixture-only boundary flag: package=aiweb-console target=contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P8-01 sha256 replaced with fixed digest: package=aiweb-console target=contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P8-01 transcript drops durable-audit boundary: package=aiweb-console target=transcript_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P8-01 compare ignores expected digest: package=aiweb-console target=transcript_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P8-01 runs query accepts unknown parameter: package=aiweb-console target=transcript_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P8-04 contract and transcript routes missing: package=aiweb-console target=console_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P8-04 invalid runs query silently serves all runs: package=aiweb-console target=console_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P8-07 HTTP request reader stops after first read: package=aiweb-console target=http_framing_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P9-01 step trace not captured on record: package=aiweb-console target=trace_core_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P9-01 snapshot digest verification disabled: package=aiweb-console target=trace_core_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P9-01 import skips session restore: package=aiweb-console target=trace_core_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P9-01 diff always reports equal: package=aiweb-console target=trace_core_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P9-02 diagnostics endpoint list missing: package=aiweb-console target=ui_diagnostics_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P9-02 diagnostics panel buttons missing: package=aiweb-console target=ui_diagnostics_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P9-04 diagnostics routes missing: package=aiweb-console target=console_diagnostics_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P9-04 invalid snapshot accepted by verify route: package=aiweb-console target=console_diagnostics_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P10-01 headless mode refusal removed: package=aiweb-headed target=headed_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P10-01 unknown --mode silently accepted: package=aiweb-headed target=headed_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P10-01 unknown scenario accepted: package=aiweb-headed target=headed_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P10-01 bounded log cap removed: package=aiweb-headed target=headed_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P10-01 kernel isolation flag flipped: package=aiweb-headed target=headed_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P10-01 mode banner weakened: package=aiweb-headed target=headed_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P11-01 headless mode refusal removed: package=aiweb-ego target=ego_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P11-01 unknown space accepted: package=aiweb-ego target=ego_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P11-01 handoff epoch fencing removed: package=aiweb-ego target=ego_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P11-01 z-buffer depth test disabled: package=aiweb-ego target=ego_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P11-01 toon outline pass removed: package=aiweb-ego target=ego_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P11-02 WebGL depth test removed: package=aiweb-console target=aiweb-console red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P12-01 reset epoch monotonicity removed: package=aiweb-ego target=ego_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P12-01 handoff generation advance removed: package=aiweb-ego target=ego_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P12-01 user control agent writes allowed: package=aiweb-ego target=ego_contract_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P12-02 WebGL outline depth bias removed: package=aiweb-console target=aiweb-console red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P12-02 API-derived Ego state replaced with hardcoded epoch: package=aiweb-console target=aiweb-console red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P13-01 relative dot-dot path normalization removed: package=aiweb-core target=url_http_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P13-01 https refusal bypassed: package=aiweb-core target=url_http_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P13-01 http content-length body cap bypassed: package=aiweb-core target=url_http_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P13-02 html void element pushed onto open stack: package=aiweb-core target=html_css_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P13-03 css specificity tuple order reversed: package=aiweb-core target=html_css_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P13-04 layout display none subtree not skipped: package=aiweb-core target=browser_kernel_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P13-04 browser snapshot generation staleness check removed: package=aiweb-core target=browser_kernel_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P13-04 browser agent_navigate epoch fencing bypassed: package=aiweb-core target=browser_kernel_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P13-05 workspace pin generation staleness check removed: package=aiweb-ego target=ego_browser_3d_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P13-05 3D page quad click UV mapping removed: package=aiweb-ego target=ego_browser_3d_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P13-05 3D Back dock action replaced with Home navigation: package=aiweb-ego target=ego_browser_3d_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P13-05 workspace agent_open_url bypasses handoff epoch fencing: package=aiweb-ego target=ego_browser_3d_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-01 link_at skips relative URL resolution and returns current page URL: package=aiweb-core target=chrome_basics_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-01 find_in_page query is not lowercased (case sensitivity regression): package=aiweb-core target=chrome_basics_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-01 zoom relayout fails to scale font size: package=aiweb-core target=chrome_basics_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-03 background open_in_new_tab steals foreground tab focus: package=aiweb-ego target=chrome_workspace_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-03 toggle_bookmark_current fails to remove existing bookmark: package=aiweb-ego target=chrome_workspace_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-03 open_omnibox routes local search query to about:home instead of search: package=aiweb-ego target=chrome_workspace_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-03 open_target stops intercepting about:clear-history command: package=aiweb-ego target=chrome_workspace_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-02 toon toolbar Back button remains clickable when history empty: package=aiweb-ego target=toon_chrome_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-04 main menu disabled items bypass enabled guard and execute: package=aiweb-ego target=toon_window_dispatch_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-04 CopyLinkUrl context command fails to fill clipboard output buffer: package=aiweb-ego target=toon_window_dispatch_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-01 Outbound HTTP request line/Host CRLF header injection via public Url fields: package=aiweb-core target=p14_adversarial_core_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-02 Bare CR control characters accepted inside HTTP response header lines and cookie jar: package=aiweb-core target=p14_adversarial_core_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-03 Percent-encoded leading double slash in file URL path bypasses UNC/authority check: package=aiweb-core target=p14_adversarial_core_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-04 HttpFetcher file scheme ignores non-empty remote Url.host on directly constructed Url: package=aiweb-core target=p14_adversarial_core_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-05 Failed new_tab target leaves previous tab pins attached to fresh active session: package=aiweb-ego target=p14_adversarial_workspace_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-06 about:search prefix lookalike URLs wrongly intercepted as local search pages: package=aiweb-ego target=p14_adversarial_workspace_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-07 Bookmark URLs stored without canonicalization causing dedup/toggle mismatch: package=aiweb-ego target=p14_adversarial_workspace_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-08 RectI::right overflows i32 on extreme rect coordinates instead of saturating: package=aiweb-ego target=p14_adversarial_ui_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-09 Find highlight local coordinates overflow i32 addition before viewport clipping: package=aiweb-ego target=p14_adversarial_ui_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-10 Tab slot multiplication overflows i32 for very large tab counts: package=aiweb-ego target=p14_adversarial_ui_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-11 Context menu card surface missing hit blocker so non-item clicks fall through to tabs: package=aiweb-ego target=p14_adversarial_ui_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-12 Main menu card surface missing hit blocker on header and separator areas: package=aiweb-ego target=p14_adversarial_ui_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-13 Esc in Omnibox EDIT closes lower suggestion layer while higher context/main menu stays open: package=aiweb-ego target=p14_adversarial_ui_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-14 Suggestion Up/Down keyboard selection cycles past 7 rendered rows into invisible items: package=aiweb-ego target=p14_adversarial_ui_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-15 Middle click guard inverted for menu_open allows closing tabs underneath open menus: package=aiweb-ego target=p14_adversarial_ui_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+[PASS] P14-ADV-16 bookmark toggle toast reports removed when add fails at bookmark limit: package=aiweb-ego target=p14_adversarial_ui_regressions red=True (rc=101, test_failed, attempts=1) green=True (rc=0/0, ok/ok, attempts=1/1)
+
+Matrix written to tests\results\red_green_matrix.json

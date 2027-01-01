@@ -47,10 +47,16 @@
       "id": "P19-01",
       "name": "WebDriver tag name 白名单、enabled/selected 与元素截图 element_ref 裁剪",
       "track": "WEBDRIVER_STATIC_SUBSET_GAP_FILL",
-      "parent_wps": ["WP-6.03", "WP-4.06", "WP-4.05"],
+      "parent_wps": [
+        "WP-6.03",
+        "WP-4.06",
+        "WP-4.05"
+      ],
       "scope": "fixture_only",
       "status": "fixture_tests_passed",
-      "blocking_decisions": ["DEC-03"],
+      "blocking_decisions": [
+        "DEC-03"
+      ],
       "owner_role": "webdriver-subset-dev",
       "exit_evidence": [
         "apps/aiweb-console/src/webdriver_compat.rs",
@@ -62,10 +68,16 @@
       "id": "P19-02",
       "name": "HttpFetcher 只许收紧的额外策略钩子链（不可短路内置安全闸）",
       "track": "HTTP_FETCHER_TIGHTEN_ONLY_POLICY_HOOKS",
-      "parent_wps": ["WP-3.05", "WP-2.05"],
+      "parent_wps": [
+        "WP-3.05",
+        "WP-2.05"
+      ],
       "scope": "fixture_only",
       "status": "fixture_tests_passed",
-      "blocking_decisions": ["DEC-09", "ADR-DD-003"],
+      "blocking_decisions": [
+        "DEC-09",
+        "ADR-DD-003"
+      ],
       "owner_role": "core-http-policy-dev",
       "exit_evidence": [
         "crates/aiweb-core/src/http_client.rs",
@@ -77,10 +89,17 @@
       "id": "P19-03",
       "name": "有界会话状态导出/恢复（池 op 31→33、REST 暴露、MCP 不上架）",
       "track": "BOUNDED_SESSION_STATE_EXPORT_IMPORT",
-      "parent_wps": ["WP-3.01", "WP-3.06", "WP-4.01"],
+      "parent_wps": [
+        "WP-3.01",
+        "WP-3.06",
+        "WP-4.01"
+      ],
       "scope": "fixture_only",
       "status": "fixture_tests_passed",
-      "blocking_decisions": ["DEC-03", "DD-018"],
+      "blocking_decisions": [
+        "DEC-03",
+        "DD-018"
+      ],
       "owner_role": "session-state-dev",
       "exit_evidence": [
         "apps/aiweb-console/src/headless_pool/ops_state_io.rs",
@@ -92,35 +111,55 @@
       "id": "P19-04",
       "name": "性能/稳定性实跑与本地配对 A/B（独占机器墙钟 soak 与预注册对比）",
       "track": "LOCAL_SOAK_AND_PREREGISTERED_PAIRED_AB",
-      "parent_wps": ["WP-7.05", "WP-7.02", "WP-5.03"],
+      "parent_wps": [
+        "WP-7.05",
+        "WP-7.02",
+        "WP-5.03"
+      ],
       "scope": "fixture_only",
       "status": "fixture_tests_passed",
-      "blocking_decisions": ["DEC-07", "ADR-RED-006"],
+      "blocking_decisions": [
+        "DEC-07",
+        "ADR-RED-006"
+      ],
       "owner_role": "perf-benchmark-runner",
       "exit_evidence": [
         "apps/aiweb-console/examples/perf_harness/main.rs",
         "apps/aiweb-console/src/perf_stats.rs",
         "docs/assessment/p18-local-perf-preregistration.json",
-        "evidence/execution_2026-12-31_p19_perf_ab_status.md", "evidence/execution_2026-12-31_p19_perf_ab_results.md", "evidence/execution_2026-12-31_p19_2h_soak_and_ab_results.md",
-        "evidence/p19_perf_final/soak_7200s.json", "evidence/p19_perf_final/ab_results.json"
+        "evidence/execution_2026-12-31_p19_perf_ab_status.md",
+        "evidence/execution_2026-12-31_p19_perf_ab_results.md",
+        "evidence/execution_2026-12-31_p19_2h_soak_and_ab_results.md",
+        "evidence/p19_perf_final/soak_7200s.json",
+        "evidence/p19_perf_final/ab_results.json"
       ]
     },
     {
       "id": "P19-05",
       "name": "红绿门禁 --shards 跨 worktree 分片并行、--dry-run-plan 与 preflight rc=2 拦截",
       "track": "RED_GREEN_GATE_CROSS_WORKTREE_SHARDING",
-      "parent_wps": ["WP-7.01", "WP-7.06", "WP-8.01"],
+      "parent_wps": [
+        "WP-7.01",
+        "WP-7.06",
+        "WP-8.01"
+      ],
       "scope": "fixture_only",
       "status": "fixture_tests_passed",
-      "blocking_decisions": ["DEC-12"],
+      "blocking_decisions": [
+        "DEC-12"
+      ],
       "owner_role": "ci-gate-runner-dev",
       "exit_evidence": [
         "tests/scripts/run_red_green_gate.py",
         ".github/workflows/ci.yml",
         "apps/aiweb-console/tests/p19_gate_runner_contract_tests.rs",
-        "evidence/execution_2026-12-31_p19_gate_shards.md", "evidence/execution_2026-12-31_p19_gate_shards_bench.md"
+        "evidence/execution_2026-12-31_p19_gate_shards.md",
+        "evidence/execution_2026-12-31_p19_gate_shards_bench.md",
+        "evidence/execution_2026-12-31_p19_gate_shards_bench_v2.md",
+        "evidence/p19_gate_bench_v2/summary.json",
+        "evidence/p19_ci_runs/ci_runs_summary.json"
       ]
     }
   ],
-  "notes": "P19 closeout: all 5 formal WPs P19-01..P19-05 are fixture_tests_passed at scope=fixture_only (fixture WP completion, NOT release/browser/sandbox acceptance). P19-04 full 2h soak executed on clean commit 0310bb0: real wall 7200.051470s, 37627325 ops attempted/completed, 0 errors, tiers 8/16/32 all covered, 1522565 complete session+tab churn cycles, active_sessions_after_cleanup=0, handles 82->81, plus final paired A/B (5 pairs 16vs64 all 4 non-inferior; 10 pairs 16vs4 overload 0 errors). See evidence/execution_2026-12-31_p19_2h_soak_and_ab_results.md. P19-05 remote CI with group-clustered sharding and lld linker reached 235.0s run wall on 0310bb0 (vs 377.0s P16 baseline = 37.7% faster); local T1/T4 NVMe benchmark recorded separately. All G-P19-1..4 remain achieved=false with evidence_file=null; 56 planned group tests remain unexecuted; 27 validators, 98 mutation items and release_gate rc=4 unchanged."
+  "notes": "P19 closeout: all 5 formal WPs P19-01..P19-05 are fixture_tests_passed at scope=fixture_only (fixture WP completion, NOT release/browser/sandbox acceptance). P19-04 full 2h soak executed on clean commit 0310bb0: real wall 7200.051470s, 37627325 ops attempted/completed, 0 errors, tiers 8/16/32 all covered, 1522565 complete session+tab churn cycles, active_sessions_after_cleanup=0, handles 82->81, plus final paired A/B (5 pairs 16vs64 all 4 non-inferior; 10 pairs 16vs4 overload 0 errors). See evidence/execution_2026-12-31_p19_2h_soak_and_ab_results.md. P19-05 remote CI with group-clustered sharding and lld linker reached 256.0s (ebd1a06, -32.1%) and 235.0s (0310bb0, -37.7%) run wall vs 377.0s P16 baseline (both success, 98/98 PASS, 0 infra retries, identical matrix SHA-256; remote >=30% target achieved and reproduced). Local clean cold pair on 962c78f gave T1_cold=1566.212s and T4_cold=1592.147s (both 98/98 PASS, 0 infra retries, identical matrix SHA-256; cold speedup 0.9837x, local >=2.5x still not achieved); t1_warm aborted on C: disk-full os error 112 (0.02 GB free) and t4_warm never ran. See evidence/execution_2026-12-31_p19_gate_shards_bench_v2.md. All G-P19-1..4 remain achieved=false with evidence_file=null; 56 planned group tests remain unexecuted; 27 validators, 98 mutation items and release_gate rc=4 unchanged."
 }

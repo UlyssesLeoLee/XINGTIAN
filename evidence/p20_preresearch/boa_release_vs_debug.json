@@ -1,0 +1,58 @@
+{
+  "release_run_rc": 0,
+  "release_core_pass": "true",
+  "release_wall_s": 9.626,
+  "release_build_wall_s": 77.871,
+  "release_binary_size_bytes": 13196288,
+  "debug_binary_size_bytes": 15685632,
+  "release_metrics": {
+    "context_build_us_p50": 239.2,
+    "context_build_us_p95": 334.0,
+    "build_plus_eval_us_p50": 777.6,
+    "build_plus_eval_us_p95": 1144.1,
+    "json_roundtrip_mib_per_s": 4.6134,
+    "rss_end_peak_mib": 412.805
+  },
+  "debug_metrics": {
+    "context_build_us_p50": 1219.3,
+    "context_build_us_p95": 1465.3,
+    "build_plus_eval_us_p50": 6517.6,
+    "build_plus_eval_us_p95": 6909.3,
+    "json_roundtrip_mib_per_s": 1.0786,
+    "rss_end_peak_mib": 416.328
+  },
+  "side_by_side": {
+    "context_build_us_p50": {
+      "debug": 1219.3,
+      "release": 239.2,
+      "release_vs_debug_pct_change": -80.382
+    },
+    "context_build_us_p95": {
+      "debug": 1465.3,
+      "release": 334.0,
+      "release_vs_debug_pct_change": -77.206
+    },
+    "build_plus_eval_us_p50": {
+      "debug": 6517.6,
+      "release": 777.6,
+      "release_vs_debug_pct_change": -88.069
+    },
+    "build_plus_eval_us_p95": {
+      "debug": 6909.3,
+      "release": 1144.1,
+      "release_vs_debug_pct_change": -83.441
+    },
+    "json_roundtrip_mib_per_s": {
+      "debug": 1.0786,
+      "release": 4.6134,
+      "release_vs_debug_pct_change": 327.721
+    },
+    "rss_end_peak_mib": {
+      "debug": 416.328,
+      "release": 412.805,
+      "release_vs_debug_pct_change": -0.846
+    }
+  },
+  "json_throughput_speedup_pct": 327.721,
+  "cold_context_build_p50_reduction_pct": 80.382
+}

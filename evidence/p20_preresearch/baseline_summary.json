@@ -1,0 +1,241 @@
+{
+  "track": "P20_baseline_pocs",
+  "all_passed": true,
+  "delivery_repo_untouched": true,
+  "delivery_repo_integrity_details": {
+    "head_before": "f578514f75c694e64fb573e7ffde1f9e8f8c819f",
+    "head_after": "f578514f75c694e64fb573e7ffde1f9e8f8c819f",
+    "head_unchanged": true,
+    "tracked_git_diff_empty": true,
+    "preexisting_untracked_dot_workbuddy_untouched": true,
+    "note": "This agent wrote only under F:/XINGTIAN_wt/p20_run/baseline (and tmp dir F:/XINGTIAN_wt/p20_run/tmp/baseline). An untracked directory evidence/p20_oracle/ appeared in F:/XINGTIAN during the run from a concurrent P20 teammate agent (files dated Dec 31 23:23-23:26), not from this task.",
+    "delivery_html_rs_sha256_unchanged": true
+  },
+  "poc_archive_integrity": {
+    "files_checked": 2137,
+    "added": 0,
+    "removed": 0,
+    "changed": 0,
+    "untouched": true
+  },
+  "environment": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "cargo_home": "E://DevCache//cargo",
+    "cargo_offline": true,
+    "tmp_temp": "F://XINGTIAN_wt//p20_run//tmp//baseline",
+    "workspace": "F:/XINGTIAN_wt/p20_run/baseline"
+  },
+  "boa_debug": {
+    "build_rc": 0,
+    "build_wall_s": 82.925,
+    "binary_size_bytes": 15685632,
+    "rc": 0,
+    "expected_rc": 0,
+    "core_pass": true,
+    "core_pass_raw": "true",
+    "wall_s": 22.145,
+    "metrics": {
+      "context_build_us_p50": 1219.3,
+      "context_build_us_p95": 1465.3,
+      "build_plus_eval_us_p50": 6517.6,
+      "build_plus_eval_us_p95": 6909.3,
+      "json_roundtrip_mib_per_s": 1.0786,
+      "rss_end_peak_mib": 416.328
+    },
+    "cases": {
+      "R1_infinite_loop": {
+        "criterion_pass": true
+      },
+      "R2_cross_context": {
+        "default_isolation_pass": true
+      },
+      "R3_compute_budget": {
+        "loop_budget_pass": true
+      },
+      "R4_dom_host": {
+        "criterion_pass": true
+      },
+      "Promise_microtask": {
+        "fixture1_match": true,
+        "fixture2_match": true
+      }
+    },
+    "stdout_log": "logs/boa_green_debug.log",
+    "note": "stderr contains the expected caught panic message from R4 host_panic catch_unwind check; process exit code is 0.",
+    "pass": true
+  },
+  "boa_red": {
+    "microtask_order": {
+      "rc": 101,
+      "rc_hex": "0x65",
+      "expected_nonzero": true,
+      "pass": true,
+      "assert_msg_present": true,
+      "log": "logs/boa_red_microtask_order_debug.log"
+    },
+    "host_leak": {
+      "rc": 101,
+      "rc_hex": "0x65",
+      "expected_nonzero": true,
+      "pass": true,
+      "assert_msg_present": true,
+      "log": "logs/boa_red_host_leak_debug.log"
+    },
+    "panic_escape": {
+      "rc": 101,
+      "rc_hex": "0x65",
+      "expected_nonzero": true,
+      "pass": true,
+      "assert_msg_present": true,
+      "log": "logs/boa_red_panic_escape_debug.log"
+    },
+    "license_trace": {
+      "rc": 101,
+      "rc_hex": "0x65",
+      "expected_nonzero": true,
+      "pass": true,
+      "assert_msg_present": true,
+      "log": "logs/boa_red_license_trace_debug.log"
+    },
+    "red_all_passed": true
+  },
+  "boa_release": {
+    "build_rc": 0,
+    "build_wall_s": 77.871,
+    "binary_size_bytes": 13196288,
+    "run_rc": 0,
+    "core_pass": true,
+    "wall_s": 9.626,
+    "metrics": {
+      "context_build_us_p50": 239.2,
+      "context_build_us_p95": 334.0,
+      "build_plus_eval_us_p50": 777.6,
+      "build_plus_eval_us_p95": 1144.1,
+      "json_roundtrip_mib_per_s": 4.6134,
+      "rss_end_peak_mib": 412.805
+    },
+    "comparison_vs_debug": {
+      "context_build_us_p50": {
+        "debug": 1219.3,
+        "release": 239.2,
+        "release_vs_debug_pct_change": -80.382
+      },
+      "context_build_us_p95": {
+        "debug": 1465.3,
+        "release": 334.0,
+        "release_vs_debug_pct_change": -77.206
+      },
+      "build_plus_eval_us_p50": {
+        "debug": 6517.6,
+        "release": 777.6,
+        "release_vs_debug_pct_change": -88.069
+      },
+      "build_plus_eval_us_p95": {
+        "debug": 6909.3,
+        "release": 1144.1,
+        "release_vs_debug_pct_change": -83.441
+      },
+      "json_roundtrip_mib_per_s": {
+        "debug": 1.0786,
+        "release": 4.6134,
+        "release_vs_debug_pct_change": 327.721
+      },
+      "rss_end_peak_mib": {
+        "debug": 416.328,
+        "release": 412.805,
+        "release_vs_debug_pct_change": -0.846
+      }
+    },
+    "json_throughput_speedup_pct": 327.721,
+    "cold_context_build_p50_reduction_pct": 80.382,
+    "results_json": "out/boa_results_release.json",
+    "comparison_json": "out/boa_release_vs_debug.json",
+    "pass": true
+  },
+  "html": {
+    "build_rc": 0,
+    "green_rc": 0,
+    "green_assertions": "PASS",
+    "cases_total": 18,
+    "exact_full_tree_matches": 0,
+    "body_fragment_exact_matches": 5,
+    "mean_tag_multiset_f1": 0.55873,
+    "mean_parent_child_tag_edge_f1": 0.461047,
+    "html5ever_panics": 0,
+    "self_parser_panics": 0,
+    "self_panics": 0,
+    "geometry_oracle_status": "partial_oracle_not_installed",
+    "red": {
+      "recovery": {
+        "rc": 101,
+        "expected_nonzero": true,
+        "pass": true
+      },
+      "geometry": {
+        "rc": 101,
+        "expected_nonzero": true,
+        "pass": true,
+        "reason_token": "partial_oracle_not_installed",
+        "partial_oracle_reason_present": true
+      },
+      "license": {
+        "rc": 101,
+        "expected_nonzero": true,
+        "pass": true
+      }
+    },
+    "red_all_passed": true,
+    "trait_red_rc": 1,
+    "trait_red_first_error": "error[E0053]: method `parse` has an incompatible type for trait",
+    "trait_red_pass": true,
+    "results_json": "out/html_cases_results.json",
+    "note": "exact_full_tree_matches=0/18 and body_fragment_exact_matches=5/18 are expected measured gaps between aiweb self-html and html5ever (green gate asserts html5ever invariants + zero panics, not self-parser equivalence).",
+    "pass": true
+  },
+  "license": {
+    "boa": {
+      "full_target_unique_third_party_name_version": 135,
+      "full_target_unique_names": 133,
+      "packages_in_metadata_including_root": 136,
+      "windows_msvc_filter_unique_third_party_name_version": 131,
+      "windows_msvc_filter_unique_names": 129,
+      "archived_full_target": 135,
+      "non_allowlisted_flagged_count": 15,
+      "matches_archived_closure": true,
+      "license_groups_equal_archived": true,
+      "packages_detail_equal_archived": true,
+      "cargo_lock_sha256_equal_archived": true,
+      "rerun_json": "out/boa_license_closure_rerun.json",
+      "windows_filter_rerun_json": "out/boa_license_closure_windows_rerun.json"
+    },
+    "html": {
+      "full_target_unique_third_party_name_version": 35,
+      "full_target_unique_names": 35,
+      "packages_in_metadata_including_root": 36,
+      "windows_msvc_filter_unique_third_party_name_version": 30,
+      "windows_msvc_filter_unique_names": 30,
+      "archived_full_target": 35,
+      "non_allowlisted_flagged_count": 1,
+      "matches_archived_closure": true,
+      "license_groups_equal_archived": true,
+      "packages_detail_equal_archived": true,
+      "cargo_lock_sha256_equal_archived": true,
+      "rerun_json": "out/html_license_closure_rerun.json",
+      "windows_filter_rerun_json": "out/html_license_closure_windows_rerun.json"
+    },
+    "cargo_tree_sha256_note": "cargo_tree_sha256 differs from archived only because cargo tree line 1 embeds the root manifest path (F://XINGTIAN_wt//p20_run//baseline//src_copy//... vs F://XINGTIAN_poc//...); all lines 2..end are byte-identical and Cargo.lock sha256 matches exactly.",
+    "allowlist_note": "Flagged counts (15 boa / 1 html) are identical to archived audit script output. Most are Unlicense OR MIT / Zlib OR MIT OR Apache-2.0 (MIT/Apache-2.0 OR option available) or BSL-1.0 OR Apache-2.0; r-efi has MIT OR Apache-2.0 OR LGPL-2.1-or-later options. Status remains DRAFT_PENDING_SIGNATURE.",
+    "pass": true
+  },
+  "stylo": {
+    "metadata_only": true,
+    "stylo_compiled": false,
+    "reason": "per P20 doc policy: no full Stylo compile spike authorized",
+    "metadata_rc": 0,
+    "packages_len": 143,
+    "stylo_0_26_0_present": true,
+    "metadata_json": "out/stylo_metadata_rerun.json",
+    "pass": true
+  }
+}

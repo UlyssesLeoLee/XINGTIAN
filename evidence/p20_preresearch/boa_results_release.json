@@ -1,0 +1,27 @@
+{
+  "status": "DRAFT_PENDING_SIGNATURE",
+  "boa_version": "0.22.0",
+  "features_enabled": [],
+  "rss_start_now_mib": 6.137,
+  "rss_start_peak_mib": 6.137,
+  "rss_end_now_mib": 15.539,
+  "rss_end_peak_mib": 412.805,
+  "bench_iterations": 40,
+  "context_build_us_p50": 239.20,
+  "context_build_us_p95": 334.00,
+  "context_build_us_min": 181.40,
+  "context_build_us_max": 349.50,
+  "build_plus_eval_us_p50": 777.60,
+  "build_plus_eval_us_p95": 1144.10,
+  "raw_context_build_us": [181.40,185.60,186.00,187.00,187.40,190.30,191.80,196.40,199.80,200.70,200.90,201.10,203.40,203.50,206.80,208.30,209.70,211.10,219.70,237.20,239.20,241.30,257.40,259.40,260.20,263.30,266.10,269.90,273.40,275.70,280.50,288.50,289.30,308.80,318.40,327.50,332.70,334.00,342.80,349.50],
+  "raw_build_plus_eval_us": [187.50,189.10,191.30,191.90,209.10,209.40,225.40,225.50,232.50,233.60,234.80,239.70,281.00,309.30,314.20,334.60,337.70,365.60,370.10,377.90,777.60,778.70,785.60,803.20,804.70,805.10,816.70,818.90,829.60,847.60,850.70,943.50,984.30,997.20,998.10,1078.90,1087.10,1144.10,1144.30,1201.50],
+  "json_roundtrip_mib_per_s": 4.6134,
+  "json_payload_bytes": 37791,
+  "results": [
+{"id":"R1_infinite_loop","criterion_pass":true,"loop_limit":10000,"elapsed_ms":0.5248,"error":"RuntimeLimitError: reached the maximum number of iteration loops on this execution\n    at <main> (unknown at :?:?)","engine_error":true,"after_eval":"42","js_try_catch_result":"ERR(RuntimeLimitError: reached the maximum number of iteration loops on this execution\n    at <main> (unknown at :1:1))","after_tc_health":"42","default_limit_child_timed_out_killed":true,"default_limit_child_elapsed_ms":2023.665,"default_limit_child_rc":1},
+{"id":"R2_cross_context","default_isolation_pass":true,"child_rc":0,"b_default_isolated":true,"raw_handle_bridge_closure_leak":true,"raw_handle_object_shared":true,"raw_handle_arraybuffer_shared":true,"raw_child_stdout":"B_DEFAULT_GLOBAL_ISOLATION=undefined|undefined\nFOREIGN_CLOSURE_RETURN_IN_B=A_SECRET\nFOREIGN_OBJ_PUSH_IN_B=3 ARRAYBUFFER_B_LEN=8 ARRAYBUFFER_A_BYTE0_AFTER_B_WRITE=65\nFOREIGN_OBJ_INSTANCEOF_B_OBJECT=false\n"},
+{"id":"R3_compute_budget","loop_budget_pass":true,"cpu_loop_error":"RuntimeLimitError: reached the maximum number of iteration loops on this execution\n    at <main> (unknown at :?:?)","cpu_loop_ms":4.5489,"after_cpu":"2","recursion_error":"RuntimeLimitError: reached the maximum number of recursive calls on this execution\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)\n    at f (unknown at :1:32)","recursion_ms":0.2916,"after_rec":"42","big_string_repeat_ms":210.0448,"big_string_repeat_result":"Some(16777216.0)","big_string_repeat_err":"","host_sleep_6x200ms_loop_ms":1201.7256,"host_hang_child_timeout_killed":true,"host_hang_child_elapsed_ms":1214.433},
+{"id":"R4_dom_host","criterion_pass":true,"query_ok":"node:1","catchable_error":"Error|DOM ref not found: #missing","uncaught_is_native":true,"after_host_error":"101","host_loop_interrupted":true,"host_loop_ms":14.8306,"host_loop_calls":50001,"after_host_loop":"5","rust_panic_caught":true,"ctx_a_after_panic":"42","fresh_b_after_panic":"64"},
+{"id":"Promise_microtask","fixture1_before_run_jobs":"before_jobs=sync1|sync2 run_jobs_err=false","fixture1_after":"sync1|sync2|then1|micro1|then2|then1a|micro1a","fixture1_expected":"sync1|sync2|then1|micro1|then2|then1a|micro1a","fixture1_match":true,"fixture2_after":"sync|catch:e1|q1|after:chain","fixture2_match":true,"generic_job_trap_order":"s|p1|p2|g1","frozen_upstream_oracle_installed":false}
+  ]
+}

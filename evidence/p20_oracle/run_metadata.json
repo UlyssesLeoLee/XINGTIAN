@@ -1,0 +1,43 @@
+{
+  "suite": "tests/playwright/specs/chromium-oracle.spec.ts",
+  "spec_sha256": "8153be09de959cc5e646cec7693e05acbe10285c341df0094d0472e5a3d2878f",
+  "spec_unmodified_from_git": true,
+  "node_version": "v22.23.4",
+  "playwright_test_version": "1.56.1",
+  "playwright_expected_revision": "chromium-1194",
+  "executable_used": "C:\\Users\\leo19\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe",
+  "chromium_product_version": "158.0.8127.18",
+  "runs": [
+    {
+      "attempt": 1,
+      "rc": 1,
+      "result": "failed_to_launch",
+      "reason": "Playwright 1.56.1 with headless:true defaulted to chromium-headless-shell revision 1194 (chromium_headless_shell-1194\\chrome-win\\headless_shell.exe not present); top-level use.executablePath was not honored for default headless shell channel",
+      "log_file_outside_repo": "F:/XINGTIAN_wt/p20_run/oracle/playwright_run.log"
+    },
+    {
+      "attempt": 2,
+      "rc": 0,
+      "result": "passed",
+      "expected": 2,
+      "unexpected": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "stats_duration_ms": 110973.0,
+      "test_durations_s": [
+        2.5,
+        0.295
+      ],
+      "fix": "set channel:'chromium' and launchOptions.executablePath to cached chromium-1254 chrome.exe; outputDir/reporter redirected via external config to avoid touching tracked repo files",
+      "config_content": "\nmodule.exports = {\n  testDir: 'F:/XINGTIAN/tests/playwright/specs',\n  workers: 2,\n  retries: 0,\n  timeout: 30000,\n  outputDir: 'F:/XINGTIAN_wt/p20_run/oracle/test-results',\n  reporter: [['list'], ['json', { outputFile: 'F:/XINGTIAN/evidence/p20_oracle/chromium_oracle_report.json' }]],\n  use: {\n    browserName: 'chromium',\n    channel: 'chromium',\n    headless: true,\n    launchOptions: { executablePath: 'C:/Users/leo19/AppData/Local/ms-playwright/chromium-1254/chrome-win64/chrome.exe' },\n    trace: 'retain-on-failure'\n  }\n};\n",
+      "log_file_outside_repo": "F:/XINGTIAN_wt/p20_run/oracle/playwright_run2.log"
+    }
+  ],
+  "report_json": "evidence/p20_oracle/chromium_oracle_report.json",
+  "report_json_sha256": "fa89ec8530d77b1163da74913b15b6ace728d916d7fb7f4270b0662c96aaeda9",
+  "boundary": [
+    "Oracle runs ONLY external Chromium on tests/fixtures/forms.html; it does NOT execute aiweb-native.",
+    "Oracle pass does not prove browser compatibility of aiweb-core.",
+    "56 group planned tests remain 未执行; release_gate remains rc=4 BLOCKED."
+  ]
+}

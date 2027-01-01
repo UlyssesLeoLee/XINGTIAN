@@ -1,0 +1,182 @@
+[
+  {
+    "run_id": 53055631599,
+    "head_sha": "ebd1a061d27361f232dd9870ef4e6821776580df",
+    "head_branch": "dev",
+    "conclusion": "success",
+    "created_at": "2026-12-31T23:29:45Z",
+    "updated_at": "2026-12-31T23:34:01Z",
+    "run_wall_s": 256.0,
+    "jobs": [
+      {
+        "name": "offline-rust-tests",
+        "conclusion": "success",
+        "dur_s": 89.0,
+        "steps": [
+          {
+            "name": "Run actions/checkout@v4",
+            "conclusion": "success",
+            "dur_s": 1.0
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "conclusion": "success",
+            "dur_s": 9.0
+          },
+          {
+            "name": "Cache isolated offline CI cargo target",
+            "conclusion": "success",
+            "dur_s": 11.0
+          },
+          {
+            "name": "Run controlled-fixture gates",
+            "conclusion": "success",
+            "dur_s": 64.0
+          },
+          {
+            "name": "Post Cache isolated offline CI cargo target",
+            "conclusion": "success",
+            "dur_s": 0.0
+          }
+        ]
+      },
+      {
+        "name": "red-green-mutation",
+        "conclusion": "success",
+        "dur_s": 239.0,
+        "steps": [
+          {
+            "name": "Run actions/checkout@v4",
+            "conclusion": "success",
+            "dur_s": 1.0
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "conclusion": "success",
+            "dur_s": 11.0
+          },
+          {
+            "name": "Cache isolated mutation cargo target",
+            "conclusion": "success",
+            "dur_s": 11.0
+          },
+          {
+            "name": "Run red-green mutation gate",
+            "conclusion": "success",
+            "dur_s": 210.0
+          },
+          {
+            "name": "Post Cache isolated mutation cargo target",
+            "conclusion": "success",
+            "dur_s": 0.0
+          }
+        ]
+      }
+    ],
+    "matrix_artifact": {
+      "name": "red-green-matrix-53055631599",
+      "zip_size_bytes": 5525,
+      "matrix_sha256": "c2daa2765a869c9c154ee48e9541e4869c671799f47f4559bb5d35c88d1efbb9",
+      "all_passed": true,
+      "total": 98,
+      "passed": 98,
+      "red_rcs": [
+        101
+      ],
+      "red_classes": [
+        "test_failed"
+      ],
+      "infra_retries": 0
+    }
+  },
+  {
+    "run_id": 53056551912,
+    "head_sha": "0310bb0dd94be8a2ef6a9038921aa4ca4bc8e31f",
+    "head_branch": "dev",
+    "conclusion": "success",
+    "created_at": "2026-12-31T23:37:45Z",
+    "updated_at": "2026-12-31T23:41:40Z",
+    "run_wall_s": 235.0,
+    "jobs": [
+      {
+        "name": "offline-rust-tests",
+        "conclusion": "success",
+        "dur_s": 103.0,
+        "steps": [
+          {
+            "name": "Run actions/checkout@v4",
+            "conclusion": "success",
+            "dur_s": 1.0
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "conclusion": "success",
+            "dur_s": 11.0
+          },
+          {
+            "name": "Cache isolated offline CI cargo target",
+            "conclusion": "success",
+            "dur_s": 12.0
+          },
+          {
+            "name": "Run controlled-fixture gates",
+            "conclusion": "success",
+            "dur_s": 75.0
+          },
+          {
+            "name": "Post Cache isolated offline CI cargo target",
+            "conclusion": "success",
+            "dur_s": 0.0
+          }
+        ]
+      },
+      {
+        "name": "red-green-mutation",
+        "conclusion": "success",
+        "dur_s": 233.0,
+        "steps": [
+          {
+            "name": "Run actions/checkout@v4",
+            "conclusion": "success",
+            "dur_s": 1.0
+          },
+          {
+            "name": "Run dtolnay/rust-toolchain@stable",
+            "conclusion": "success",
+            "dur_s": 10.0
+          },
+          {
+            "name": "Cache isolated mutation cargo target",
+            "conclusion": "success",
+            "dur_s": 15.0
+          },
+          {
+            "name": "Run red-green mutation gate",
+            "conclusion": "success",
+            "dur_s": 202.0
+          },
+          {
+            "name": "Post Cache isolated mutation cargo target",
+            "conclusion": "success",
+            "dur_s": 0.0
+          }
+        ]
+      }
+    ],
+    "matrix_artifact": {
+      "name": "red-green-matrix-53056551912",
+      "zip_size_bytes": 5525,
+      "matrix_sha256": "c2daa2765a869c9c154ee48e9541e4869c671799f47f4559bb5d35c88d1efbb9",
+      "all_passed": true,
+      "total": 98,
+      "passed": 98,
+      "red_rcs": [
+        101
+      ],
+      "red_classes": [
+        "test_failed"
+      ],
+      "infra_retries": 0
+    }
+  }
+]

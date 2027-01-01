@@ -22,7 +22,7 @@ date: 2026-12-31
 | 会话状态持久化/种子恢复 | 无跨 DOM 代际状态导出/恢复（会话纯内存） | 有界 JSON `format_version=1` 导出 tab URL、`scroll_y`、非密码表单 live 值（稳定 selector 键）与 `active_tab_index`；导入经正常导航+fill 恢复；池与 REST 暴露，MCP 不上架 | P19-03；`ops_state_io.rs` |
 | 门禁并行度 | 红绿门禁单进程串行（`--lib` 已支持），CI `red-green-mutation` 单序列跑 98 项 | `run_red_green_gate.py` 新增 `--shards N`（默认 1）、`--dry-run-plan`、`--worktree-root`、`--target-root`，`ShardContext` 显式传参；CI `red-green-mutation` 运行 `--shards 4`；`MUTATIONS` 98 项内容逐 dict 不变 | P19-05；`run_red_green_gate.py`、`.github/workflows/ci.yml` |
 | 过载准入 A/B 支持 | `perf_harness` 固定池默认 16 许可 | `perf_harness` 增 `--admission-permits <N>`（正整数，默认 16，经 `with_admission_config` 设置，其余字段默认），场景 JSON 新增 `"admission_permits"` | `perf_harness/main.rs`、`scenarios.rs` |
-| 性能实跑与 soak 状态 | 已完成 5 对全场景（16 vs 64 许可）与 10 对许可稀缺（16 vs 4）AB/BA 配对 A/B，以及 **1800.001s（30min）**工程校准 soak（60.75 万次尝试，34 次回环 `os error 10053` 未排除） | **`P19-04` 当前为 `in_progress`**：完整 **2h（7200s）独占机器 soak 尚未执行**，故不冒充完成；许可稀缺下暴露长 `wait` 持许可拉高短任务 p95（0.157→100.80ms）的公平性改进点 | P19-04；`evidence/execution_2026-12-31_p19_perf_ab_results.md` |
+| 性能实跑与 soak 状态 | 已完成最终 5 对全场景（16 vs 64 许可，4/4 场景严格非劣）与 10 对许可稀缺（16 vs 4）AB/BA 配对 A/B，以及真实墙钟 **7200.051s（完整 2h）**多档并发 soak（8/16/32 全覆盖，`37,627,325` 次尝试全完成、`0 errors`、会话+标签销毁循环 `1,522,565` 次、清理后会话 0、句柄 `82→81`） | `P19-04` 已达 `fixture_tests_passed`（`fixture_only`）；同档位 p95 无时间劣化；许可稀缺下长 `wait` 持许可按 P18 信号量契约拉高短任务 p95（0.128→100.69ms）为既定背压行为；RSS 预热后仍有 ~2.18 MiB/h 缓慢爬升已如实记录 | P19-04；`evidence/execution_2026-12-31_p19_2h_soak_and_ab_results.md` |
 | 路线 B/C 预研文档 | 无 `P20_Engine_Route_ADR_Preparation.md` | 新增路线 B/C 预研文档（设计文档，不占独立 WP 编号）：`docs/design/P20_Engine_Route_ADR_Preparation.md`，`DRAFT_PENDING_SIGNATURE`、签署栏空白；不批准路线切换、不引 crate | 路线预研文档与 `evidence/execution_2026-12-31_p19_route_doc.md` |
 
 ## 2. 池、REST、WebDriver、MCP 四层支持矩阵
@@ -109,7 +109,7 @@ date: 2026-12-31
 ### 3.5 性能实跑与路线 B/C 预研的状态事实
 
 - **过载准入 A/B**：`perf_harness --admission-permits <N>` 使各 benchmark 场景池 `max_in_flight=N`（默认 16，其余 `AdmissionConfig` 默认不变），输出场景 JSON 含 `"admission_permits": N` 且原有指标 key 不变；适合做默认许可与收紧许可（如 16 vs 4）在 `l2_http_mixed`/`l3_long_short_mix` 下的本地配对对比。
-- **`P19-04` 尚未完成的事实**：收口阶段已完成 ≥5 轮预注册配对 A/B（5 对 16 vs 64 全场景 + 10 对 16 vs 4 过载）与真实墙钟 `1800.001s`（30min）工程校准 soak，原始 JSON 与统计报告已归档（`evidence/execution_2026-12-31_p19_perf_ab_results.md`）；但**完整 2h（7200s）独占墙钟 soak 仍未执行**，因此 `P19-04` 在正式 WBS 中继续标 **`in_progress`**，`G-P19-3` 保持 `achieved=false`，绝不把 30min 校准写成 2h 完成。
+- **`P19-04` 完整 2h soak 与最终 A/B 已完成工程实测**：release `perf_harness` 在干净提交 `0310bb0` 上完成 5 对 16 vs 64 全场景配对（4/4 严格非劣）、10 对 16 vs 4 许可稀缺配对（0 errors）以及真实墙钟 `7200.051s` 并发 soak（8/16/32 档、长短混合、152 万次会话+标签闭环、0 错误、清理后 0 会话、句柄净减 1）。`P19-04` 在正式 WBS 提升为 **`fixture_tests_passed`**（`fixture_only`），但 **`G-P19-3`/`G-P19-4` 等全部 `G-P19-1..4` 门槛仍保持 `achieved=false`**（须人类出关评审），`release_gate` 仍 `rc=4`。RSS 预热后 ~2.18 MiB/h 的缓慢爬升不作“零泄漏”宣称，详见 `evidence/execution_2026-12-31_p19_2h_soak_and_ab_results.md`。
 - **路线 B/C 预研文档（设计文档，不占独立 WP 编号）**：`docs/design/P20_Engine_Route_ADR_Preparation.md` 为 `DRAFT_PENDING_SIGNATURE`（含空白 `签署：___`/`日期：___`），只梳理路线 B（第三方 rustls/JS crate：离线 vendor、SBOM、许可证 ADR 清单）与路线 C（CDP/Chromium sidecar：最小 WebSocket 客户端、供应链、进程治理、防静默 fallback、`EngineSession` 多引擎 trait 设想）的 ADR 前置问题。它不批准引入任何 crate，不改变路线 A 主线定位，且明确外部 Chromium **绝不能**作为安全失败时的静默兜底引擎。
 
 ## 4. 明确仍不支持项与边界清单（诚实更新）

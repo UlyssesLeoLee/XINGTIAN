@@ -86,3 +86,7 @@ baseline_branch: dev
 **已实质达成（本轮与 P22 累计）**：纯 `std` 交付核心零第三方、Rust 原生 DOM/注释/fragment/属性/事件/live 表单值（975+ 行 `dom_tree.rs`）、严格 HTTP/1.1 分帧与渐进流、uv 风格纯 `std` 托管外部运行时管理器（SHA-256 收据、原子 staging、净环境、32 MiB 帧协议、暖池）、独立 Boa 0.22 外部运行时以 Rust 原生宿主绑定驱动真实 Next.js 16.5.3 + React 19.3.1 生产夹具（SSR、hydration、计数、受控输入、RSC SPA 往返、渐进流因果证明），以及对抗审核发现的全部已实证缺陷修复 + 16 项独立红绿守卫门禁。这使**受控回环夹具下的正确性、健壮性与规范子集符合度**显著提升。
 
 **仍不能宣称达成（需人类裁决与外部条件）**：Chrome/Firefox 级完整 Web 标准与渲染引擎兼容、真实公网站点矩阵与 Web Platform Tests 通过率、OS 级安全沙箱与站点隔离、`verified_execution.json` 与 56 项群组执行、CEF/V8 类生产级 JS 引擎性能。上游 `DEC-02/03` 未冻结，探针仍明示「real DOM/JS/layout implementation prohibited」且 `rc=4`；`ADR-JS-001` 仍为未签署草案。代理不擅自解冻、不代签、不置位门槛，以上需人类评审决定路线与验收口径。
+
+## 6. 远端 CI 核验
+
+仅推送 `origin/dev`（`2a7b52b..a70fae8`）；`main` 仍 `b087c5e`，`v0.14.0` 仍 `111458ff`，未新建 tag/Release。远端 CI run `53321232218`（commit `a70fae8`）两个 job `offline-rust-tests` 与 `red-green-mutation` 均 `success`；下载 `red_green_matrix.json` 为 98/98 PASS，SHA-256 `c2daa2765a869c9c154ee48e9541e4869c671799f47f4559bb5d35c88d1efbb9`，与上一轮 `53136605002` 原始字节完全一致，官方门禁零漂移。注意 CI 只跑根 workspace 与官方 98 项，不构建 `runtimes/js-boa`、也不运行独立 `run_p22_guard_gate.py`；P22 守卫与 Boa 运行时的覆盖证据以本文件 §3.2–§3.5 的本地主会话独立实测为准。

@@ -23,12 +23,29 @@
 //!   requirement). Once dirty, later `set_attribute(id, "value", ...)` updates
 //!   `default_value` (`defaultValue` reflection) only; `input_value` continues returning
 //!   the dirty value until overwritten by `set_input_value`. Dirty values are cloned by
-//!   `clone_node` and copied from parsed fragment input by `set_inner_html`.
+//!   `clone_node` and copied from parsed fragment input by `set_inner_html`. When a
+//!   subtree detaches (`remove_child`, `replace_child`, `set_text_content`,
+//!   `set_inner_html`), all `live_values` entries for that subtree are cleared so the
+//!   map stays bounded by the live document; arena `NodeId`s are unchanged.
 //! - Serialization (`outer_html`/`inner_html`) uses an explicit work stack (no recursive
 //!   Rust call stack), escapes text (`&`, `<`, `>`) and attribute values (`&`, `"`, `<`),
-//!   emits comments literally as `<!--data-->`, suppresses closing tags and child output
-//!   for HTML void elements, and emits `script`/`style` text children unescaped.
-//!   It is a deterministic DOM subset serializer, not the full WHATWG serializing algorithm.
+//!   suppresses closing tags and child output for HTML void elements, and emits
+//!   `script`/`style` text children unescaped. Comments with valid data round-trip as
+//!   `<!--data-->`; illegal comment data is normalized on output so no `-->`/`--!>`
+//!   breakout is possible. It is a deterministic DOM subset serializer, not the full
+//!   WHATWG serializing algorithm.
+//!
+//! # Comment data safety boundary (ADV-09)
+//! HTML comments do not decode character references, so comment payloads cannot be
+//! entity-escaped. `create_comment`, `set_node_value`, `set_data` and
+//! `set_text_content` (on Comment) reject data containing `--` (including `-->` and
+//! `--!>`), starting with `>` or `->` (WHATWG abrupt-closing), or ending with `-`
+//! with `Err("dom_invalid_comment_data")`. Legal SSR markers (`<!--$-->`,
+//! `<!--$?-->`, `<!--$!-->`) and arbitrary text without `--` remain lossless.
+//! Because `HtmlDocument::nodes` is public and parsed HTML can contain illegal
+//! comment data (e.g. `<!-- a --! b -->`), `outer_html` adds a second, lossy
+//! defense that splits `-` runs with a space and guards leading `>`/`->` and
+//! trailing `-`, guaranteeing the emitted comment body contains no `--`.
 
 use crate::html::{DomNode, ElementData, HtmlDocument, NodeId, NodeKind, MAX_DEPTH, MAX_DOM_NODES};
 use std::collections::HashMap;
@@ -118,6 +135,61 @@ fn push_escaped_attr(out: &mut String, value: &str) {
     }
 }
 
+/// Whether `data` can be serialized verbatim inside `<!--...-->` without
+/// premature comment closure or markup breakout.
+fn is_safe_comment_data(data: &str) -> bool {
+    !data.contains("--")
+        && !data.starts_with('>')
+        && !data.starts_with("->")
+        && !data.ends_with('-')
+}
+
+/// Second-line serialization defense for `NodeKind::Comment`. Emits safe data
+/// verbatim; for illegal data (parsed HTML or a directly constructed node),
+/// normalizes it so the body contains no `--` at all and cannot start with
+/// `>` / `->` abrupt-closing sequences or end with `-`.
+fn push_safe_comment(out: &mut String, data: &str) {
+    out.push_str("<!--");
+    if data.starts_with('>') || data.starts_with("->") {
+        out.push(' ');
+    }
+    let mut prev_dash = false;
+    for ch in data.chars() {
+        if ch == '-' && prev_dash {
+            out.push(' ');
+        }
+        out.push(ch);
+        prev_dash = ch == '-';
+    }
+    if data.ends_with('-') {
+        out.push(' ');
+    }
+    out.push_str("-->");
+}
+
+/// Clears all `live_values` entries for `root` and its descendants when a subtree
+/// detaches. Iterative with an arena-length visit bound; never renumbers arena
+/// `NodeId`s or calls `Vec::remove` on `nodes`.
+fn clear_live_values_subtree(
+    live_values: &mut HashMap<NodeId, String>,
+    nodes: &[DomNode],
+    root: NodeId,
+) {
+    let limit = nodes.len();
+    let mut stack = vec![root];
+    let mut visited = 0usize;
+    while let Some(id) = stack.pop() {
+        if id >= limit || visited >= limit {
+            continue;
+        }
+        visited += 1;
+        live_values.remove(&id);
+        if let Some(node) = nodes.get(id) {
+            stack.extend(node.children.iter().copied());
+        }
+    }
+}
+
 impl HtmlDocument {
     /// DOM `nodeType`: Element=1, Text=3, Comment=8, Document=9, DocumentFragment=11.
     /// Returns `None` for an invalid `NodeId`.
@@ -154,6 +226,7 @@ impl HtmlDocument {
 
     /// DOM `nodeValue` setter for Text/Comment nodes. Invalid `NodeId` returns
     /// `Err("dom_invalid_node")`; other node kinds return `Err("dom_node_value_not_settable")`.
+    /// Unsafe Comment data returns `Err("dom_invalid_comment_data")`.
     pub fn set_node_value(&mut self, id: NodeId, value: &str) -> Result<(), String> {
         self.set_character_data(id, value)
     }
@@ -166,7 +239,8 @@ impl HtmlDocument {
         }
     }
 
-    /// Sets `CharacterData.data` on Text/Comment nodes. Same errors as `set_node_value`.
+    /// Sets `CharacterData.data` on Text/Comment nodes. Same errors as `set_node_value`
+    /// (including `Err("dom_invalid_comment_data")` for unsafe comment payloads).
     pub fn set_data(&mut self, id: NodeId, value: &str) -> Result<(), String> {
         self.set_character_data(id, value)
     }
@@ -177,7 +251,14 @@ impl HtmlDocument {
             .get_mut(id)
             .ok_or_else(|| "dom_invalid_node".to_string())?;
         match &mut node.kind {
-            NodeKind::Text(text) | NodeKind::Comment(text) => {
+            NodeKind::Text(text) => {
+                *text = value.to_string();
+                Ok(())
+            }
+            NodeKind::Comment(text) => {
+                if !is_safe_comment_data(value) {
+                    return Err("dom_invalid_comment_data".to_string());
+                }
                 *text = value.to_string();
                 Ok(())
             }
@@ -204,7 +285,12 @@ impl HtmlDocument {
     }
 
     /// Creates a detached Comment node (`NodeKind::Comment`, `parent: None`).
+    /// Rejects breakout-capable comment data with `Err("dom_invalid_comment_data")`
+    /// (see module "Comment data safety boundary").
     pub fn create_comment(&mut self, data: &str) -> Result<NodeId, String> {
+        if !is_safe_comment_data(data) {
+            return Err("dom_invalid_comment_data".to_string());
+        }
         self.push_detached(NodeKind::Comment(data.to_string()))
     }
 
@@ -349,6 +435,7 @@ impl HtmlDocument {
             .ok_or_else(|| "dom_not_a_child".to_string())?;
         self.nodes[parent].children.remove(pos);
         self.nodes[child].parent = None;
+        clear_live_values_subtree(&mut self.live_values, &self.nodes, child);
         Ok(child)
     }
 
@@ -403,6 +490,7 @@ impl HtmlDocument {
             .ok_or_else(|| "dom_not_a_child".to_string())?;
         self.nodes[parent].children.remove(pos);
         self.nodes[old_child].parent = None;
+        clear_live_values_subtree(&mut self.live_values, &self.nodes, old_child);
 
         if matches!(self.nodes[new_child].kind, NodeKind::DocumentFragment) {
             let frag_children = std::mem::take(&mut self.nodes[new_child].children);
@@ -719,6 +807,7 @@ impl HtmlDocument {
                     if let Some(n) = self.nodes.get_mut(old) {
                         n.parent = None;
                     }
+                    clear_live_values_subtree(&mut self.live_values, &self.nodes, old);
                 }
                 if needs_text {
                     let text_id = self.nodes.len();
@@ -758,7 +847,8 @@ impl HtmlDocument {
     ///   `style` serialize child Text unescaped (Comments inside still emit `<!--...-->`).
     ///   Other elements escape child Text and close with `</tag>`.
     /// - Text: escapes `&`, `<`, `>` (when reached in normal text context).
-    /// - Comment: literal `<!--{data}-->` (data is not escaped).
+    /// - Comment: literal `<!--{data}-->` for safe data; illegal `--` / abrupt-close
+    ///   sequences are normalized by `push_safe_comment` so no breakout is possible.
     /// - Document / DocumentFragment: concatenates serialized children.
     pub fn outer_html(&self, id: NodeId) -> Result<String, String> {
         if self.nodes.get(id).is_none() {
@@ -789,11 +879,7 @@ impl HtmlDocument {
                                 push_escaped_text(&mut out, text);
                             }
                         }
-                        NodeKind::Comment(data) => {
-                            out.push_str("<!--");
-                            out.push_str(data);
-                            out.push_str("-->");
-                        }
+                        NodeKind::Comment(data) => push_safe_comment(&mut out, data),
                         NodeKind::Document | NodeKind::DocumentFragment => {
                             for &child in node.children.iter().rev() {
                                 stack.push(SerTask::Visit(child, raw_ctx));
@@ -894,6 +980,7 @@ impl HtmlDocument {
             if let Some(n) = self.nodes.get_mut(old) {
                 n.parent = None;
             }
+            clear_live_values_subtree(&mut self.live_values, &self.nodes, old);
         }
 
         let top_level: Vec<NodeId> = parsed.nodes[0]
@@ -971,5 +1058,83 @@ impl HtmlDocument {
             }
         }
         max_h
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn live_values_cleared_on_subtree_detach_without_renumbering() {
+        let big = "v".repeat(4096);
+        let mut doc = HtmlDocument::parse(
+            "<div id='host'><input id='a' value='def'><span><input id='b' value='def'></span></div>",
+        );
+        let host = doc.find_by_id("host").unwrap();
+        let a = doc.find_by_id("a").unwrap();
+        let b = doc.find_by_id("b").unwrap();
+        let span = doc.elements_by_tag("span")[0];
+        let arena_before = doc.nodes.len();
+        doc.set_input_value(a, &big).unwrap();
+        doc.set_input_value(b, &big).unwrap();
+        assert_eq!(doc.live_values.len(), 2);
+
+        // remove_child clears direct child's dirty value; arena stays uncompacted.
+        doc.remove_child(host, a).unwrap();
+        assert_eq!(doc.live_values.len(), 1);
+        assert_eq!(doc.input_value(a).as_deref(), Some("def"));
+        assert_eq!(doc.nodes.len(), arena_before);
+        assert_eq!(doc.node(a).id, a);
+
+        // Removing an ancestor clears dirty values of all descendants recursively.
+        doc.remove_child(host, span).unwrap();
+        assert_eq!(doc.live_values.len(), 0);
+        assert_eq!(doc.input_value(b).as_deref(), Some("def"));
+        assert_eq!(doc.node(b).id, b);
+        assert_eq!(doc.parent(b), Some(span));
+
+        // replace_child clears the detached old subtree.
+        let old = doc.create_element("input").unwrap();
+        doc.set_input_value(old, &big).unwrap();
+        doc.append_child(host, old).unwrap();
+        let fresh = doc.create_element("input").unwrap();
+        doc.replace_child(host, fresh, old).unwrap();
+        assert_eq!(doc.live_values.len(), 0);
+        assert_eq!(doc.input_value(old), None);
+
+        // set_inner_html clears dirty values of replaced children.
+        doc.set_input_value(fresh, &big).unwrap();
+        doc.set_inner_html(host, "<input id='c' value='def'>")
+            .unwrap();
+        assert_eq!(doc.live_values.len(), 0);
+        let c = doc.find_by_id("c").unwrap();
+
+        // set_text_content clears dirty values of detached children.
+        doc.set_input_value(c, &big).unwrap();
+        doc.set_text_content(host, "flat").unwrap();
+        assert_eq!(doc.live_values.len(), 0);
+
+        // Moving a node between parents preserves its dirty value.
+        let moved = doc.create_element("input").unwrap();
+        doc.set_input_value(moved, "moved").unwrap();
+        doc.append_child(host, moved).unwrap();
+        let other = doc.create_element("section").unwrap();
+        doc.append_child(doc.root, other).unwrap();
+        doc.append_child(other, moved).unwrap();
+        assert_eq!(doc.live_values.len(), 1);
+        assert_eq!(doc.input_value(moved).as_deref(), Some("moved"));
+        doc.remove_child(other, moved).unwrap();
+        assert_eq!(doc.live_values.len(), 0);
+
+        // Repeated create/dirty/append/detach cycles never grow the map.
+        for _ in 0..300 {
+            let tmp = doc.create_element("input").unwrap();
+            doc.set_input_value(tmp, &big).unwrap();
+            doc.append_child(host, tmp).unwrap();
+            assert_eq!(doc.live_values.len(), 1);
+            doc.remove_child(host, tmp).unwrap();
+            assert_eq!(doc.live_values.len(), 0);
+        }
     }
 }

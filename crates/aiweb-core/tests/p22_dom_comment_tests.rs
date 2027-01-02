@@ -922,3 +922,131 @@ fn contains_and_is_connected_track_tree_membership() {
     assert!(doc.is_connected(detached_kid));
     assert!(!doc.contains(detached, m));
 }
+
+fn comment_payloads(doc: &HtmlDocument) -> Vec<&str> {
+    doc.nodes
+        .iter()
+        .filter_map(|n| match &n.kind {
+            NodeKind::Comment(d) => Some(d.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn adv09_comment_closing_rules_and_rawtext_ssr_compat() {
+    for (html, expected_data, expected_text) in [
+        ("<!---><p>x</p>", "", "x"),
+        ("<!--><p>y</p>", "", "y"),
+        ("<!----><p>w</p>", "", "w"),
+        ("<!-- c --!><p>z</p>", " c ", "z"),
+        ("<!-- a ---><p>q</p>", " a -", "q"),
+        ("<!-- a --! b --><p>r</p>", " a --! b ", "r"),
+    ] {
+        let doc = HtmlDocument::parse(html);
+        let ps = doc.elements_by_tag("p");
+        assert_eq!(ps.len(), 1, "following markup must survive for {html:?}");
+        assert_eq!(doc.text_content(ps[0]), expected_text, "{html:?}");
+        assert_eq!(comment_payloads(&doc), vec![expected_data], "{html:?}");
+    }
+
+    // Unclosed comment consumes the rest of the document as one Comment node.
+    let unclosed = HtmlDocument::parse("<!--oops<p>k</p>");
+    assert_eq!(unclosed.elements_by_tag("p").len(), 0);
+    assert_eq!(comment_payloads(&unclosed), vec!["oops<p>k</p>"]);
+
+    // script/style raw text and archived L0 React SSR markers stay unchanged.
+    let raw = HtmlDocument::parse(
+        "<script>var s='<!--not a comment-->';</script><style>a > b { color: red; }</style><!---><p>after</p>",
+    );
+    assert_eq!(
+        raw.text_content(raw.elements_by_tag("script")[0]),
+        "var s='<!--not a comment-->';"
+    );
+    assert_eq!(raw.elements_by_tag("p").len(), 1);
+    let ssr = HtmlDocument::parse("<!--$--><b>1</b><!--/$--><!--$?--><!--$!-->");
+    assert_eq!(comment_payloads(&ssr), vec!["$", "/$", "$?", "$!"]);
+}
+
+#[test]
+fn adv09_comment_serialization_never_breakouts() {
+    let payloads = [
+        "x--><script>alert(1)</script><!--",
+        "><script>alert(1)</script>",
+        "-><script>alert(1)</script>",
+        "x--!><script>alert(1)</script><!--",
+        "trailing-",
+        "-",
+        "--",
+    ];
+    let mut doc = HtmlDocument::parse("<div id='host'></div>");
+    let host = doc.find_by_id("host").unwrap();
+
+    for payload in payloads {
+        assert_eq!(
+            doc.create_comment(payload),
+            Err("dom_invalid_comment_data".to_string()),
+            "create_comment must reject {payload:?}"
+        );
+    }
+
+    let comment = doc.create_comment("raw & <tag> $").unwrap();
+    doc.append_child(host, comment).unwrap();
+    assert_eq!(doc.outer_html(comment).unwrap(), "<!--raw & <tag> $-->");
+    assert_eq!(doc.inner_html(host).unwrap(), "<!--raw & <tag> $-->");
+    for payload in payloads {
+        assert_eq!(
+            doc.set_node_value(comment, payload),
+            Err("dom_invalid_comment_data".to_string())
+        );
+        assert_eq!(
+            doc.set_data(comment, payload),
+            Err("dom_invalid_comment_data".to_string())
+        );
+        assert_eq!(
+            doc.set_text_content(comment, payload),
+            Err("dom_invalid_comment_data".to_string())
+        );
+        assert_eq!(
+            doc.data(comment),
+            Some("raw & <tag> $"),
+            "unchanged on error"
+        );
+    }
+
+    // Second-line serialization defense for directly injected / parsed illegal data.
+    for payload in payloads {
+        let injected = doc.nodes.len();
+        doc.nodes.push(aiweb_core::html::DomNode {
+            id: injected,
+            parent: Some(host),
+            children: Vec::new(),
+            kind: NodeKind::Comment(payload.to_string()),
+        });
+        doc.nodes[host].children.push(injected);
+        let html = doc.outer_html(injected).unwrap();
+        assert!(
+            html.starts_with("<!--") && html.ends_with("-->"),
+            "{html:?}"
+        );
+        let body = &html["<!--".len()..html.len() - "-->".len()];
+        assert!(!body.contains("--"), "no terminator in body: {html:?}");
+        let reparsed = HtmlDocument::parse(&html);
+        assert_eq!(reparsed.elements_by_tag("script").len(), 0, "{html:?}");
+        assert!(
+            !reparsed.text_content(reparsed.root).contains("alert(1)"),
+            "no live injected text: {html:?}"
+        );
+        assert_eq!(
+            reparsed
+                .nodes
+                .iter()
+                .filter(|n| matches!(n.kind, NodeKind::Comment(_)))
+                .count(),
+            1,
+            "{html:?}"
+        );
+        doc.nodes[host].children.pop();
+        doc.nodes.pop();
+    }
+}

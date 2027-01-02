@@ -10,8 +10,16 @@
       "green_rc": 0,
       "falsified_and_restored": true,
       "source_sha256_restored": true,
-      "red_output_tail": "lib\\\\rustlib\\\\etc\\\\liballoc.natvis\" \"/NATVIS:<sysroot>\\\\lib\\\\rustlib\\\\etc\\\\libcore.natvis\" \"/NATVIS:<sysroot>\\\\lib\\\\rustlib\\\\etc\\\\libstd.natvis\"\n  = note: some arguments are omitted. use `--verbose` to show all linker arguments\n  = note: LINK : fatal error LNK1104: 无法打开文件“F:\\XINGTIAN_wt\\p22-02-http\\target\\debug\\build\\aiweb-core\\37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe”\n          \n\nerror: could not compile `aiweb-core` (test \"p22_http_stream_tests\") due to 1 previous error\n",
-      "green_output_tail": "2_http_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest invalid_or_forbidden_request_rejected_before_any_socket ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.01s\n\n"
+      "red_output_tail": "   Compiling aiweb-core v0.1.0 (F:\\XINGTIAN_wt\\fix-04-gate\\crates\\aiweb-core)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 40.16s\n     Running tests\\p22_http_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest invalid_or_forbidden_request_rejected_before_any_socket ... FAILED\n\nfailures:\n\n---- invalid_or_forbidden_request_rejected_before_any_socket stdout ----\n\nthread 'invalid_or_forbidden_request_rejected_before_any_socket' (46660) panicked at crates\\aiweb-core\\tests\\p22_http_stream_tests.rs:348:18:\nexpected zero TCP connections, got Ok((TcpStream { addr: 127.0.0.1:52554, peer: 127.0.0.1:52556, socket: 348 }, 127.0.0.1:52556))\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    invalid_or_forbidden_request_rejected_before_any_socket\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 40.10s\n\nerror: test failed, to rerun pass `-p aiweb-core --test p22_http_stream_tests`\n",
+      "green_output_tail": "   Compiling aiweb-core v0.1.0 (F:\\XINGTIAN_wt\\fix-04-gate\\crates\\aiweb-core)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.40s\n     Running tests\\p22_http_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest invalid_or_forbidden_request_rejected_before_any_socket ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s\n\n",
+      "anchor": "        if value.chars().any(|c| c.is_control() && c != '\\t') {",
+      "mutation_old": "        if value.chars().any(|c| c.is_control() && c != '\\t') {",
+      "mutation_new": "        if false && value.chars().any(|c| c.is_control() && c != '\\t') {",
+      "cargo_command": "cargo test -p aiweb-core --test p22_http_stream_tests -- --exact invalid_or_forbidden_request_rejected_before_any_socket",
+      "red_class": "test_failed",
+      "green_class": "ok",
+      "source_sha256": "ab6ecb8ec3fdcdfa1f90d8d8392aaea67033d8c275fa5be25a0ad1342b78e18c",
+      "note": "ADV-02 fake-red correction: original record showed LNK1104 (Windows linker lock, infra error), not a test assertion failure. Re-run with rust-lld.exe, LF-normalized anchor, isolated log file and taskkill /PID on timeout; mutant disables control-character rejection so the test fails with `test result: FAILED` (unexpected TCP connection accepted). Original bytes restored and SHA-256 verified; green re-run passes."
     },
     {
       "id": "M2_forbidden_content_length_override",
@@ -22,8 +30,16 @@
       "green_rc": 0,
       "falsified_and_restored": true,
       "source_sha256_restored": true,
-      "red_output_tail": "|     \"host\",\n47 | |     \"transfer-encoding\",\n48 | |     \"connection\",\n...  |\n56 | |     \"accept-encoding\",\n57 | | ];\n   | |_^ expected an array with a size of 12, found one with a size of 11\n   |\nhelp: consider specifying the actual array length\n   |\n45 - const FORBIDDEN_REQUEST_HEADERS: [&str; 12] = [\n45 + const FORBIDDEN_REQUEST_HEADERS: [&str; 11] = [\n   |\n\nFor more information about this error, try `rustc --explain E0308`.\nerror: could not compile `aiweb-core` (lib) due to 1 previous error\n",
-      "green_output_tail": "2_http_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest invalid_or_forbidden_request_rejected_before_any_socket ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s\n\n"
+      "red_output_tail": "   Compiling aiweb-core v0.1.0 (F:\\XINGTIAN_wt\\fix-04-gate\\crates\\aiweb-core)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.22s\n     Running tests\\p22_http_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest invalid_or_forbidden_request_rejected_before_any_socket ... FAILED\n\nfailures:\n\n---- invalid_or_forbidden_request_rejected_before_any_socket stdout ----\n\nthread 'invalid_or_forbidden_request_rejected_before_any_socket' (25940) panicked at crates\\aiweb-core\\tests\\p22_http_stream_tests.rs:348:18:\nexpected zero TCP connections, got Ok((TcpStream { addr: 127.0.0.1:59168, peer: 127.0.0.1:59169, socket: 280 }, 127.0.0.1:59169))\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    invalid_or_forbidden_request_rejected_before_any_socket\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 15 filtered out; finished in 10.01s\n\nerror: test failed, to rerun pass `-p aiweb-core --test p22_http_stream_tests`\n",
+      "green_output_tail": "   Compiling aiweb-core v0.1.0 (F:\\XINGTIAN_wt\\fix-04-gate\\crates\\aiweb-core)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.20s\n     Running tests\\p22_http_stream_tests.rs (target\\debug\\build\\aiweb-core/37c86c9e608ecc51\\out\\p22_http_stream_tests-37c86c9e608ecc51.exe)\n\nrunning 1 test\ntest invalid_or_forbidden_request_rejected_before_any_socket ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.00s\n\n",
+      "anchor": "    \"content-length\",\n",
+      "mutation_old": "    \"content-length\",\n",
+      "mutation_new": "    \"x-allowed-content-length\",\n",
+      "cargo_command": "cargo test -p aiweb-core --test p22_http_stream_tests -- --exact invalid_or_forbidden_request_rejected_before_any_socket",
+      "red_class": "test_failed",
+      "green_class": "ok",
+      "source_sha256": "ab6ecb8ec3fdcdfa1f90d8d8392aaea67033d8c275fa5be25a0ad1342b78e18c",
+      "note": "ADV-02 fake-red correction: original record showed E0308 (array length mismatch from deleting an element, infra error), not a test assertion failure. Re-run with an array-length-preserving LF-normalized replacement inside FORBIDDEN_REQUEST_HEADERS ([&str; 12]); mutant lets caller override Content-Length so the test fails with `test result: FAILED` (unexpected TCP connection accepted). Original bytes restored and SHA-256 verified; green re-run passes."
     },
     {
       "id": "M3_te_plus_cl_smuggling_guard",

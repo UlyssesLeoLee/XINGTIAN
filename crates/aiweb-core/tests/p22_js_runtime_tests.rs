@@ -1124,3 +1124,86 @@ fn pool_prewarm_acquire_release_reuse_and_unhealthy_drop() {
     let p0 = JsRuntimePool::new(zero_cfg);
     assert_eq!(p0.capacity(), 1);
 }
+
+// Source exe has different bytes from `fake_bins().good` and passes the
+// `--runtime-info` pre-probe (0.22.0 / protocol 1), but once staged into a
+// `0.22.0` managed version dir its post-install probe reports 0.99.0. This
+// deterministically reproduces a post-install probe/version mismatch.
+const POST_INSTALL_MISMATCH_RUNTIME_SRC: &str = r#"
+use std::io::Write;
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) != Some("--runtime-info") { return; }
+    let marker = b"XT_POST_INSTALL_PROBE_MISMATCH_MARKER";
+    let self_path = std::env::current_exe().unwrap_or_default();
+    let in_managed_dir = self_path.parent()
+        .and_then(|p| p.file_name())
+        .and_then(|n| n.to_str()) == Some("0.22.0");
+    let bytes = std::fs::read(&self_path).unwrap_or_default();
+    let mismatch = in_managed_dir && bytes.windows(marker.len()).any(|w| w == marker);
+    let ver = if mismatch { "0.99.0" } else { "0.22.0" };
+    print!("{{\"name\":\"xt-js-runtime\",\"engine\":\"boa\",\"engine_version\":\"{ver}\",\"protocol_version\":1,\"capabilities\":[]}}");
+    let _ = std::io::stdout().flush();
+}
+"#;
+
+#[test]
+fn adv04_overwrite_failure_rolls_back_previous_valid_installation() {
+    let bins = fake_bins();
+    let root = unique_temp_dir("adv04-rollback");
+    let (old_exe, outcome) = stage_local_runtime(&bins.good, &root, false).unwrap();
+    assert_eq!(outcome, InstallOutcome::Installed);
+    let old_bytes = fs::read(&old_exe).unwrap();
+    let old_receipt = fs::read(old_exe.parent().unwrap().join(RECEIPT_FILE_NAME)).unwrap();
+    let old_sha = sha256_hex(&old_bytes);
+    verify_managed_installation(&old_exe, "0.22.0").unwrap();
+
+    // Compile a valid, byte-different source whose installed post-install probe fails.
+    let dir = unique_temp_dir("adv04-source");
+    let src_path = dir.join("post_install_mismatch.rs");
+    let source_exe = dir.join(format!("source{}", std::env::consts::EXE_SUFFIX));
+    fs::write(&src_path, POST_INSTALL_MISMATCH_RUNTIME_SRC).unwrap();
+    let compiled = Command::new("rustc")
+        .arg("--edition=2021")
+        .arg(&src_path)
+        .arg("-o")
+        .arg(&source_exe)
+        .output()
+        .expect("rustc for post-install mismatch fixture");
+    assert!(
+        compiled.status.success(),
+        "rustc failed: {}",
+        String::from_utf8_lossy(&compiled.stderr)
+    );
+    assert_ne!(fs::read(&source_exe).unwrap(), old_bytes);
+    assert_eq!(
+        probe_runtime_info(&source_exe, 5_000)
+            .unwrap()
+            .engine_version,
+        "0.22.0"
+    );
+
+    let err = stage_local_runtime(&source_exe, &root, true).unwrap_err();
+    assert_eq!(err, "js_runtime_post_install_probe_mismatch");
+
+    // Previous valid installation (binary + receipt) is fully restored.
+    assert!(old_exe.is_file(), "previous valid runtime exe was lost");
+    assert_eq!(fs::read(&old_exe).unwrap(), old_bytes);
+    assert_eq!(sha256_hex(&fs::read(&old_exe).unwrap()), old_sha);
+    assert_eq!(
+        fs::read(old_exe.parent().unwrap().join(RECEIPT_FILE_NAME)).unwrap(),
+        old_receipt
+    );
+    verify_managed_installation(&old_exe, "0.22.0").unwrap();
+    assert_eq!(
+        probe_runtime_info(&old_exe, 5_000).unwrap().engine_version,
+        "0.22.0"
+    );
+    let root_entries: Vec<_> = fs::read_dir(&root)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert_eq!(root_entries, vec![OsStr::new("0.22.0")]);
+    let _ = fs::remove_dir_all(&root);
+    let _ = fs::remove_dir_all(&dir);
+}

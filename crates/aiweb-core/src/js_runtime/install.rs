@@ -256,7 +256,8 @@ fn build_receipt(info: &RuntimeInfo, sha: &str, size: u64) -> JsonValue {
 /// Never stages an unverifiable binary: `source_exe` must pass `--runtime-info`
 /// probing with matching `protocol_version`. Identical, verified installs are
 /// idempotent (`AlreadyPresent`). Conflicting installs require `overwrite = true`,
-/// which swaps directories via backup-rename and cleans up staging/backup dirs.
+/// which swaps directories via backup-rename and restores the previous valid
+/// installation on any post-install verification failure before cleaning up.
 pub fn stage_local_runtime(
     source_exe: &Path,
     runtime_root: &Path,
@@ -323,28 +324,49 @@ pub fn stage_local_runtime(
         return Err(format!("js_runtime_staging_receipt_failed: {e}"));
     }
 
-    if target_dir.exists() {
+    let had_backup = target_dir.exists();
+    if had_backup {
         if let Err(e) = fs::rename(&target_dir, &backup_dir) {
             let _ = fs::remove_dir_all(&staging_dir);
             return Err(format!("js_runtime_install_backup_failed: {e}"));
         }
-        if let Err(e) = fs::rename(&staging_dir, &target_dir) {
+    }
+    if let Err(e) = fs::rename(&staging_dir, &target_dir) {
+        if had_backup {
             let _ = fs::rename(&backup_dir, &target_dir);
-            let _ = fs::remove_dir_all(&staging_dir);
-            return Err(format!("js_runtime_install_swap_failed: {e}"));
         }
-        let _ = fs::remove_dir_all(&backup_dir);
-    } else if let Err(e) = fs::rename(&staging_dir, &target_dir) {
         let _ = fs::remove_dir_all(&staging_dir);
         return Err(format!("js_runtime_install_swap_failed: {e}"));
     }
 
-    verify_managed_installation(&target_exe, &info.engine_version)?;
-    let installed_info = probe_runtime_info(&target_exe, 10_000)?;
-    if installed_info.engine_version != info.engine_version
-        || installed_info.protocol_version != PROTOCOL_VERSION
-    {
-        return Err("js_runtime_post_install_probe_mismatch".to_string());
+    // Keep `backup_dir` until receipt verification AND the post-install probe
+    // have both passed. On any failure, restore the previous valid installation.
+    let verification = (|| -> Result<(), String> {
+        verify_managed_installation(&target_exe, &info.engine_version)?;
+        let installed_info = probe_runtime_info(&target_exe, 10_000)?;
+        if installed_info.engine_version != info.engine_version
+            || installed_info.protocol_version != PROTOCOL_VERSION
+        {
+            return Err("js_runtime_post_install_probe_mismatch".to_string());
+        }
+        Ok(())
+    })();
+    if let Err(e) = verification {
+        if had_backup {
+            let _ = fs::rename(&target_dir, &staging_dir);
+            if fs::rename(&backup_dir, &target_dir).is_err() {
+                let _ = fs::remove_dir_all(&target_dir);
+                let _ = fs::rename(&backup_dir, &target_dir);
+            }
+            let _ = fs::remove_dir_all(&staging_dir);
+        } else {
+            let _ = fs::remove_dir_all(&target_dir);
+            let _ = fs::remove_dir_all(&backup_dir);
+        }
+        return Err(e);
+    }
+    if had_backup {
+        let _ = fs::remove_dir_all(&backup_dir);
     }
     Ok((target_exe, InstallOutcome::Installed))
 }

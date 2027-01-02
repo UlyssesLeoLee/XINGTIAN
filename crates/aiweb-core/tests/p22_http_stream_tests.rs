@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use aiweb_core::http_client::HttpFetcher;
+use aiweb_core::http_client::{HttpFetcher, PageFetcher};
 use aiweb_core::http_stream::FetchRequest;
 use aiweb_core::url::Url;
 
@@ -1056,5 +1056,160 @@ fn total_timeout_budget_covers_stream_body_reads() {
     assert_eq!(err, "http_total_deadline_exceeded");
     assert_eq!(s.read_chunk(5).unwrap_err(), "http_stream_already_failed");
     assert_eq!(fetcher.pooled_idle_connections(), 0);
+    handle.join().unwrap();
+}
+
+fn serve_raw_response(raw: Vec<u8>, connections: usize) -> (u16, thread::JoinHandle<()>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let handle = thread::spawn(move || {
+        for _ in 0..connections {
+            let stream = accept_with_timeout(&listener);
+            let mut reader = BufReader::new(stream);
+            if read_request(&mut reader).is_some() {
+                let _ = reader.get_mut().write_all(&raw);
+                let _ = reader.get_mut().flush();
+            }
+        }
+    });
+    (port, handle)
+}
+
+#[test]
+fn adv06_huge_chunk_size_rejected_before_data_stage_without_panic() {
+    // `ffffffffffffffff` parses to usize::MAX on 64-bit; read_chunk(usize::MAX)
+    // must reject at the Size stage with body_too_large, never allocate a huge buffer.
+    let raw = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\nffffffffffffffff\r\n".to_vec();
+    let (port, handle) = serve_raw_response(raw, 1);
+    let mut fetcher = HttpFetcher::default();
+    fetcher.max_body_bytes = 128;
+    let mut stream = fetcher
+        .open_stream(&url_for(port, "/huge"), &FetchRequest::default())
+        .unwrap();
+    let err = stream.read_chunk(usize::MAX).unwrap_err();
+    assert!(err.starts_with("body_too_large"), "err: {err}");
+    assert!(!stream.is_complete());
+    assert_eq!(
+        stream.read_chunk(1).unwrap_err(),
+        "http_stream_already_failed"
+    );
+    assert_eq!(fetcher.pooled_idle_connections(), 0);
+    handle.join().unwrap();
+
+    // Cumulative budget: after 64 decoded bytes, a huge declared size must also
+    // be rejected against max_body_bytes - decoded_bytes (64), not the total cap.
+    let mut raw =
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n40\r\n"
+            .to_vec();
+    raw.extend_from_slice(&[b'x'; 64]);
+    raw.extend_from_slice(b"\r\nffffffffffffffff\r\n");
+    let (port, handle) = serve_raw_response(raw, 1);
+    let mut fetcher = HttpFetcher::default();
+    fetcher.max_body_bytes = 128;
+    let mut stream = fetcher
+        .open_stream(&url_for(port, "/cumulative"), &FetchRequest::default())
+        .unwrap();
+    let first = stream.read_chunk(usize::MAX).unwrap().unwrap();
+    assert_eq!(first.len(), 64);
+    let err = stream.read_chunk(usize::MAX).unwrap_err();
+    assert!(err.starts_with("body_too_large"), "err: {err}");
+    assert_eq!(fetcher.pooled_idle_connections(), 0);
+    handle.join().unwrap();
+}
+
+#[test]
+fn adv06_read_chunk_usize_max_clamps_want_to_remaining_budget() {
+    let mut raw =
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n80\r\n"
+            .to_vec();
+    raw.extend_from_slice(&[b'z'; 128]);
+    raw.extend_from_slice(b"\r\n0\r\n\r\n");
+    let (port, handle) = serve_raw_response(raw, 1);
+    let mut fetcher = HttpFetcher::default();
+    fetcher.max_body_bytes = 128;
+    let mut stream = fetcher
+        .open_stream(&url_for(port, "/clamp"), &FetchRequest::default())
+        .unwrap();
+    let first = stream.read_chunk(usize::MAX).unwrap().unwrap();
+    assert_eq!(first, vec![b'z'; 128]);
+    assert!(stream.read_chunk(usize::MAX).unwrap().is_none());
+    assert!(stream.is_complete());
+    handle.join().unwrap();
+}
+
+#[test]
+fn adv05_buffered_and_stream_paths_agree_on_strict_te_and_trailer_control_chars() {
+    let reject_cases: Vec<(&str, Vec<u8>)> = vec![
+        (
+            "multi-te",
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\n0\r\n\r\n".to_vec(),
+        ),
+        (
+            "suffix-te",
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: xchunked\r\nConnection: close\r\n\r\nraw-eof-body".to_vec(),
+        ),
+        (
+            "duplicate-te",
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked, chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\n0\r\n\r\n".to_vec(),
+        ),
+        (
+            "trailer-nul",
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\n0\r\nX-Bad: a\0b\r\n\r\n".to_vec(),
+        ),
+        (
+            "trailer-cr",
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\n0\r\nX-Bad: a\rb\r\n\r\n".to_vec(),
+        ),
+        (
+            "trailer-del",
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\n0\r\nX-Bad: a\x7fb\r\n\r\n".to_vec(),
+        ),
+    ];
+    for (label, raw) in reject_cases {
+        let (port, handle) = serve_raw_response(raw, 2);
+        let url = url_for(port, "/adv05");
+        let fetcher = HttpFetcher::default();
+        let buffered_err = match fetcher.fetch(&url) {
+            Ok(resp) => panic!("{label} buffered unexpectedly succeeded: {resp:?}"),
+            Err(e) => e,
+        };
+        let stream_res = fetcher
+            .open_stream(&url, &FetchRequest::default())
+            .and_then(|s| s.read_all());
+        let stream_err = match stream_res {
+            Ok(resp) => panic!("{label}: open_stream/read_all unexpectedly succeeded: {resp:?}"),
+            Err(e) => e,
+        };
+        if label.starts_with("trailer-") {
+            assert_eq!(
+                buffered_err, "chunk_trailer_invalid_characters",
+                "{label} buffered"
+            );
+            assert_eq!(
+                stream_err, "chunk_trailer_invalid_characters",
+                "{label} stream"
+            );
+        } else {
+            assert!(
+                buffered_err.starts_with("unsupported_transfer_encoding"),
+                "{label} buffered: {buffered_err}"
+            );
+            assert!(
+                stream_err.starts_with("unsupported_transfer_encoding"),
+                "{label} stream: {stream_err}"
+            );
+        }
+        assert_eq!(fetcher.pooled_idle_connections(), 0);
+        handle.join().unwrap();
+    }
+
+    // Control: a single case-insensitive `chunked` token still succeeds on both paths.
+    let ok_raw = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: CHUNKED\r\nConnection: close\r\n\r\n5\r\nhello\r\n0\r\nX-Trailer: ok\r\n\r\n".to_vec();
+    let (port, handle) = serve_raw_response(ok_raw, 2);
+    let url = url_for(port, "/ok");
+    let fetcher = HttpFetcher::default();
+    assert_eq!(fetcher.fetch(&url).unwrap().body, b"hello");
+    let stream = fetcher.open_stream(&url, &FetchRequest::default()).unwrap();
+    assert_eq!(stream.read_all().unwrap().body, b"hello");
     handle.join().unwrap();
 }

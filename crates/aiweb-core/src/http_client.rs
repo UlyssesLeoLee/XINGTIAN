@@ -759,10 +759,15 @@ impl HttpFetcher {
             (r.map(|_| buf), true)
         } else if has_te {
             let te = te_values.join(",");
-            if te.to_ascii_lowercase().contains("chunked") {
+            let tokens: Vec<&str> = te
+                .split(',')
+                .map(str::trim)
+                .filter(|t| !t.is_empty())
+                .collect();
+            if tokens.len() == 1 && tokens[0].eq_ignore_ascii_case("chunked") {
                 (self.read_chunked_body(&mut reader, deadline), true)
             } else {
-                (self.read_eof_body(&mut reader, deadline), false)
+                (Err(format!("unsupported_transfer_encoding: {te}")), false)
             }
         } else {
             (self.read_eof_body(&mut reader, deadline), false)
@@ -937,7 +942,13 @@ impl HttpFetcher {
                     if tline.is_empty() {
                         return Err("body_truncated: eof in chunk trailers".to_string());
                     }
-                    if strip_line_ending(&tline).is_empty() {
+                    let text = std::str::from_utf8(strip_line_ending(&tline))
+                        .map_err(|_| "chunk_trailer_invalid_characters".to_string())?;
+                    let has_control = text.chars().any(|c| c.is_control() && c != '\t');
+                    if has_control {
+                        return Err("chunk_trailer_invalid_characters".to_string());
+                    }
+                    if text.is_empty() {
                         break;
                     }
                 }

@@ -117,7 +117,9 @@ pub struct HtmlDocument {
     pub title: String, // text of first <title> collapsed whitespace, or ""
     /// Dirty live form values (`HTMLInputElement.value` after JS/user edits),
     /// distinct from the HTML `value` attribute (which reflects `defaultValue`).
-    /// Keyed by arena `NodeId`; entries survive detach so wrappers keep state.
+    /// Keyed by arena `NodeId`; entries for detached subtrees are cleared by DOM
+    /// tree mutations so repeated create/detach cycles cannot grow this map without
+    /// bound (arena `NodeId`s themselves remain stable).
     pub(crate) live_values: HashMap<NodeId, String>,
 }
 
@@ -205,6 +207,28 @@ fn skip_ws(bytes: &[u8], mut pos: usize) -> usize {
         pos += 1;
     }
     pos
+}
+
+/// Locates the close of an HTML comment starting at `start` (immediately after `<!--`),
+/// following the WHATWG comment-end rules: `-->`, `--!>`, and extra trailing `-`
+/// characters absorbed into comment data (`<!-- a --->` -> `" a -"`). Returns
+/// `(data_end, after_comment)` so `data` is `src[start..data_end]`; on EOF
+/// (unclosed comment) both are `src.len()` and the comment runs to EOF.
+fn find_comment_end(bytes: &[u8], start: usize) -> (usize, usize) {
+    let len = bytes.len();
+    let mut i = start;
+    while i + 2 < len {
+        if bytes[i] == b'-' && bytes[i + 1] == b'-' {
+            if bytes[i + 2] == b'>' {
+                return (i, i + 3);
+            }
+            if i + 3 < len && bytes[i + 2] == b'!' && bytes[i + 3] == b'>' {
+                return (i, i + 4);
+            }
+        }
+        i += 1;
+    }
+    (len, len)
 }
 
 fn find_raw_close(src: &str, from: usize, tag: &str) -> Option<usize> {
@@ -379,10 +403,18 @@ impl HtmlDocument {
 
             let rest = &src[pos..];
             if rest.starts_with("<!--") {
-                let (data, next_pos) = match src[pos + 4..].find("-->") {
-                    Some(end) => (&src[pos + 4..pos + 4 + end], pos + 4 + end + 3),
-                    None => (&src[pos + 4..], len),
+                let data_start = pos + 4;
+                // WHATWG abrupt-closing-of-empty-comment: `<!-->` and `<!--->`
+                // close an empty comment immediately; otherwise scan for `-->`,
+                // `--!>` or EOF.
+                let (data_end, next_pos) = if rest.starts_with("<!-->") {
+                    (data_start, pos + 5)
+                } else if rest.starts_with("<!--->") {
+                    (data_start, pos + 6)
+                } else {
+                    find_comment_end(bytes, data_start)
                 };
+                let data = &src[data_start..data_end];
                 if nodes.len() < MAX_DOM_NODES {
                     let parent = *open.last().unwrap_or(&0);
                     let id = nodes.len();

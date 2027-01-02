@@ -1,0 +1,141 @@
+{
+  "wp": "WP-FIX-03",
+  "branch": "wp-fix-03-html",
+  "baseline": "2a7b52b",
+  "scope": [
+    "ADV-09 comment parsing + serialization breakout",
+    "B路 live_values subtree cleanup"
+  ],
+  "guard_count": 6,
+  "all_red_test_failed": true,
+  "all_restored_byte_identical": true,
+  "all_green_ok": true,
+  "mutations": [
+    {
+      "guard": "adv09_comment_parser_abrupt_and_bang_closing",
+      "defect": "ADV-09 comment parser only scanned `-->`, swallowing document after `<!--->`, `<!-->` or `<!-- c --!>`",
+      "file": "crates/aiweb-core/src/html.rs",
+      "test": "adv09_comment_closing_rules_and_rawtext_ssr_compat",
+      "red_command": "CARGO_TARGET_DIR=F:/XINGTIAN_wt/fix-03-html/target TEMP=TMP=F:/XINGTIAN_wt/tmp_fix CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=\"E:/DevCache/rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe\" cargo test -p aiweb-core --offline --test p22_dom_comment_tests -- --exact adv09_comment_closing_rules_and_rawtext_ssr_compat",
+      "green_command": "CARGO_TARGET_DIR=F:/XINGTIAN_wt/fix-03-html/target TEMP=TMP=F:/XINGTIAN_wt/tmp_fix CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=\"E:/DevCache/rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe\" cargo test -p aiweb-core --offline --test p22_dom_comment_tests -- --exact adv09_comment_closing_rules_and_rawtext_ssr_compat",
+      "original_sha256": "89463c70b8a5f449c2e6c755ce3da903797acaf15f0df6a516f0d49b366ccc47",
+      "red_rc": 101,
+      "red_seconds": 63.36,
+      "red_failure_excerpt": [
+        "thread 'adv09_comment_closing_rules_and_rawtext_ssr_compat' (35256) panicked at crates\\aiweb-core\\tests\\p22_dom_comment_tests.rs:948:9:",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.01s"
+      ],
+      "red_classification": "test_failed",
+      "restored_sha256": "89463c70b8a5f449c2e6c755ce3da903797acaf15f0df6a516f0d49b366ccc47",
+      "restored": true,
+      "green_rc": 0,
+      "green_seconds": 17.44,
+      "green_classification": "ok"
+    },
+    {
+      "guard": "adv09_comment_serialization_normalization",
+      "defect": "ADV-09 outer_html emitted raw `<!--{data}-->` enabling injected `-->` breakout",
+      "file": "crates/aiweb-core/src/dom_tree.rs",
+      "test": "adv09_comment_serialization_never_breakouts",
+      "red_command": "CARGO_TARGET_DIR=F:/XINGTIAN_wt/fix-03-html/target TEMP=TMP=F:/XINGTIAN_wt/tmp_fix CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=\"E:/DevCache/rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe\" cargo test -p aiweb-core --offline --test p22_dom_comment_tests -- --exact adv09_comment_serialization_never_breakouts",
+      "green_command": "CARGO_TARGET_DIR=F:/XINGTIAN_wt/fix-03-html/target TEMP=TMP=F:/XINGTIAN_wt/tmp_fix CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=\"E:/DevCache/rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe\" cargo test -p aiweb-core --offline --test p22_dom_comment_tests -- --exact adv09_comment_serialization_never_breakouts",
+      "original_sha256": "d9a2d4229eff50a615e0a291c6793e46b8c036cc0f42bfbfba583e38dbb638cd",
+      "red_rc": 101,
+      "red_seconds": 25.29,
+      "red_failure_excerpt": [
+        "thread 'adv09_comment_serialization_never_breakouts' (576) panicked at crates\\aiweb-core\\tests\\p22_dom_comment_tests.rs:1033:9:",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s"
+      ],
+      "red_classification": "test_failed",
+      "restored_sha256": "d9a2d4229eff50a615e0a291c6793e46b8c036cc0f42bfbfba583e38dbb638cd",
+      "restored": true,
+      "green_rc": 0,
+      "green_seconds": 293.75,
+      "green_classification": "ok"
+    },
+    {
+      "guard": "adv09_create_comment_rejects_unsafe_data",
+      "defect": "ADV-09 create_comment accepted `--` / abrupt-closing payloads",
+      "file": "crates/aiweb-core/src/dom_tree.rs",
+      "test": "adv09_comment_serialization_never_breakouts",
+      "red_command": "CARGO_TARGET_DIR=F:/XINGTIAN_wt/fix-03-html/target TEMP=TMP=F:/XINGTIAN_wt/tmp_fix CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=\"E:/DevCache/rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe\" cargo test -p aiweb-core --offline --test p22_dom_comment_tests -- --exact adv09_comment_serialization_never_breakouts",
+      "green_command": "CARGO_TARGET_DIR=F:/XINGTIAN_wt/fix-03-html/target TEMP=TMP=F:/XINGTIAN_wt/tmp_fix CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=\"E:/DevCache/rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe\" cargo test -p aiweb-core --offline --test p22_dom_comment_tests -- --exact adv09_comment_serialization_never_breakouts",
+      "original_sha256": "d9a2d4229eff50a615e0a291c6793e46b8c036cc0f42bfbfba583e38dbb638cd",
+      "red_rc": 101,
+      "red_seconds": 37.55,
+      "red_failure_excerpt": [
+        "thread 'adv09_comment_serialization_never_breakouts' (23184) panicked at crates\\aiweb-core\\tests\\p22_dom_comment_tests.rs:986:9:",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s"
+      ],
+      "red_classification": "test_failed",
+      "restored_sha256": "d9a2d4229eff50a615e0a291c6793e46b8c036cc0f42bfbfba583e38dbb638cd",
+      "restored": true,
+      "green_rc": 0,
+      "green_seconds": 210.28,
+      "green_classification": "ok"
+    },
+    {
+      "guard": "adv09_set_character_data_rejects_unsafe_comment_data",
+      "defect": "ADV-09 set_node_value/set_data/set_text_content accepted breakout comment payloads",
+      "file": "crates/aiweb-core/src/dom_tree.rs",
+      "test": "adv09_comment_serialization_never_breakouts",
+      "red_command": "CARGO_TARGET_DIR=F:/XINGTIAN_wt/fix-03-html/target TEMP=TMP=F:/XINGTIAN_wt/tmp_fix CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=\"E:/DevCache/rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe\" cargo test -p aiweb-core --offline --test p22_dom_comment_tests -- --exact adv09_comment_serialization_never_breakouts",
+      "green_command": "CARGO_TARGET_DIR=F:/XINGTIAN_wt/fix-03-html/target TEMP=TMP=F:/XINGTIAN_wt/tmp_fix CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=\"E:/DevCache/rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe\" cargo test -p aiweb-core --offline --test p22_dom_comment_tests -- --exact adv09_comment_serialization_never_breakouts",
+      "original_sha256": "d9a2d4229eff50a615e0a291c6793e46b8c036cc0f42bfbfba583e38dbb638cd",
+      "red_rc": 101,
+      "red_seconds": 18.93,
+      "red_failure_excerpt": [
+        "thread 'adv09_comment_serialization_never_breakouts' (46456) panicked at crates\\aiweb-core\\tests\\p22_dom_comment_tests.rs:998:9:",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s"
+      ],
+      "red_classification": "test_failed",
+      "restored_sha256": "d9a2d4229eff50a615e0a291c6793e46b8c036cc0f42bfbfba583e38dbb638cd",
+      "restored": true,
+      "green_rc": 0,
+      "green_seconds": 23.97,
+      "green_classification": "ok"
+    },
+    {
+      "guard": "live_values_cleared_on_remove_child",
+      "defect": "B路 live_values leaked dirty input values after remove_child subtree detach",
+      "file": "crates/aiweb-core/src/dom_tree.rs",
+      "test": "dom_tree::tests::live_values_cleared_on_subtree_detach_without_renumbering",
+      "red_command": "CARGO_TARGET_DIR=F:/XINGTIAN_wt/fix-03-html/target TEMP=TMP=F:/XINGTIAN_wt/tmp_fix CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=\"E:/DevCache/rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe\" cargo test -p aiweb-core --offline --lib -- --exact dom_tree::tests::live_values_cleared_on_subtree_detach_without_renumbering",
+      "green_command": "CARGO_TARGET_DIR=F:/XINGTIAN_wt/fix-03-html/target TEMP=TMP=F:/XINGTIAN_wt/tmp_fix CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=\"E:/DevCache/rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe\" cargo test -p aiweb-core --offline --lib -- --exact dom_tree::tests::live_values_cleared_on_subtree_detach_without_renumbering",
+      "original_sha256": "d9a2d4229eff50a615e0a291c6793e46b8c036cc0f42bfbfba583e38dbb638cd",
+      "red_rc": 101,
+      "red_seconds": 17.61,
+      "red_failure_excerpt": [
+        "thread 'dom_tree::tests::live_values_cleared_on_subtree_detach_without_renumbering' (6900) panicked at crates\\aiweb-core\\src\\dom_tree.rs:1084:9:",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 284 filtered out; finished in 0.00s"
+      ],
+      "red_classification": "test_failed",
+      "restored_sha256": "d9a2d4229eff50a615e0a291c6793e46b8c036cc0f42bfbfba583e38dbb638cd",
+      "restored": true,
+      "green_rc": 0,
+      "green_seconds": 36.26,
+      "green_classification": "ok"
+    },
+    {
+      "guard": "live_values_cleared_on_set_inner_html",
+      "defect": "B路 live_values leaked dirty input values after set_inner_html subtree replacement",
+      "file": "crates/aiweb-core/src/dom_tree.rs",
+      "test": "dom_tree::tests::live_values_cleared_on_subtree_detach_without_renumbering",
+      "red_command": "CARGO_TARGET_DIR=F:/XINGTIAN_wt/fix-03-html/target TEMP=TMP=F:/XINGTIAN_wt/tmp_fix CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=\"E:/DevCache/rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe\" cargo test -p aiweb-core --offline --lib -- --exact dom_tree::tests::live_values_cleared_on_subtree_detach_without_renumbering",
+      "green_command": "CARGO_TARGET_DIR=F:/XINGTIAN_wt/fix-03-html/target TEMP=TMP=F:/XINGTIAN_wt/tmp_fix CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=\"E:/DevCache/rustup/toolchains/stable-x86_64-pc-windows-msvc/lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe\" cargo test -p aiweb-core --offline --lib -- --exact dom_tree::tests::live_values_cleared_on_subtree_detach_without_renumbering",
+      "original_sha256": "d9a2d4229eff50a615e0a291c6793e46b8c036cc0f42bfbfba583e38dbb638cd",
+      "red_rc": 101,
+      "red_seconds": 37.67,
+      "red_failure_excerpt": [
+        "thread 'dom_tree::tests::live_values_cleared_on_subtree_detach_without_renumbering' (38272) panicked at crates\\aiweb-core\\src\\dom_tree.rs:1109:9:",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 284 filtered out; finished in 0.00s"
+      ],
+      "red_classification": "test_failed",
+      "restored_sha256": "d9a2d4229eff50a615e0a291c6793e46b8c036cc0f42bfbfba583e38dbb638cd",
+      "restored": true,
+      "green_rc": 0,
+      "green_seconds": 26.12,
+      "green_classification": "ok"
+    }
+  ]
+}

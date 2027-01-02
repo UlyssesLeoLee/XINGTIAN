@@ -59,7 +59,7 @@ The fixture test was verified with `XT_NEXT_FIXTURE_URL` unset, `http://127.0.0.
 
 ## 4. Rust native boundary vs JS glue
 
-### Implemented natively in Rust (`src/*.rs`: 11,503 lines / 378,145 bytes total across 16 files)
+### Implemented natively in Rust (`src/*.rs`: 11,620 lines / 382,443 bytes total across 16 files, LF-normalized git blob bytes)
 
 - **DOM** (`dom_native.rs`, `dom_node.rs`, `dom_element.rs`, `selector.rs`): wrapper identity cache (`===` stable per node), `Document`/`Element`/`Text`/`Comment`/`DocumentFragment` prototypes, `innerHTML`/`outerHTML` serialization (including comments), live `attribute_at` order, native `HTMLInputElement.prototype.value` getter/setter with live dirty `value` vs `defaultValue` (compatible with React's `_valueTracker`), `ownerDocument`, tag-specific prototypes, `createRange().createContextualFragment`, CSS selector engine, mutation hooks that queue external `<script src>` and `<link rel=stylesheet>` for pump-time loading.
 - **Events** (`events_native.rs`): `EventTarget` listener table, full capture → target (capture+non-capture) → bubble phases, `stopPropagation`/`stopImmediatePropagation`/`preventDefault`, `once` removal during dispatch, listener removal during dispatch, `on*` property handlers (with `oninput` etc. presence), `Event`/`CustomEvent`/`UIEvent`/`MouseEvent`/`KeyboardEvent`/`InputEvent`/`PopStateEvent`/`FocusEvent`/`WheelEvent`/`PointerEvent`, `AbortController`/`AbortSignal` (`timeout`/`any`), `MessageChannel`/`MessagePort` with **macrotask** delivery from the host pump (crucial for React Scheduler), and `PromiseRejectionEvent` (native presence prevents core-js from replacing Boa's native `Promise` with its polyfill).
@@ -71,11 +71,11 @@ The fixture test was verified with `XT_NEXT_FIXTURE_URL` unset, `http://127.0.0.
 
 | File | Lines | Bytes | SHA-256 |
 | --- | --- | --- | --- |
-| `src/streams.js` | 143 | 6,688 | `480d98f02c23907a9c27c80c0561bb3e62f8b7ea96b1772640ae2f2dbb99fbd3` |
+| `src/streams.js` | 253 | 10,643 | `cc92a2c92ca549c505e152d878e0dead2baafcfe106e22a28ca2fc188b678f93` |
 | `src/bootstrap.js` | 126 | 7,118 | `05452d81b329d32489b899137ba19bacec732a84128568defcfabafb4dc90808` |
-| **Total runtime glue** | **269** | **13,806** | combined (`streams.js` + `NUL` + `bootstrap.js`) = `d80470d416a3d88a394805aec6e5fe5af915e5c10415cc780174c4d6bec79ffb` |
+| **Total runtime glue** | **379** | **17,761** | combined (`streams.js` + `NUL` + `bootstrap.js`) = `8cd918046d84f77d231b343b6c9f8be225ba6fde985c3cc230bcd4d376fd259d` |
 
-For comparison, the L1 in-process `prelude.js` baseline is **1,587 lines / 81,803 bytes**. In addition to the two files above, `engine::load_js_glue` evaluates `aiweb_core::js_runtime::bootstrap_source()` first (the `aiweb-core` embedded `sitecustomize` `bootstrap.js`, **22 lines / 749 bytes**, SHA-256 `16508b9f0b101579e9d2abf00096fcc41e09f5c5ea3ee959faa2e1caaa8a3185`, reported as `bootstrap_sha256` in `hello`), then `streams.js`, then `bootstrap.js` and `__xtGlueInit(page_url)`.
+All line/byte counts and SHA-256 digests in this inventory use LF-normalized git blob bytes (Windows CRLF worktrees add one byte per line on disk). For comparison, the L1 in-process `prelude.js` baseline is **1,587 lines / 81,803 bytes** (**-76.12% lines, -78.29% bytes**). In addition to the two files above, `engine::load_js_glue` evaluates `aiweb_core::js_runtime::bootstrap_source()` first (the `aiweb-core` embedded `sitecustomize` `bootstrap.js`, **22 lines / 749 bytes**, SHA-256 `16508b9f0b101579e9d2abf00096fcc41e09f5c5ea3ee959faa2e1caaa8a3185`, reported as `bootstrap_sha256` in `hello`), then `streams.js`, then `bootstrap.js` and `__xtGlueInit(page_url)`.
 
 Why these remain JS:
 - `streams.js` (`DOMException`, `ReadableStream`/`ReadableStreamDefaultReader` with pull serialization and queue backpressure, plus minimal `WritableStream`/`TransformStream` stubs): consumer bundles call spec-shaped JS stream methods, pass JS callbacks to `pull`/`start`, and read `.value`/`.done` in JS — network buffering and chunk delivery themselves are all in Rust (`pull` calls native `__xtFetchPull` and returns its Rust Promise).
@@ -115,8 +115,8 @@ Measured on Windows x86_64 against live Next.js 16.5.3 / React 19 **production**
 - `cargo build --release --offline --locked`: passes, 0 compiler warnings.
 - `cargo clippy --release --offline --all-targets -- -D warnings`: passes with 0 warnings.
 - `cargo fmt --all -- --check` (inside `runtimes/js-boa`): passes.
-- `--self-test`: **28/28 checks `true`**, exit code `0`, no crash, JS glue 269 lines / 13,806 B.
-- `cargo test --release --offline`: **5/5 integration test files pass** in all three modes (`XT_NEXT_FIXTURE_URL` unset, `http://127.0.0.1:3123/`, `http://127.0.0.1:3124/`).
+- `--self-test`: **28/28 checks `true`**, exit code `0`, no crash, JS glue 379 lines / 17,761 B (LF-normalized); 5 consecutive clean-env runs all `rc=0`.
+- `cargo test --release --offline`: **6/6 integration test files (12 tests) pass**, including `adversarial_ipc_tests.rs` (7 adversarial tests: clean `0xC0000005`-free `--serve` shutdown/EOF, `serve_args` injection rejection, >32 MiB frame error recovery, malformed frame id rejection, timer/listener quotas, `reader.closed`/`pipeTo`/`tee`, huge time params).
 - External pure-`std` harness `p22_e2e` (links only `aiweb-core`, never Boa) — all return exit 0 and `passed: true` (and `drive`/`stream` were run repeatedly with identical passes):
   - `stage`: `outcome=Installed` (cold staging measured **869 ms** including verify+probe), `idempotent_already_present=true`, receipt SHA-256 verified, managed-root discovery resolves staged binary.
   - `drive` (via `JsRuntimePool` prewarm/acquire + `JsWorkerHandle` framed RPC on the staged managed binary):
@@ -128,6 +128,6 @@ Measured on Windows x86_64 against live Next.js 16.5.3 / React 19 **production**
 
 | Category | Files | Lines | Bytes |
 | --- | --- | --- | --- |
-| JS glue (`src/bootstrap.js`, `src/streams.js`) | 2 | 269 | 13,806 |
-| Rust runtime source (`src/*.rs`, incl. `selftest.rs`) | 16 | 11,503 | 378,145 |
-| Rust integration tests (`tests/*.rs`) | 5 | 488 | 16,383 |
+| JS glue (`src/bootstrap.js`, `src/streams.js`) | 2 | 379 | 17,761 |
+| Rust runtime source (`src/*.rs`, incl. `selftest.rs`) | 16 | 11,620 | 382,443 |
+| Rust integration tests (`tests/*.rs`) | 6 | 1,078 | 35,200 |

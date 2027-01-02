@@ -18,6 +18,21 @@ use super::{resolve_runtime_executable, RuntimeManagerConfig, PROTOCOL_VERSION};
 const STDERR_RING_CAP: usize = 64 * 1024;
 /// Bounded number of decoded response frames buffered before applying backpressure.
 const FRAME_CHANNEL_CAP: usize = 8;
+/// Allowlist of explicit `--serve` child arguments (ADV-08). An empty
+/// `serve_args` is equivalent to `["--serve"]`; anything else is rejected
+/// before spawning so `--self-test <arbitrary path>` cannot be injected.
+const ALLOWED_SERVE_ARGS: &[&str] = &["--serve"];
+
+fn validate_serve_args(args: &[String]) -> Result<(), String> {
+    for arg in args {
+        if !ALLOWED_SERVE_ARGS.contains(&arg.as_str()) {
+            return Err(format!(
+                "js_runtime_invalid_serve_args: argument not in allowlist: {arg}"
+            ));
+        }
+    }
+    Ok(())
+}
 
 type FrameMsg = Result<Option<JsonValue>, String>;
 
@@ -72,6 +87,7 @@ impl JsWorkerHandle {
     /// Discovers, probes and spawns a `--serve` runtime child, completing the
     /// IPC `hello` handshake before returning a healthy handle.
     pub fn spawn(config: &RuntimeManagerConfig) -> Result<Self, String> {
+        validate_serve_args(&config.serve_args)?;
         let exe = resolve_runtime_executable(config)?;
         let info = probe_runtime_info(&exe, config.probe_timeout_ms)?;
         if info.name != config.expected_runtime_name {
@@ -95,8 +111,14 @@ impl JsWorkerHandle {
             ));
         }
 
+        let default_serve_args = ["--serve".to_string()];
+        let serve_args: &[String] = if config.serve_args.is_empty() {
+            &default_serve_args
+        } else {
+            &config.serve_args
+        };
         let mut cmd = Command::new(&exe);
-        cmd.args(&config.serve_args)
+        cmd.args(serve_args)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -274,13 +296,19 @@ impl JsWorkerHandle {
 
     /// Graceful shutdown: best-effort `shutdown` RPC, closes stdin, waits up to
     /// 1s, kills if still running, reaps child and joins IO threads.
-    pub fn shutdown(mut self) {
-        let _ = self.call("shutdown", JsonValue::obj(vec![]), 1000);
+    ///
+    /// Returns `Err` when the child does not exit cleanly with code 0 (ADV-01):
+    /// a nonzero exit code, signal termination, or kill-on-timeout is never
+    /// treated as a successful normal shutdown.
+    pub fn shutdown(mut self) -> Result<(), String> {
+        let rpc_result = self.call("shutdown", JsonValue::obj(vec![]), 1000);
         self.stdin.take();
         let deadline = Instant::now() + Duration::from_millis(1000);
+        let mut wait_status: Option<std::process::ExitStatus> = None;
         loop {
             match self.child.try_wait() {
-                Ok(Some(_)) => {
+                Ok(Some(status)) => {
+                    wait_status = Some(status);
                     self.child_done = true;
                     break;
                 }
@@ -293,12 +321,24 @@ impl JsWorkerHandle {
                 Err(_) => break,
             }
         }
+        self.healthy = false;
         if !self.child_done {
             let _ = self.child.kill();
             let _ = self.child.wait();
             self.child_done = true;
+            return Err("js_runtime_shutdown_timeout: killed unresponsive child".to_string());
         }
-        self.healthy = false;
+        match wait_status.and_then(|s| s.code()) {
+            Some(0) => rpc_result.map(|_| ()),
+            Some(code) => Err(format!(
+                "js_runtime_abnormal_exit: exit_code={code} stderr_tail={}",
+                stderr_preview(&self.stderr_ring, 512)
+            )),
+            None => Err(format!(
+                "js_runtime_abnormal_exit: terminated_by_signal stderr_tail={}",
+                stderr_preview(&self.stderr_ring, 512)
+            )),
+        }
     }
 }
 

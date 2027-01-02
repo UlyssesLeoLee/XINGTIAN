@@ -161,6 +161,41 @@ fn count_lines(src: &str) -> usize {
     src.lines().count()
 }
 
+/// Deterministic bounded wait (ADV-15): runs pump + microtask drain on every
+/// slice, requires the condition to hold for `settle_polls` consecutive slices,
+/// and performs a short final bounded retry pass before giving up.
+fn wait_settled<F>(timeout: Duration, settle_polls: usize, mut tick: F) -> bool
+where
+    F: FnMut() -> bool,
+{
+    let start = Instant::now();
+    let mut stable = 0usize;
+    while start.elapsed() < timeout {
+        if tick() {
+            stable += 1;
+            if stable >= settle_polls {
+                return true;
+            }
+        } else {
+            stable = 0;
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+    for _ in 0..3 {
+        if tick() {
+            return true;
+        }
+    }
+    false
+}
+
+fn pump_and_run_jobs(rt: &mut PageRuntime, ms: u64) {
+    if let Some(ctx) = rt.ctx.as_mut() {
+        engine::pump(ctx, ms, false, None);
+        let _ = engine::safe_run_jobs(ctx);
+    }
+}
+
 pub fn run_self_test(out_path: &str) -> i32 {
     let mut checks: Vec<(String, JsonValue)> = Vec::new();
     let mut failures: Vec<String> = Vec::new();
@@ -367,16 +402,10 @@ pub fn run_self_test(out_path: &str) -> i32 {
         url = aiweb_core::json::quote_str(&format!("{base}/rsc"))
     );
     let _ = rt.eval_rpc(&fetch_js);
-    let start = Instant::now();
-    while start.elapsed() < Duration::from_secs(5) {
-        let done = rt.eval_js_bool("!!(window.__SELF_FETCH__ && window.__SELF_FETCH__.finished)");
-        if done {
-            break;
-        }
-        if let Some(ctx) = rt.ctx.as_mut() {
-            engine::pump(ctx, 40, false, None);
-        }
-    }
+    let _ = wait_settled(Duration::from_secs(6), 2, || {
+        pump_and_run_jobs(&mut rt, 40);
+        rt.eval_js_bool("!!(window.__SELF_FETCH__ && window.__SELF_FETCH__.finished)")
+    });
     record(
         "fetch_custom_headers_307_both_hops",
         state.hop1_rsc_ok.load(Ordering::SeqCst) && state.hop2_rsc_ok.load(Ordering::SeqCst),
@@ -423,15 +452,10 @@ pub fn run_self_test(out_path: &str) -> i32 {
         "window.__TEXT_METHOD_OK__ = false; fetch({}).then(function(r){{ return r.text(); }}).then(function(t){{ window.__TEXT_METHOD_OK__ = (t === 'alpha-beta-gamma'); }});",
         aiweb_core::json::quote_str(&format!("{base}/rsc?_rsc=1"))
     ));
-    let t2_start = Instant::now();
-    while t2_start.elapsed() < Duration::from_secs(4) {
-        if rt.eval_js_bool("window.__TEXT_METHOD_OK__ === true") {
-            break;
-        }
-        if let Some(ctx) = rt.ctx.as_mut() {
-            engine::pump(ctx, 40, false, None);
-        }
-    }
+    let _ = wait_settled(Duration::from_secs(6), 2, || {
+        pump_and_run_jobs(&mut rt, 40);
+        rt.eval_js_bool("window.__TEXT_METHOD_OK__ === true")
+    });
     record(
         "response_text_method_resolves",
         rt.eval_js_bool("window.__TEXT_METHOD_OK__ === true"),
@@ -472,8 +496,10 @@ pub fn run_self_test(out_path: &str) -> i32 {
     // Explicitly verify pure-Rust rejection tracker catches a real rejection.
     let rej_before = host::PROMISE_REJECTIONS.with(|v| v.borrow().len());
     let _ = rt.eval_rpc("Promise.reject(new Error('intentional-selftest-rejection-probe'));");
-    let _ = engine::safe_run_jobs(rt.ctx.as_mut().unwrap());
-    let _ = engine::pump(rt.ctx.as_mut().unwrap(), 30, false, None);
+    let _ = wait_settled(Duration::from_secs(2), 2, || {
+        pump_and_run_jobs(&mut rt, 30);
+        host::PROMISE_REJECTIONS.with(|v| v.borrow().len()) > rej_before
+    });
     let rej_after = host::PROMISE_REJECTIONS.with(|v| v.borrow().len());
     detail_notes.push(format!(
         "rejection_tracker_delta={}",

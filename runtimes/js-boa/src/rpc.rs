@@ -10,6 +10,30 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use crate::{engine, host, page::PageRuntime};
 
+/// Upper bound for all caller-supplied time budgets (ms), enforced both at the
+/// RPC boundary and inside the pump loop so huge values can never hang the child.
+const MAX_TIME_MS: u64 = engine::MAX_TIME_MS;
+
+/// Rejects missing/wrong-typed or >60_000 ms time parameters instead of
+/// silently ignoring them or blocking the child for an unbounded duration.
+/// `engine::pump` additionally clamps to `MAX_TIME_MS` as defense in depth.
+fn time_param(params: &JsonValue, key: &str, default_ms: u64) -> Result<u64, String> {
+    let Some(v) = params.get(key) else {
+        return Ok(default_ms);
+    };
+    let Some(ms) = v.as_u64() else {
+        return Err(format!(
+            "js_runtime_invalid_time_param: {key} must be a u64 millisecond value"
+        ));
+    };
+    if ms > MAX_TIME_MS {
+        return Err(format!(
+            "js_runtime_time_budget_exceeded: {key}={ms} > {MAX_TIME_MS}"
+        ));
+    }
+    Ok(ms)
+}
+
 fn dispatch(
     rt: &mut PageRuntime,
     method: &str,
@@ -76,10 +100,7 @@ fn dispatch(
                 .get("url")
                 .and_then(JsonValue::as_str)
                 .ok_or_else(|| "navigate requires params.url".to_string())?;
-            let budget_ms = params
-                .get("budget_ms")
-                .and_then(JsonValue::as_u64)
-                .unwrap_or(20_000);
+            let budget_ms = time_param(params, "budget_ms", 20_000)?;
             let res = rt.navigate(url, budget_ms);
             Ok((res, false))
         }
@@ -88,10 +109,7 @@ fn dispatch(
                 .get("selector")
                 .and_then(JsonValue::as_str)
                 .unwrap_or("");
-            let pump_ms = params
-                .get("pump_ms")
-                .and_then(JsonValue::as_u64)
-                .unwrap_or(500);
+            let pump_ms = time_param(params, "pump_ms", 500)?;
             let wait_selector = params
                 .get("wait_selector")
                 .and_then(JsonValue::as_str)
@@ -107,14 +125,11 @@ fn dispatch(
                 .get("value")
                 .and_then(JsonValue::as_str)
                 .unwrap_or("");
-            let pump_ms = params
-                .get("pump_ms")
-                .and_then(JsonValue::as_u64)
-                .unwrap_or(500);
+            let pump_ms = time_param(params, "pump_ms", 500)?;
             Ok((rt.input(selector_str, value, pump_ms), false))
         }
         "pump" => {
-            let ms = params.get("ms").and_then(JsonValue::as_u64).unwrap_or(100);
+            let ms = time_param(params, "ms", 100)?;
             let wait_selector = params
                 .get("wait_selector")
                 .and_then(JsonValue::as_str)
@@ -147,21 +162,34 @@ pub fn run_serve() -> i32 {
     let mut out = stdout.lock();
     let mut rt = PageRuntime::new();
 
-    loop {
+    'serve: loop {
         let frame = match read_frame(&mut input) {
             Ok(Some(f)) => f,
-            Ok(None) => {
-                // Parent closed stdin (EOF): exit promptly with 0 without running GC destructors.
-                std::process::exit(0);
-            }
+            Ok(None) => break 'serve, // Parent closed stdin (EOF).
             Err(e) => {
                 let env = response_envelope_err(0, &format!("frame read error: {e}"));
                 let _ = write_frame(&mut out, &env);
-                std::process::exit(0);
+                break 'serve;
             }
         };
 
-        let id = frame.get("id").and_then(JsonValue::as_u64).unwrap_or(0);
+        // Reject non-object roots and missing/non-u64 ids explicitly so `[]`, `123`,
+        // `null` or `{}` can never be silently interpreted as `method=""` with id=0.
+        if !frame.is_object() {
+            let env = response_envelope_err(0, "js_frame_invalid_root: expected JSON object");
+            if write_frame(&mut out, &env).is_err() {
+                break 'serve;
+            }
+            continue;
+        }
+        let Some(id) = frame.get("id").and_then(JsonValue::as_u64) else {
+            let env = response_envelope_err(0, "js_frame_invalid_id: expected u64 id");
+            if write_frame(&mut out, &env).is_err() {
+                break 'serve;
+            }
+            continue;
+        };
+
         let method = frame
             .get("method")
             .and_then(JsonValue::as_str)
@@ -185,15 +213,26 @@ pub fn run_serve() -> i32 {
             }
         };
 
-        if write_frame(&mut out, &env).is_err() {
-            std::process::exit(0);
+        match write_frame(&mut out, &env) {
+            Ok(()) => {}
+            Err(e) if e == "js_frame_too_large" => {
+                // ADV-07: reply with an explicit error frame and keep the worker alive.
+                let err_env = response_envelope_err(id, "js_frame_too_large");
+                if write_frame(&mut out, &err_env).is_err() {
+                    break 'serve;
+                }
+            }
+            Err(_) => break 'serve,
         }
         if should_shutdown {
-            break;
+            break 'serve;
         }
     }
 
-    // Explicit exit(0) right after the loop: avoids blocking in GC/child destructors and
-    // guarantees `worker.shutdown()` observes prompt clean exit code 0.
-    std::process::exit(0);
+    // ADV-01: drop every TLS GC handle BEFORE dropping the Boa Context and PageRuntime,
+    // then return normally from main (never std::process::exit with live TLS handles).
+    host::clear_context_locals();
+    rt.ctx.take();
+    drop(rt);
+    0
 }

@@ -33,7 +33,7 @@ fn stage_local_runtime_discovery_and_worker_roundtrip() {
 
     let mut worker = JsWorkerHandle::spawn(&cfg).expect("spawn from managed discovery");
     worker.ping(5_000).expect("ping managed worker");
-    worker.shutdown();
+    worker.shutdown().expect("clean shutdown exit code 0");
 
     std::fs::remove_dir_all(&root).expect("cleanup temp managed root");
 }

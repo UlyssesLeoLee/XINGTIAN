@@ -899,7 +899,7 @@ fn worker_spawn_ping_echo_remote_error_stays_healthy() {
     );
     assert!(w.is_healthy(), "remote error must NOT kill worker");
     w.ping(2_000).unwrap();
-    w.shutdown();
+    w.shutdown().expect("clean shutdown exit code 0");
 }
 
 #[test]
@@ -954,7 +954,7 @@ fn worker_echoes_multimegabyte_payloads_sequentially() {
         assert_eq!(echoed, payload, "3 MiB round {round} mismatch");
         assert!(w.is_healthy());
     }
-    w.shutdown();
+    w.shutdown().expect("clean shutdown exit code 0");
 }
 
 #[test]
@@ -977,7 +977,7 @@ fn worker_stderr_flood_does_not_deadlock() {
         tail.len()
     );
     assert!(start.elapsed() < Duration::from_secs(5));
-    w.shutdown();
+    w.shutdown().expect("clean shutdown exit code 0");
 }
 
 #[test]
@@ -1046,7 +1046,7 @@ fn worker_shutdown_and_drop_reap_child_without_orphans() {
     let w = JsWorkerHandle::spawn(&cfg).expect("spawn for shutdown");
     let port1 = read_port_file(&port_file);
     let start = Instant::now();
-    w.shutdown();
+    w.shutdown().expect("clean shutdown exit code 0");
     assert!(start.elapsed() < Duration::from_secs(3));
     assert_port_refused_within(port1, Duration::from_secs(2));
     let _ = fs::remove_dir_all(&dir1);

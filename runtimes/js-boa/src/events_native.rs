@@ -12,6 +12,9 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 
 use crate::{engine, host};
 
+/// Bounded EventTarget listener quota (ADV-12).
+pub const MAX_LISTENERS: usize = 10_000;
+
 pub struct EvProtos {
     pub event_target: JsObject,
     pub event: JsObject,
@@ -151,31 +154,50 @@ fn norm_opts(opts: Option<&JsValue>, ctx: &mut Context) -> (bool, bool) {
     (false, false)
 }
 
-fn add_listener_entry(target_key: u64, ev_type: &str, cb: &JsValue, capture: bool, once: bool) {
+fn add_listener_entry(
+    target_key: u64,
+    ev_type: &str,
+    cb: &JsValue,
+    capture: bool,
+    once: bool,
+) -> JsResult<()> {
     if cb.is_null() || cb.is_undefined() {
-        return;
+        return Ok(());
     }
     host::LISTENERS.with(|m| {
         let mut map = m.borrow_mut();
         let list = map.entry((target_key, ev_type.to_string())).or_default();
         for r in list.iter() {
             if r.capture == capture && r.cb.strict_equals(cb) {
-                return;
+                return Ok(());
             }
+        }
+        if host::LISTENER_COUNT.with(|c| c.get()) >= MAX_LISTENERS {
+            return Err(JsError::from(
+                boa_engine::JsNativeError::error()
+                    .with_message(format!("listener quota exceeded ({MAX_LISTENERS})")),
+            ));
         }
         list.push(host::ListenerEntry {
             cb: cb.clone(),
             capture,
             once,
         });
-    });
+        host::LISTENER_COUNT.with(|c| c.set(c.get() + 1));
+        Ok(())
+    })
 }
 
 fn remove_listener_entry(target_key: u64, ev_type: &str, cb: &JsValue, capture: bool) {
     host::LISTENERS.with(|m| {
         let mut map = m.borrow_mut();
         if let Some(list) = map.get_mut(&(target_key, ev_type.to_string())) {
+            let before = list.len();
             list.retain(|r| !(r.capture == capture && r.cb.strict_equals(cb)));
+            let removed = before - list.len();
+            if removed > 0 {
+                host::LISTENER_COUNT.with(|c| c.set(c.get().saturating_sub(removed)));
+            }
         }
     });
 }
@@ -442,7 +464,7 @@ fn n_add_event_listener(this: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsR
     let ty = host::arg_str(a, 0, ctx)?;
     if let Some(cb) = a.get(1) {
         let (cap, once) = norm_opts(a.get(2), ctx);
-        add_listener_entry(target_key_of(this), &ty, cb, cap, once);
+        add_listener_entry(target_key_of(this), &ty, cb, cap, once)?;
     }
     Ok(JsValue::undefined())
 }
@@ -960,6 +982,7 @@ fn n_abort_signal_static_timeout(
         .and_then(JsValue::as_number)
         .unwrap_or(0.0)
         .max(0.0) as u64;
+    let ms = ms.min(engine::MAX_TIME_MS);
     crate::timers_native::schedule_abort_timeout(ctx, &s, ms)?;
     Ok(JsValue::from(s))
 }

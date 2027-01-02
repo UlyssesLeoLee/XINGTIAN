@@ -5,11 +5,21 @@
 use boa_engine::object::builtins::{JsFunction, JsPromise};
 use boa_engine::object::ObjectInitializer;
 use boa_engine::prelude::*;
-use boa_engine::{Context, JsResult};
+use boa_engine::{Context, JsError, JsNativeError, JsResult};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::time::{Duration, Instant};
 
 use crate::{engine, host};
+
+/// Bounded timer queue quota (ADV-12): rejects new registrations once full without
+/// touching any already-scheduled timer.
+pub const MAX_TIMERS: usize = 10_000;
+
+fn quota_err(what: &str) -> JsError {
+    JsError::from(
+        JsNativeError::error().with_message(format!("{what} quota exceeded ({MAX_TIMERS})")),
+    )
+}
 
 fn make_timer_fn(
     kind: u8,
@@ -18,7 +28,7 @@ fn make_timer_fn(
     cb_arg_offset: usize,
     args: &[JsValue],
     ctx: &mut Context,
-) -> u64 {
+) -> JsResult<u64> {
     let cb_val = args.first().cloned().unwrap_or(JsValue::undefined());
     let delay_ms = default_delay.unwrap_or_else(|| {
         let d = args
@@ -31,23 +41,29 @@ fn make_timer_fn(
             d as u64
         }
     });
+    let delay_ms = delay_ms.min(engine::MAX_TIME_MS);
     let extra_args: Vec<JsValue> = args.get(cb_arg_offset + 1..).unwrap_or(&[]).to_vec();
-    let id = host::NEXT_TIMER_ID.with(|c| {
-        let id = c.get();
-        c.set(id.wrapping_add(1));
-        id
-    });
-    let interval_ms = if is_interval { delay_ms.max(1) } else { 0 };
-    let entry = host::TimerEntry {
-        id,
-        due: Instant::now() + Duration::from_millis(delay_ms),
-        interval_ms,
-        cb: cb_val,
-        args: extra_args,
-        kind,
-    };
-    host::TIMERS.with(|t| t.borrow_mut().push(entry));
-    id
+    host::TIMERS.with(|t| {
+        if t.borrow().len() >= MAX_TIMERS {
+            return Err(quota_err("timer"));
+        }
+        let id = host::NEXT_TIMER_ID.with(|c| {
+            let id = c.get();
+            c.set(id.wrapping_add(1));
+            id
+        });
+        let interval_ms = if is_interval { delay_ms.max(1) } else { 0 };
+        let entry = host::TimerEntry {
+            id,
+            due: Instant::now() + Duration::from_millis(delay_ms),
+            interval_ms,
+            cb: cb_val,
+            args: extra_args,
+            kind,
+        };
+        t.borrow_mut().push(entry);
+        Ok(id)
+    })
 }
 
 fn n_set_timeout(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
@@ -61,12 +77,14 @@ fn n_set_timeout(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsV
         4
     };
     Ok(JsValue::from(
-        make_timer_fn(kind, None, false, 1, a, ctx) as f64
+        make_timer_fn(kind, None, false, 1, a, ctx)? as f64
     ))
 }
 
 fn n_set_interval(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
-    Ok(JsValue::from(make_timer_fn(0, None, true, 1, a, ctx) as f64))
+    Ok(JsValue::from(
+        make_timer_fn(0, None, true, 1, a, ctx)? as f64
+    ))
 }
 
 fn n_clear_timer(_t: &JsValue, a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {
@@ -80,13 +98,13 @@ fn n_clear_timer(_t: &JsValue, a: &[JsValue], _ctx: &mut Context) -> JsResult<Js
 
 fn n_set_immediate(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     Ok(JsValue::from(
-        make_timer_fn(0, Some(0), false, 1, a, ctx) as f64
+        make_timer_fn(0, Some(0), false, 1, a, ctx)? as f64
     ))
 }
 
 fn n_request_animation_frame(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     Ok(JsValue::from(
-        make_timer_fn(1, Some(16), false, 1, a, ctx) as f64
+        make_timer_fn(1, Some(16), false, 1, a, ctx)? as f64
     ))
 }
 
@@ -102,7 +120,7 @@ fn n_request_idle_callback(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> Js
         }
     }
     Ok(JsValue::from(
-        make_timer_fn(2, Some(delay), false, 2, a, ctx) as f64,
+        make_timer_fn(2, Some(delay), false, 2, a, ctx)? as f64,
     ))
 }
 
@@ -120,20 +138,25 @@ fn n_queue_microtask(_t: &JsValue, a: &[JsValue], ctx: &mut Context) -> JsResult
 }
 
 pub fn schedule_abort_timeout(_ctx: &mut Context, sig: &JsObject, ms: u64) -> JsResult<()> {
-    let entry = host::TimerEntry {
-        id: host::NEXT_TIMER_ID.with(|c| {
-            let id = c.get();
-            c.set(id.wrapping_add(1));
-            id
-        }),
-        due: Instant::now() + Duration::from_millis(ms),
-        interval_ms: 0,
-        cb: JsValue::from(sig.clone()),
-        args: Vec::new(),
-        kind: 3,
-    };
-    host::TIMERS.with(|t| t.borrow_mut().push(entry));
-    Ok(())
+    host::TIMERS.with(|t| {
+        if t.borrow().len() >= MAX_TIMERS {
+            return Err(quota_err("timer"));
+        }
+        let entry = host::TimerEntry {
+            id: host::NEXT_TIMER_ID.with(|c| {
+                let id = c.get();
+                c.set(id.wrapping_add(1));
+                id
+            }),
+            due: Instant::now() + Duration::from_millis(ms.min(engine::MAX_TIME_MS)),
+            interval_ms: 0,
+            cb: JsValue::from(sig.clone()),
+            args: Vec::new(),
+            kind: 3,
+        };
+        t.borrow_mut().push(entry);
+        Ok(())
+    })
 }
 
 fn n_time_remaining(_t: &JsValue, _a: &[JsValue], _ctx: &mut Context) -> JsResult<JsValue> {

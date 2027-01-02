@@ -137,5 +137,5 @@ fn js_worker_handle_framing_40_evals_error_recovery_and_shutdown() {
         .expect("snapshot ok");
     assert!(snap.get("snapshot").is_some());
 
-    worker.shutdown();
+    worker.shutdown().expect("clean shutdown exit code 0");
 }

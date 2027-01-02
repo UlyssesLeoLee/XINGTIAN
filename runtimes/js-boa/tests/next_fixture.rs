@@ -233,5 +233,5 @@ fn next_fixture_full_scenario_via_js_worker_handle() {
         "location.assign used: {nav_log:?}"
     );
 
-    worker.shutdown();
+    worker.shutdown().expect("clean shutdown exit code 0");
 }

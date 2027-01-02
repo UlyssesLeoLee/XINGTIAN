@@ -19,6 +19,8 @@ use crate::{dom_native, events_native, fetch_native, host, timers_native};
 
 pub const LOOP_LIMIT: u64 = 5_000_000;
 pub const REC_LIMIT: usize = 200;
+/// Maximum pump / RPC time budget in milliseconds (ADV-12).
+pub const MAX_TIME_MS: u64 = 60_000;
 
 pub const STREAMS_JS: &str = include_str!("streams.js");
 pub const BOOTSTRAP_JS: &str = include_str!("bootstrap.js");
@@ -544,7 +546,7 @@ pub fn pump(
 ) -> PumpStats {
     let mut out = PumpStats::default();
     let start = Instant::now();
-    let budget_ms = ms.max(1);
+    let budget_ms = ms.clamp(1, MAX_TIME_MS);
     let budget = Duration::from_millis(budget_ms);
     let mut iter = 0u32;
     let mut settle_deadline: Option<Duration> = None;

@@ -159,6 +159,7 @@ thread_local! {
     pub static WRAPPERS: RefCell<HashMap<usize, JsObject>> = RefCell::new(HashMap::new());
     pub static PROTOS: RefCell<Option<ProtoSet>> = const { RefCell::new(None) };
     pub static LISTENERS: RefCell<HashMap<(u64, String), Vec<ListenerEntry>>> = RefCell::new(HashMap::new());
+    pub static LISTENER_COUNT: Cell<usize> = const { Cell::new(0) };
     pub static CURRENT_SCRIPT: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
     pub static ACTIVE_ELEMENT: RefCell<Option<usize>> = const { RefCell::new(None) };
     pub static PENDING_DYN: RefCell<Vec<DynItem>> = const { RefCell::new(Vec::new()) };
@@ -214,6 +215,7 @@ pub fn clear_context_locals() {
     WRAPPERS.with(|m| m.borrow_mut().clear());
     PROTOS.with(|p| *p.borrow_mut() = None);
     LISTENERS.with(|m| m.borrow_mut().clear());
+    LISTENER_COUNT.with(|c| c.set(0));
     TIMERS.with(|t| t.borrow_mut().clear());
     CURRENT_SCRIPT.with(|s| s.borrow_mut().clear());
     ACTIVE_ELEMENT.with(|a| *a.borrow_mut() = None);

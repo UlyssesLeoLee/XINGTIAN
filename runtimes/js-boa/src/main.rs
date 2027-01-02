@@ -53,7 +53,9 @@ fn main() {
             std::process::exit(code);
         }
         Some("--serve") => {
-            rpc::run_serve();
+            // run_serve() clears all TLS GC handles and drops PageRuntime before
+            // returning; main then exits normally with code 0 (ADV-01).
+            let _code = rpc::run_serve();
         }
         _ => {
             eprintln!("usage: xt-js-runtime [--runtime-info | --self-test <out_json> | --serve]");

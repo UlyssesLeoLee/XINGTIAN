@@ -19,8 +19,8 @@
 //!   its default 5000ms. Synchronous `read_chunk` blocks only until at least one body byte
 //!   (or framing completion/error) is available, never for the whole body.
 //! - `Transfer-Encoding` on stream responses must be exactly `chunked` (case-insensitive);
-//!   non-`chunked` transfer codings return `unsupported_transfer_encoding: ...` (stricter
-//!   than the buffered loader's EOF fallback). EOF-delimited bodies are supported when
+//!   non-`chunked` transfer codings return `unsupported_transfer_encoding: ...` (the
+//!   buffered loader applies the same strict single-token check). EOF-delimited bodies are supported when
 //!   neither `Content-Length` nor `Transfer-Encoding` is present, and are never pooled.
 //! - After any `read_chunk` error the stream is permanently failed: later calls return
 //!   `Err("http_stream_already_failed")`. Dropping a stream mid-body performs no network
@@ -268,7 +268,8 @@ impl HttpBodyStream {
                         self.complete_stream();
                         return Ok(None);
                     }
-                    let want = limit.min(remaining);
+                    let budget = self.max_body_bytes.saturating_sub(self.decoded_bytes);
+                    let want = limit.min(remaining).min(budget.max(1));
                     let mut buf = vec![0u8; want];
                     match self.body_read(&mut buf) {
                         Ok(0) => {
@@ -332,6 +333,12 @@ impl HttpBodyStream {
                                 return Err(self.fail(format!("chunk_size_overflow: '{hex}'")));
                             }
                         };
+                        if size > self.max_body_bytes.saturating_sub(self.decoded_bytes) {
+                            return Err(self.fail(format!(
+                                "body_too_large: chunked body exceeds max {}",
+                                self.max_body_bytes
+                            )));
+                        }
                         self.framing = if size == 0 {
                             self.trailer_bytes = 0;
                             StreamFraming::Chunked(ChunkStage::Trailers)
@@ -344,7 +351,14 @@ impl HttpBodyStream {
                             self.framing = StreamFraming::Chunked(ChunkStage::DataCrlf);
                             continue;
                         }
-                        let want = limit.min(remaining);
+                        let budget = self.max_body_bytes.saturating_sub(self.decoded_bytes);
+                        let want = limit.min(remaining).min(budget);
+                        if want == 0 {
+                            return Err(self.fail(format!(
+                                "body_too_large: chunked body exceeds max {}",
+                                self.max_body_bytes
+                            )));
+                        }
                         let mut buf = vec![0u8; want];
                         match self.body_read(&mut buf) {
                             Ok(0) => {
@@ -428,7 +442,8 @@ impl HttpBodyStream {
                     }
                 },
                 StreamFraming::Eof => {
-                    let want = limit.clamp(1, 64 * 1024);
+                    let budget = self.max_body_bytes.saturating_sub(self.decoded_bytes);
+                    let want = limit.clamp(1, 64 * 1024).min(budget.max(1));
                     let mut buf = vec![0u8; want];
                     match self.body_read(&mut buf) {
                         Ok(0) => {

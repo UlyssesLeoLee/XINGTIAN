@@ -110,19 +110,19 @@ Why these remain JS:
 
 ## 7. Measured verification results (release build, `--locked`, offline)
 
-Measured on Windows x86_64 against live Next.js 16.5.3 / React 19 dev fixtures: Turbopack on `127.0.0.1:3223` and webpack on `127.0.0.1:3224`.
+Measured on Windows x86_64 against live Next.js 16.5.3 / React 19 **production** fixtures: Turbopack on `127.0.0.1:3123` and webpack on `127.0.0.1:3124` (raw JSON: `evidence/p22_js_runtime/drive.json`). Source-manifest byte counts and SHA-256 digests quoted in this README (JS/Rust glue and file lists in sections 4 and 8) use the **LF-normalized git blob** convention (`git show HEAD:<path>`), not CRLF working-tree bytes.
 
 - `cargo build --release --offline --locked`: passes, 0 compiler warnings.
 - `cargo clippy --release --offline --all-targets -- -D warnings`: passes with 0 warnings.
 - `cargo fmt --all -- --check` (inside `runtimes/js-boa`): passes.
 - `--self-test`: **28/28 checks `true`**, exit code `0`, no crash, JS glue 269 lines / 13,806 B.
-- `cargo test --release --offline`: **5/5 integration test files pass** in all three modes (`XT_NEXT_FIXTURE_URL` unset, `http://127.0.0.1:3223/`, `http://127.0.0.1:3224/`).
+- `cargo test --release --offline`: **5/5 integration test files pass** in all three modes (`XT_NEXT_FIXTURE_URL` unset, `http://127.0.0.1:3123/`, `http://127.0.0.1:3124/`).
 - External pure-`std` harness `p22_e2e` (links only `aiweb-core`, never Boa) — all return exit 0 and `passed: true` (and `drive`/`stream` were run repeatedly with identical passes):
-  - `stage`: `outcome=Installed` (cold staging measured ~931 ms including verify+probe), `idempotent_already_present=true`, receipt SHA-256 verified, managed-root discovery resolves staged binary.
+  - `stage`: `outcome=Installed` (cold staging measured **869 ms** including verify+probe), `idempotent_already_present=true`, receipt SHA-256 verified, managed-root discovery resolves staged binary.
   - `drive` (via `JsRuntimePool` prewarm/acquire + `JsWorkerHandle` framed RPC on the staged managed binary):
-    - Turbopack 3223: all 19 checks pass. `navigate` RPC wall **523 ms** (`navigate_ms` ~520–531 ms direct, `hydrated_at_ms` pump-relative **25–26 ms** direct), counter `0→1→2`, controlled input `rust-uv-next` / `echo:rust-uv-next`, SPA `/`→`/about` (`about_title="About Page"`, `ssr_text=null`, `spa_marker` kept, `/about` RSC `fetch` logged) with `about_wall_ms` **121 ms** (`about_poll_ms=0` — settled inside initial click pump + 80 ms wait-selector settle) and back to `/` with `home_wall_ms` **192 ms**, `dyn_scripts_loaded=2`, `dyn_scripts_failed=0`, all error/rejection/console metrics **0**, no `location.assign`. Pool prewarm 1 worker ~90 ms.
-    - webpack 3224: all 19 checks pass. `navigate` RPC wall **492 ms** (`navigate_ms` ~491–508 ms direct, `hydrated_at_ms` pump-relative **23–24 ms** direct), `about_wall_ms` **115 ms**, `home_wall_ms` **190 ms**, `dyn_scripts_loaded=1`, all failure metrics **0**.
-  - `stream`: server withholds chunk 2 until JS `reader.read()` resolves chunk 1 and issues a separate ack `fetch`; client delivered **3 chunks** (sizes `[1041, 1041, 1043]`), custom `X-Stream-Test` header received, monotonic arrival timestamps, exact byte reassembly, total done-poll ~106 ms, all 8 stream checks `true`.
+    - Turbopack 3123: all 19 checks pass. `navigate` RPC wall **508 ms** (client `Instant` wall-clock RPC round-trip, including SSR fetch + script execution + hydrate), counter `0→1→2`, controlled input `rust-uv-next` / `echo:rust-uv-next`, SPA `/`→`/about` (`about_title="About Page"`, `ssr_text=null`, `spa_marker` kept, `/about` RSC `fetch` logged) with `about_wall_ms` **130 ms** (`about_poll_ms=0` — settled inside initial click pump + 80 ms wait-selector settle) and back to `/` with `home_wall_ms` **190 ms**, `dyn_scripts_loaded=2`, `dyn_scripts_failed=0`, all error/rejection/console metrics **0**, no `location.assign`. Pool prewarm 1 worker **77 ms**.
+    - webpack 3124: all 19 checks pass. `navigate` RPC wall **494 ms**, `about_wall_ms` **126 ms**, `home_wall_ms` **186 ms**, `dyn_scripts_loaded=1`, all failure metrics **0**.
+  - `stream`: server withholds chunk 2 until JS `reader.read()` resolves chunk 1 and issues a separate ack `fetch`; client delivered **3 chunks** (sizes `[1041, 1041, 1043]`), custom `X-Stream-Test` header received, monotonic arrival timestamps, exact byte reassembly, total done-poll **107 ms**, all 8 stream checks `true`.
 
 ## 8. Source layout size summary
 
